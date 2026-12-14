@@ -1,0 +1,557 @@
+openapi: 3.1.0
+info:
+  title: Sangha Core API
+  version: 0.1.0
+  description: |
+    API for the co-operative credit society platform.
+
+    Tenancy: every call after login carries a bearer token that names the sangha.
+    The token holds the user's branches and roles; the branch a call acts on is
+    sent in the `X-Branch-Id` header and must be one of them.
+
+    Money: amounts are decimal strings in rupees with two decimals ("1250.00"),
+    never floating point. Every money-moving call takes an `idempotencyKey`
+    so a retry after a network failure never posts twice.
+
+    Errors use RFC 9457 problem details: `{ "type", "title", "status", "detail", "code" }`.
+servers:
+  - url: /api
+
+security:
+  - bearer: []
+
+paths:
+  /auth/login:
+    post:
+      summary: Sign in to a sangha
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /session:
+    get:
+      summary: Current user, branch and business day
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+
+  /day/open:
+    post:
+      summary: Open the business day at the branch (manager)
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [businessDate]
+              properties:
+                businessDate: { type: string, format: date }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BusinessDay' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /day/close:
+    post:
+      summary: Close the business day (fails if books or approvals are not clear)
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BusinessDay' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /members:
+    get:
+      summary: Search members by name, member number, phone or account number
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/MemberSummary' } }
+                  total: { type: integer }
+    post:
+      summary: Admit a member - creates the member, buys shares, collects the admission fee and opens a savings account, in one voucher
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdmitMemberRequest' }
+      responses:
+        '201':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MemberDetail' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /members/{memberId}:
+    get:
+      summary: Member with accounts and balances
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { name: memberId, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MemberDetail' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /accounts/{accountNo}:
+    get:
+      summary: Account summary for the counter screen
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { $ref: '#/components/parameters/AccountNo' }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /accounts/{accountNo}/statement:
+    get:
+      summary: Statement lines with running balance
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { $ref: '#/components/parameters/AccountNo' }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StatementLine' }
+
+  /accounts/{accountNo}/deposits:
+    post:
+      summary: Cash deposit at the counter
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { $ref: '#/components/parameters/AccountNo' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CashTxnRequest' }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TxnResult' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /accounts/{accountNo}/withdrawals:
+    post:
+      summary: Cash withdrawal; above the product's approval limit it waits for a checker
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { $ref: '#/components/parameters/AccountNo' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CashTxnRequest' }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TxnResult' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /approvals:
+    get:
+      summary: Requests waiting for a checker at the branch
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Approval' }
+
+  /approvals/{id}/approve:
+    post:
+      summary: Approve and post (the checker must not be the maker)
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TxnResult' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /approvals/{id}/reject:
+    post:
+      summary: Reject with a reason
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3 }
+      responses:
+        '204': { description: Rejected }
+
+  /vouchers/{id}/reverse:
+    post:
+      summary: Reverse a posted voucher (manager)
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3 }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TxnResult' }
+
+  /teller/drawer:
+    get:
+      summary: The signed-in cashier's cash drawer at the branch
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accountNo, balance]
+                properties:
+                  accountNo: { type: string }
+                  balance: { $ref: '#/components/schemas/Money' }
+
+  /reports/trial-balance:
+    get:
+      summary: Trial balance for the branch, or all branches with consolidated=true
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { name: consolidated, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrialBalance' }
+
+  /reports/day-book:
+    get:
+      summary: Every voucher of a day at the branch
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Voucher' }
+
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+
+  parameters:
+    BranchId:
+      name: X-Branch-Id
+      in: header
+      required: true
+      schema: { type: integer }
+    AccountNo:
+      name: accountNo
+      in: path
+      required: true
+      schema: { type: string, example: SB-KLD-000001 }
+
+  responses:
+    Problem:
+      description: Problem details
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Money:
+      type: string
+      pattern: '^-?[0-9]+\.[0-9]{2}$'
+      example: '1250.00'
+    Lang:
+      type: string
+      enum: [kn, en]
+
+    Problem:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code: { type: string, description: 'Stable machine code, e.g. MIN_BALANCE, DAY_NOT_OPEN' }
+
+    LoginRequest:
+      type: object
+      required: [sangha, username, password]
+      properties:
+        sangha: { type: string, example: sadguru-sai }
+        username: { type: string }
+        password: { type: string, format: password }
+    LoginResponse:
+      type: object
+      required: [token, expiresAt, user, branches, sangha]
+      properties:
+        token: { type: string }
+        expiresAt: { type: string, format: date-time }
+        sangha: { $ref: '#/components/schemas/SanghaInfo' }
+        user: { $ref: '#/components/schemas/UserInfo' }
+        branches:
+          type: array
+          items: { $ref: '#/components/schemas/BranchAccess' }
+
+    SanghaInfo:
+      type: object
+      required: [code, nameEn, nameKn]
+      properties:
+        code: { type: string }
+        nameEn: { type: string }
+        nameKn: { type: string }
+    UserInfo:
+      type: object
+      required: [id, username, fullName, preferredLang]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        fullName: { type: string }
+        preferredLang: { $ref: '#/components/schemas/Lang' }
+    BranchAccess:
+      type: object
+      required: [id, code, nameEn, nameKn, role, permissions]
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        nameEn: { type: string }
+        nameKn: { type: string }
+        role: { type: string, enum: [ADMIN, MANAGER, CLERK, CASHIER, AUDITOR] }
+        permissions: { type: array, items: { type: string } }
+
+    BusinessDay:
+      type: object
+      required: [businessDate, state]
+      properties:
+        businessDate: { type: string, format: date }
+        state: { type: string, enum: [OPEN, CLOSED] }
+    Session:
+      type: object
+      required: [user, branch, sangha]
+      properties:
+        sangha: { $ref: '#/components/schemas/SanghaInfo' }
+        user: { $ref: '#/components/schemas/UserInfo' }
+        branch: { $ref: '#/components/schemas/BranchAccess' }
+        day:
+          oneOf:
+            - { $ref: '#/components/schemas/BusinessDay' }
+            - { type: 'null' }
+
+    MemberSummary:
+      type: object
+      required: [id, memberNo, nameEn, status]
+      properties:
+        id: { type: integer }
+        memberNo: { type: string }
+        nameEn: { type: string }
+        nameKn: { type: [string, 'null'] }
+        phone: { type: [string, 'null'] }
+        status: { type: string, enum: [ACTIVE, CLOSED, DECEASED] }
+
+    AdmitMemberRequest:
+      type: object
+      required: [nameEn, joinedOn, shares, idempotencyKey]
+      properties:
+        nameEn: { type: string, minLength: 2, maxLength: 120 }
+        nameKn: { type: string, maxLength: 200 }
+        fatherOrSpouse: { type: string }
+        gender: { type: string, enum: [M, F, O] }
+        dateOfBirth: { type: string, format: date }
+        phone: { type: string, pattern: '^[6-9][0-9]{9}$' }
+        addressEn: { type: string }
+        addressKn: { type: string }
+        aadhaarLast4: { type: string, pattern: '^[0-9]{4}$' }
+        pan: { type: string, pattern: '^[A-Z]{5}[0-9]{4}[A-Z]$' }
+        joinedOn: { type: string, format: date }
+        nominee:
+          type: object
+          required: [name, relationship]
+          properties:
+            name: { type: string }
+            relationship: { type: string }
+        shares: { type: integer, minimum: 1, description: Number of shares to buy now }
+        savingsOpeningDeposit: { $ref: '#/components/schemas/Money' }
+        idempotencyKey: { type: string, minLength: 8, maxLength: 80 }
+
+    MemberDetail:
+      allOf:
+        - { $ref: '#/components/schemas/MemberSummary' }
+        - type: object
+          properties:
+            fatherOrSpouse: { type: [string, 'null'] }
+            gender: { type: [string, 'null'] }
+            dateOfBirth: { type: [string, 'null'], format: date }
+            addressEn: { type: [string, 'null'] }
+            addressKn: { type: [string, 'null'] }
+            aadhaarLast4: { type: [string, 'null'] }
+            joinedOn: { type: string, format: date }
+            homeBranchCode: { type: string }
+            accounts:
+              type: array
+              items: { $ref: '#/components/schemas/Account' }
+
+    Account:
+      type: object
+      required: [accountNo, productCode, productKind, productNameEn, productNameKn, ownerName, status, balance, branchCode]
+      properties:
+        accountNo: { type: string }
+        productCode: { type: string }
+        productKind: { type: string, enum: [SHARE, SAVINGS, FIXED, RECURRING, PIGMY, LOAN] }
+        productNameEn: { type: string }
+        productNameKn: { type: string }
+        memberId: { type: [integer, 'null'] }
+        ownerName: { type: string }
+        status: { type: string, enum: [ACTIVE, FROZEN, CLOSED] }
+        balance: { $ref: '#/components/schemas/Money' }
+        availableBalance: { $ref: '#/components/schemas/Money' }
+        branchCode: { type: string }
+
+    StatementLine:
+      type: object
+      required: [voucherId, voucherNo, businessDate, eventCode, debit, credit, balance]
+      properties:
+        voucherId: { type: integer }
+        voucherNo: { type: string }
+        businessDate: { type: string, format: date }
+        eventCode: { type: string }
+        narration: { type: [string, 'null'] }
+        debit: { $ref: '#/components/schemas/Money' }
+        credit: { $ref: '#/components/schemas/Money' }
+        balance: { $ref: '#/components/schemas/Money' }
+
+    CashTxnRequest:
+      type: object
+      required: [amount, idempotencyKey]
+      properties:
+        amount: { $ref: '#/components/schemas/Money' }
+        narration: { type: string, maxLength: 200 }
+        idempotencyKey: { type: string, minLength: 8, maxLength: 80 }
+
+    TxnResult:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [POSTED, PENDING_APPROVAL] }
+        voucherId: { type: [integer, 'null'] }
+        voucherNo: { type: [string, 'null'] }
+        approvalId: { type: [integer, 'null'] }
+        newBalance: { $ref: '#/components/schemas/Money' }
+
+    Approval:
+      type: object
+      required: [id, kind, amount, accountNo, ownerName, makerName, createdAt]
+      properties:
+        id: { type: integer }
+        kind: { type: string, example: SB_WITHDRAWAL_CASH }
+        amount: { $ref: '#/components/schemas/Money' }
+        accountNo: { type: string }
+        ownerName: { type: string }
+        makerName: { type: string }
+        reason: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+
+    Voucher:
+      type: object
+      required: [id, voucherNo, businessDate, voucherType, eventCode, makerName, lines]
+      properties:
+        id: { type: integer }
+        voucherNo: { type: string }
+        businessDate: { type: string, format: date }
+        voucherType: { type: string, enum: [RECEIPT, PAYMENT, TRANSFER, CONTRA] }
+        eventCode: { type: string }
+        narration: { type: [string, 'null'] }
+        makerName: { type: string }
+        checkerName: { type: [string, 'null'] }
+        reversesVoucherNo: { type: [string, 'null'] }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [glCode, glNameEn, glNameKn, debit, credit]
+            properties:
+              glCode: { type: string }
+              glNameEn: { type: string }
+              glNameKn: { type: string }
+              accountNo: { type: [string, 'null'] }
+              debit: { $ref: '#/components/schemas/Money' }
+              credit: { $ref: '#/components/schemas/Money' }
+
+    TrialBalance:
+      type: object
+      required: [asOf, rows, totalDebit, totalCredit]
+      properties:
+        asOf: { type: string, format: date-time }
+        rows:
+          type: array
+          items:
+            type: object
+            required: [glCode, nameEn, nameKn, debit, credit]
+            properties:
+              glCode: { type: string }
+              nameEn: { type: string }
+              nameKn: { type: string }
+              debit: { $ref: '#/components/schemas/Money' }
+              credit: { $ref: '#/components/schemas/Money' }
+        totalDebit: { $ref: '#/components/schemas/Money' }
+        totalCredit: { $ref: '#/components/schemas/Money' }

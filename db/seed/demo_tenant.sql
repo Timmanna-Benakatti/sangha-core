@@ -1,0 +1,72 @@
+-- =====================================================================
+-- Demo tenant data: two branches, four staff, share and savings products,
+-- an opening day with a few transactions. For local testing only.
+-- Passwords are set by the API on first start (see api/README.md).
+-- =====================================================================
+
+BEGIN;
+
+INSERT INTO sangha_profile (code, name_en, name_kn, registered_act, address_en, address_kn)
+VALUES ('sadguru-sai', 'Shri Sadguru Sai Pattina Sahakari Sangha Niyamita',
+        'ಶ್ರೀ ಸದ್ಗುರು ಸಾಯಿ ಪತ್ತಿನ ಸಹಕಾರಿ ಸಂಘ ನಿಯಮಿತ', 'KCS_1959', 'Kaladagi, Bagalkot district', 'ಕಲಾದಗಿ, ಬಾಗಲಕೋಟೆ ಜಿಲ್ಲೆ');
+
+INSERT INTO branch (code, name_en, name_kn, is_head_office, opened_on) VALUES
+('KLD',   'Kaladagi (Head office)', 'ಕಲಾದಗಿ (ಪ್ರಧಾನ ಕಚೇರಿ)', true,  '2026-10-30'),
+('DEMO2', 'Demo branch 2',          'ಡೆಮೊ ಶಾಖೆ 2',           false, '2026-10-30');
+
+INSERT INTO app_user (username, full_name, password_hash, preferred_lang) VALUES
+('admin',    'Administrator', '!unset', 'en'),
+('manager1', 'Manager',       '!unset', 'kn'),
+('clerk1',   'Clerk',         '!unset', 'kn'),
+('cashier1', 'Cashier',       '!unset', 'kn');
+
+INSERT INTO user_branch_role (user_id, branch_id, role_code) VALUES
+(1, 1, 'ADMIN'), (1, 2, 'ADMIN'),
+(2, 1, 'MANAGER'),
+(3, 1, 'CLERK'),
+(4, 1, 'CASHIER');
+
+INSERT INTO product (code, kind, name_en, name_kn, control_gl_code, account_prefix, rules) VALUES
+('SH', 'SHARE',   'Share capital',   'ಷೇರು ಬಂಡವಾಳ', '1101', 'SH',
+    '{"face_value":100,"min_shares":10,"max_shares":1000,"admission_fee":100,"admission_fee_gl":"4401"}'),
+('SB', 'SAVINGS', 'Savings deposit', 'ಉಳಿತಾಯ ಠೇವಣಿ', '2101', 'SB',
+    '{"min_balance":500,"min_opening":500,"approval_above":50000}');
+
+INSERT INTO product_rate (product_id, effective_from, rate, senior_extra, approved_by) VALUES
+(2, '2026-10-30', 4.000, 0.500, 2);
+
+-- Cash drawers at the head office: cashier first, then the clerk (who also admits members)
+INSERT INTO sub_account (account_no, branch_id, owner_type, user_id, owner_name, control_gl_code, opened_on)
+VALUES (next_account_no('TL', 1::smallint), 1, 'TELLER', 4, 'Cashier', '3102', '2026-10-30');
+INSERT INTO sub_account (account_no, branch_id, owner_type, user_id, owner_name, control_gl_code, opened_on)
+VALUES (next_account_no('TL', 1::smallint), 1, 'TELLER', 3, 'Clerk', '3102', '2026-10-30');
+
+SELECT open_day(1::smallint, '2026-10-30', 2);
+
+INSERT INTO member (member_no, home_branch_id, name_en, name_kn, gender, phone, joined_on, created_by) VALUES
+(next_member_no(1::smallint), 1, 'Ravi',      'ರವಿ',      'M', '9000000001', '2026-10-30', 3),
+(next_member_no(1::smallint), 1, 'Lakshmi',   'ಲಕ್ಷ್ಮಿ',   'F', '9000000002', '2026-10-30', 3),
+(next_member_no(1::smallint), 1, 'Basavaraj', 'ಬಸವರಾಜ',  'M', '9000000003', '2026-10-30', 3);
+
+INSERT INTO sub_account (account_no, branch_id, owner_type, member_id, product_id, owner_name, control_gl_code, opened_on)
+SELECT next_account_no(p.account_prefix, 1::smallint), 1, 'MEMBER', m.id, p.id, m.name_en, p.control_gl_code, '2026-10-30'
+  FROM member m CROSS JOIN product p
+ ORDER BY p.id, m.id;
+
+-- Shares (10 x ₹100) and admission fee (₹100) in cash
+SELECT post_voucher(1::smallint, '2026-10-30', 'RECEIPT', 'SHARE_PURCHASE', 'Shares and admission: ' || owner_name,
+                    'seed-share-' || account_no, 4,
+                    jsonb_build_array(
+                        jsonb_build_object('gl','3102','account_no','TL-KLD-000001','debit',1100),
+                        jsonb_build_object('gl','1101','account_no',account_no,'credit',1000),
+                        jsonb_build_object('gl','4401','credit',100)))
+  FROM sub_account WHERE account_no LIKE 'SH-%' ORDER BY id;
+
+-- Savings deposits in cash
+SELECT post_voucher(1::smallint, '2026-10-30', 'RECEIPT', 'SB_DEPOSIT_CASH', 'Savings deposit', 'seed-sb-' || x.acct, 4,
+                    jsonb_build_array(
+                        jsonb_build_object('gl','3102','account_no','TL-KLD-000001','debit',x.amt),
+                        jsonb_build_object('gl','2101','account_no',x.acct,'credit',x.amt)))
+  FROM (VALUES ('SB-KLD-000001', 5000), ('SB-KLD-000002', 12000), ('SB-KLD-000003', 3000)) AS x(acct, amt);
+
+COMMIT;

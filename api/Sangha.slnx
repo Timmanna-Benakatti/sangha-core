@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Sangha.Api/Sangha.Api.csproj" />
+    <Project Path="src/Sangha.Core/Sangha.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Sangha.Tests/Sangha.Tests.csproj" />
+  </Folder>
+</Solution>

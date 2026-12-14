@@ -1,0 +1,97 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using Npgsql;
+using Sangha.Api;
+using Sangha.Api.Endpoints;
+using Sangha.Api.Infrastructure;
+using Sangha.Core.Data;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var dbOptions = builder.Configuration.GetSection("Database").Get<DbOptions>() ?? new DbOptions();
+var authOptions = builder.Configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions();
+
+builder.Services.AddSingleton(dbOptions);
+builder.Services.AddSingleton(sp => new Db(sp.GetRequiredService<DbOptions>()));
+builder.Services.AddSingleton(authOptions);
+builder.Services.AddSingleton<TokenService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ApiContext>();
+builder.Services.AddOpenApi();
+
+builder.Services.ConfigureHttpJsonOptions(o =>
+{
+    o.SerializerOptions.Converters.Add(new MoneyJsonConverter());
+});
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = authOptions.Issuer,
+            ValidAudience = authOptions.Issuer,
+            IssuerSigningKey = authOptions.Key(),
+            ClockSkew = TimeSpan.FromMinutes(1),
+            NameClaimType = "name"
+        };
+    });
+builder.Services.AddAuthorization();
+
+// Slow down password guessing: a few login attempts per minute per client address
+var loginsPerMinute = builder.Configuration.GetValue("Auth:LoginsPerMinute", 10);
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = loginsPerMinute, Window = TimeSpan.FromMinutes(1) }));
+});
+
+var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod()));
+
+var app = builder.Build();
+
+// Command-line tools: `migrate` upgrades every sangha; `demo` builds the demo sangha
+if (args.Length > 0 && args[0] is "migrate" or "demo")
+{
+    await Setup.RunCommandAsync(app, args[0]);
+    return;
+}
+
+if (app.Configuration.GetValue<bool>("Demo:AutoSeed"))
+{
+    await Setup.RunCommandAsync(app, "demo");
+}
+
+app.UseMiddleware<ErrorMiddleware>();
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.UseCors();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.MapGet("/health", async (Db db) =>
+{
+    await using var conn = await db.Catalog.OpenConnectionAsync();
+    return Results.Ok(new { status = "ok" });
+}).AllowAnonymous();
+
+app.MapSanghaApi();
+
+// The React app handles its own routes; unknown non-API paths return index.html
+app.MapFallbackToFile("index.html");
+
+app.Run();
+
+public partial class Program;

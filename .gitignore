@@ -1,0 +1,11 @@
+bin/
+obj/
+node_modules/
+dist/
+*.user
+.vs/
+.vscode/
+.env
+.idea/
+TestResults/
+api/src/Sangha.Api/wwwroot/

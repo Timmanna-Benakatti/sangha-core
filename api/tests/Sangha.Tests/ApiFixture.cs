@@ -1,0 +1,86 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Npgsql;
+
+namespace Sangha.Tests;
+
+/// <summary>
+/// Starts the real API against a throwaway PostgreSQL catalog and demo sangha.
+/// Set SANGHA_TEST_PG to point at a server (defaults to the local docker compose one).
+/// Each fixture uses its own databases, so test classes never see each other's data.
+/// </summary>
+public abstract class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    public const string Password = "Test@12345";
+    protected abstract string Code { get; }
+
+    private static string Server =>
+        Environment.GetEnvironmentVariable("SANGHA_TEST_PG")
+        ?? "Host=localhost;Port=5432;Username=sangha;Password=sangha_local_dev";
+
+    private string CatalogDb => "test_catalog_" + Code.Replace('-', '_');
+    private string TenantDb => "sangha_" + Code.Replace('-', '_');
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Development");
+        builder.UseSetting("Database:Catalog", new NpgsqlConnectionStringBuilder(Server) { Database = CatalogDb }.ConnectionString);
+        builder.UseSetting("Demo:AutoSeed", "true");
+        builder.UseSetting("Demo:Code", Code);
+        builder.UseSetting("Demo:Password", Password);
+        builder.UseSetting("Auth:LoginsPerMinute", "10000");
+    }
+
+    public async Task InitializeAsync()
+    {
+        NpgsqlConnection.ClearAllPools();
+        await using var conn = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(Server) { Database = "postgres" }.ConnectionString);
+        await conn.OpenAsync();
+        foreach (var db in new[] { CatalogDb, TenantDb })
+        {
+            await using var cmd = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{db}\" WITH (FORCE)", conn);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        _ = Server; // touch so failures surface here
+        CreateClient(); // starts the host, which builds and seeds the databases
+    }
+
+    Task IAsyncLifetime.DisposeAsync() => Task.CompletedTask;
+
+    public async Task<HttpClient> LoginAsync(string username, short branchId = 1)
+    {
+        var client = CreateClient();
+        var res = await client.PostAsJsonAsync("/api/auth/login", new { sangha = Code, username, password = Password });
+        res.EnsureSuccessStatusCode();
+        var body = await res.Content.ReadFromJsonAsync<JsonElement>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body.GetProperty("token").GetString());
+        client.DefaultRequestHeaders.Add("X-Branch-Id", branchId.ToString());
+        return client;
+    }
+
+    public string SanghaCode => Code;
+}
+
+public sealed class CounterFixture : ApiFixture
+{
+    protected override string Code => "test-counter";
+}
+
+public sealed class DayFixture : ApiFixture
+{
+    protected override string Code => "test-day";
+}
+
+public static class Json
+{
+    public static async Task<JsonElement> BodyAsync(this HttpResponseMessage res) =>
+        await res.Content.ReadFromJsonAsync<JsonElement>();
+
+    public static decimal Money(this JsonElement e, string property) =>
+        decimal.Parse(e.GetProperty(property).GetString()!, System.Globalization.CultureInfo.InvariantCulture);
+
+    public static string Key() => "t-" + Guid.NewGuid().ToString("N");
+}

@@ -1,0 +1,192 @@
+using Sangha.Api.Infrastructure;
+using Sangha.Core.Accounts;
+using Sangha.Core.Common;
+using Sangha.Core.Data;
+using Sangha.Core.Ledger;
+using Sangha.Core.Members;
+using Sangha.Core.Platform;
+using Sangha.Core.Reports;
+
+namespace Sangha.Api.Endpoints;
+
+public sealed record LoginRequest(string Sangha, string Username, string Password);
+public sealed record OpenDayRequest(DateOnly BusinessDate);
+public sealed record ReasonRequest(string Reason);
+public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+
+public static class Endpoints
+{
+    public static void MapSanghaApi(this WebApplication app)
+    {
+        var api = app.MapGroup("/api");
+
+        // ---------------- Auth ----------------
+        api.MapPost("/auth/login", async (LoginRequest req, Db db, TokenService tokens) =>
+        {
+            if (string.IsNullOrWhiteSpace(req.Sangha) || string.IsNullOrWhiteSpace(req.Username) || string.IsNullOrEmpty(req.Password))
+                throw new DomainException("VALIDATION", "Sangha, username and password are required", 400);
+
+            var invalid = new DomainException("INVALID_LOGIN", "Wrong sangha, username or password", 401);
+            var sangha = await db.FindSanghaAsync(req.Sangha) ?? throw invalid;
+            if (sangha.Status != "ACTIVE") throw DomainException.Forbidden("This sangha is not active");
+
+            await using var conn = await db.OpenTenantAsync(sangha.Code);
+            var user = await IdentityStore.FindUserAsync(conn, req.Username) ?? throw invalid;
+            if (user.Status == "LOCKED")
+                throw new DomainException("ACCOUNT_LOCKED", "Too many wrong passwords; ask the administrator to unlock your account", 423);
+            if (user.Status != "ACTIVE") throw invalid;
+            if (!Passwords.Verify(user.PasswordHash, req.Password))
+            {
+                await IdentityStore.RecordFailedLoginAsync(conn, user.Id);
+                await Audit.WriteAsync(conn, null, user.Id, null, "LOGIN_FAILED");
+                throw invalid;
+            }
+            await IdentityStore.RecordSuccessfulLoginAsync(conn, user.Id);
+            await Audit.WriteAsync(conn, null, user.Id, null, "LOGIN");
+
+            var (token, expiresAt) = tokens.Issue(sangha.Code, user);
+            var branches = await IdentityStore.BranchesAsync(conn, user.Id);
+            var profile = await IdentityStore.ProfileAsync(conn);
+            return Results.Ok(new
+            {
+                token,
+                expiresAt,
+                sangha = new { code = sangha.Code, profile.NameEn, profile.NameKn },
+                user = new { user.Id, user.Username, user.FullName, user.PreferredLang },
+                branches
+            });
+        }).AllowAnonymous().RequireRateLimiting("login");
+
+        var secured = api.MapGroup("").RequireAuthorization();
+
+        secured.MapPost("/auth/change-password", async (ChangePasswordRequest req, ApiContext ctx) =>
+        {
+            var conn = await ctx.ConnectionAsync();
+            var user = await IdentityStore.GetUserAsync(conn, ctx.UserId) ?? throw DomainException.Forbidden();
+            if (!Passwords.Verify(user.PasswordHash, req.CurrentPassword))
+                throw new DomainException("INVALID_LOGIN", "Current password is wrong", 400);
+            Passwords.EnsureStrong(req.NewPassword);
+            await IdentityStore.SetPasswordHashAsync(conn, user.Id, Passwords.Hash(req.NewPassword));
+            await Audit.WriteAsync(conn, null, user.Id, null, "PASSWORD_CHANGED");
+            return Results.NoContent();
+        });
+
+        secured.MapGet("/session", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            var user = await IdentityStore.GetUserAsync(conn, rc.UserId);
+            var branch = (await IdentityStore.BranchesAsync(conn, rc.UserId)).First(b => b.Id == rc.BranchId);
+            var profile = await IdentityStore.ProfileAsync(conn);
+            return Results.Ok(new
+            {
+                sangha = profile,
+                user = new { user!.Id, user.Username, user.FullName, user.PreferredLang },
+                branch,
+                day = await DayService.CurrentAsync(conn, rc.BranchId)
+            });
+        });
+
+        // ---------------- Business day ----------------
+        secured.MapPost("/day/open", async (OpenDayRequest req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await DayService.OpenAsync(conn, rc, req.BusinessDate));
+        });
+
+        secured.MapPost("/day/close", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await DayService.CloseAsync(conn, rc));
+        });
+
+        // ---------------- Members ----------------
+        secured.MapGet("/members", async (string? q, int? page, int? pageSize, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.SearchAsync(conn, rc, q, page ?? 1, pageSize ?? 20));
+        });
+
+        secured.MapPost("/members", async (AdmitMember req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            var member = await MemberService.AdmitAsync(conn, rc, req);
+            return Results.Created($"/api/members/{member.Id}", member);
+        });
+
+        secured.MapGet("/members/{memberId:long}", async (long memberId, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.GetAsync(conn, rc, memberId));
+        });
+
+        // ---------------- Accounts and counter ----------------
+        secured.MapGet("/accounts/{accountNo}", async (string accountNo, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AccountService.GetAsync(conn, rc, accountNo));
+        });
+
+        secured.MapGet("/accounts/{accountNo}/statement", async (string accountNo, DateOnly? from, DateOnly? to, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AccountService.StatementAsync(conn, rc, accountNo, from, to));
+        });
+
+        secured.MapPost("/accounts/{accountNo}/deposits", async (string accountNo, CashTxn req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AccountService.DepositAsync(conn, rc, accountNo, req));
+        });
+
+        secured.MapPost("/accounts/{accountNo}/withdrawals", async (string accountNo, CashTxn req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AccountService.WithdrawAsync(conn, rc, accountNo, req));
+        });
+
+        secured.MapGet("/teller/drawer", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AccountService.DrawerAsync(conn, rc));
+        });
+
+        // ---------------- Approvals and reversals ----------------
+        secured.MapGet("/approvals", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AccountService.PendingApprovalsAsync(conn, rc));
+        });
+
+        secured.MapPost("/approvals/{id:long}/approve", async (long id, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AccountService.ApproveAsync(conn, rc, id));
+        });
+
+        secured.MapPost("/approvals/{id:long}/reject", async (long id, ReasonRequest req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            await AccountService.RejectAsync(conn, rc, id, req.Reason);
+            return Results.NoContent();
+        });
+
+        secured.MapPost("/vouchers/{id:long}/reverse", async (long id, ReasonRequest req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AccountService.ReverseAsync(conn, rc, id, req.Reason));
+        });
+
+        // ---------------- Reports ----------------
+        secured.MapGet("/reports/trial-balance", async (bool? consolidated, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await ReportService.TrialBalanceAsync(conn, rc, consolidated ?? false));
+        });
+
+        secured.MapGet("/reports/day-book", async (DateOnly date, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await ReportService.DayBookAsync(conn, rc, date));
+        });
+    }
+}
