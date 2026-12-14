@@ -1,0 +1,51 @@
+# Local stack: PostgreSQL + the Sangha app (API and web in one container).
+#   docker compose up -d --build     then open http://localhost:8080
+#   docker compose down -v           deletes all data
+# Add --profile tools to also start pgAdmin on http://localhost:5050
+
+services:
+  db:
+    image: postgres:16.4
+    environment:
+      POSTGRES_USER: sangha
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-sangha_local_dev}
+      POSTGRES_DB: postgres
+      TZ: Asia/Kolkata
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sangha"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Database__Catalog: "Host=db;Port=5432;Database=sangha_catalog;Username=sangha;Password=${DB_PASSWORD:-sangha_local_dev}"
+      Auth__SigningKey: ${SIGNING_KEY:-local-development-signing-key-change-me-0123456789}
+      Demo__AutoSeed: "true"
+      Demo__Password: ${DEMO_PASSWORD:-Sangha@2026}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+
+  pgadmin:
+    image: dpage/pgadmin4:8.12
+    profiles: [tools]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "5050:80"
+    depends_on: [db]
+
+volumes:
+  pgdata:

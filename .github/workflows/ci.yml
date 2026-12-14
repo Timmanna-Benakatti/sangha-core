@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.4
+        env:
+          POSTGRES_USER: sangha
+          POSTGRES_PASSWORD: sangha_local_dev
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sangha"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: sangha
+      PGPASSWORD: sangha_local_dev
+      SANGHA_TEST_PG: Host=localhost;Port=5432;Username=sangha;Password=sangha_local_dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Database rule tests
+        run: sh db/setup-local.sh
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: API tests
+        run: dotnet test api/Sangha.slnx
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Web lint, test, build
+        working-directory: web
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run build

@@ -1,0 +1,46 @@
+import { Result } from 'antd'
+import { lazy, Suspense } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { useSession } from './auth/session'
+import AppShell from './layout/AppShell'
+import Login from './pages/Login'
+import Today from './pages/Today'
+
+const Counter = lazy(() => import('./pages/Counter'))
+const Members = lazy(() => import('./pages/Members'))
+const MemberDetail = lazy(() => import('./pages/MemberDetail'))
+const AdmitMember = lazy(() => import('./pages/AdmitMember'))
+const Approvals = lazy(() => import('./pages/Approvals'))
+const TrialBalance = lazy(() => import('./pages/Reports').then(m => ({ default: m.TrialBalance })))
+const DayBook = lazy(() => import('./pages/Reports').then(m => ({ default: m.DayBook })))
+
+function Guard({ permission, children }: { permission: string; children: React.ReactNode }) {
+  const { can } = useSession()
+  const { t } = useTranslation()
+  return can(permission) ? <>{children}</> : <Result status="403" title={t('errors.FORBIDDEN')} />
+}
+
+export default function App() {
+  const { auth } = useSession()
+  const { t } = useTranslation()
+  if (!auth) return <Login />
+
+  return (
+    <Suspense fallback={<div className="page muted">{t('common.loading')}</div>}>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<Today />} />
+          <Route path="counter" element={<Guard permission="txn.post"><Counter /></Guard>} />
+          <Route path="members" element={<Guard permission="member.view"><Members /></Guard>} />
+          <Route path="members/new" element={<Guard permission="member.create"><AdmitMember /></Guard>} />
+          <Route path="members/:id" element={<Guard permission="member.view"><MemberDetail /></Guard>} />
+          <Route path="approvals" element={<Guard permission="txn.post"><Approvals /></Guard>} />
+          <Route path="reports/trial-balance" element={<Guard permission="report.view"><TrialBalance /></Guard>} />
+          <Route path="reports/day-book" element={<Guard permission="report.view"><DayBook /></Guard>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  )
+}

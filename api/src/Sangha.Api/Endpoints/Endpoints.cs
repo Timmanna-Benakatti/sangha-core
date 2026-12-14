@@ -5,6 +5,7 @@ using Sangha.Core.Data;
 using Sangha.Core.Ledger;
 using Sangha.Core.Members;
 using Sangha.Core.Platform;
+using Sangha.Core.Products;
 using Sangha.Core.Reports;
 
 namespace Sangha.Api.Endpoints;
@@ -117,6 +118,12 @@ public static class Endpoints
         {
             var (conn, rc) = await ctx.ForBranchAsync();
             return Results.Ok(await MemberService.GetAsync(conn, rc, memberId));
+        });
+
+        secured.MapGet("/products", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await ProductService.ActiveAsync(conn, rc));
         });
 
         // ---------------- Accounts and counter ----------------
