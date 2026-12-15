@@ -150,6 +150,16 @@ const en = {
       APPROVAL_REJECTED: 'Rejected the withdrawal', VOUCHER_REVERSED: 'Reversed a transaction',
       DOCUMENT_ADDED: 'Added a picture', DOCUMENT_REPLACED: 'Replaced a picture',
     },
+    summary: {
+      member: 'Member', oldNo: 'Old member no.', age: '{{n}} years', contact: 'Contact', office: 'Office record',
+      shared_one: 'Shared with 1', shared_other: 'Shared with {{count}}', memberSince: 'Member since',
+      admittedBy: 'Admitted by', complete: 'Tap to see what is missing',
+    },
+    act: {
+      label: 'Member actions', noSavings: 'This member has no active savings account',
+      notAllowed: 'You cannot post transactions', soon: 'Comes with the deposits and loans modules',
+      newFd: 'New FD', newRd: 'New RD', newLoan: 'New loan',
+    },
     pb: {
       period: 'Period', byTxn: 'By transaction', book: 'Passbook', from: 'From date', to: 'To date', empty: 'No transactions in these dates.',
       date: 'Date', details: 'Details', account: 'Account', voucher: 'Voucher', debit: 'Debit', credit: 'Credit',

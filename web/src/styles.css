@@ -179,3 +179,46 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
   .ant-layout, .ant-layout-content { background: #fff !important; }
   .member-head .profile-meter { display: none; }
 }
+
+/* ---------- Member page: info panel + action bar ---------- */
+.member-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.member-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.member-actions .act-deposit { background: #1F7A4D; }
+.member-actions .act-withdraw:not(:disabled) { color: #B3261E; border-color: #E3B5B1; }
+.act-divider { width: 1px; height: 24px; background: #D7DDD6; margin: 0 2px; }
+
+.member-layout { grid-template-columns: 272px minmax(0, 1fr) 300px; grid-template-areas: "sum main act"; gap: 20px; }
+.member-summary { grid-area: sum; }
+.member-main { grid-area: main; min-width: 0; }
+.member-layout > .activity { grid-area: act; }
+@media (max-width: 1440px) {
+  .member-layout { grid-template-columns: 260px minmax(0, 1fr); grid-template-areas: "sum main" "sum act"; }
+}
+@media (max-width: 900px) {
+  .member-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sum" "main" "act"; }
+}
+
+.member-summary { background: #fff; border: 1px solid #DDE5E0; border-radius: 10px; padding: 18px 16px; position: sticky; top: 16px; }
+@media (max-width: 900px) { .member-summary { position: static; } }
+.summary-id { text-align: center; padding-bottom: 14px; border-bottom: 1px solid #EEF1EF; }
+.summary-id .ant-avatar, .summary-id .ant-image { margin: 0 auto; display: inline-block; }
+.summary-name { font-size: 20px; margin: 10px 0 0; line-height: 1.3; }
+.summary-no { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 6px; }
+.member-summary section { padding: 12px 0 4px; border-bottom: 1px solid #EEF1EF; }
+.member-summary h2 { font-size: 13px; font-weight: 600; color: #1E5B4F; margin: 0 0 6px; }
+.member-summary dl { margin: 0; }
+.summary-row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: 13.5px; }
+.summary-row dt { color: #5F6B66; flex-shrink: 0; }
+.summary-row dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.summary-missing { color: #A3ACA8; font-style: italic; }
+.summary-meter { width: 100%; background: none; border: 0; padding: 12px 0 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.summary-meter .small { color: #5F6B66; }
+@media print {
+  .member-summary { position: static; border: 0; padding: 0; }
+  .member-summary section, .summary-meter, .summary-id .ant-image, .summary-id .ant-avatar { display: none; }
+  .summary-id { text-align: left; border: 0; }
+}
+
+/* The member page has three columns; let it use wide screens */
+.page.member-page { max-width: 1760px; }
+@media (max-width: 600px) { .member-actions .act-later { display: none; } }

@@ -1,14 +1,15 @@
-import { ArrowLeftOutlined, UserOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Avatar, Button, Image, Progress, Skeleton, Tabs, Tag } from 'antd'
-import dayjs from 'dayjs'
+import { Alert, Button, Skeleton, Tabs } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { DuplicateMatch, MemberDetail as Detail } from '../api/types'
-import { useErrorText, useLocalName } from '../i18n'
+import { useErrorText } from '../i18n'
 import { AccountsTab } from './member/AccountsTab'
 import { ActivityPanel } from './member/ActivityPanel'
+import { MemberActions } from './member/MemberActions'
+import { MemberSummary } from './member/MemberSummary'
 import { DocumentsTab } from './member/DocumentsTab'
 import { PassbookTab } from './member/PassbookTab'
 import { ProfileTab } from './member/ProfileTab'
@@ -20,7 +21,6 @@ type Tab = typeof TABS[number]
 export default function MemberDetail() {
   const { id = '' } = useParams()
   const { t } = useTranslation()
-  const name = useLocalName()
   const errorText = useErrorText()
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -37,29 +37,13 @@ export default function MemberDetail() {
 
   return (
     <div className="page member-page">
-      <Button type="link" icon={<ArrowLeftOutlined />} onClick={() => nav(-1)} style={{ paddingLeft: 0 }} className="no-print">{t('common.back')}</Button>
-
-      <header className="member-head">
-        {photo.data
-          ? <Image src={photo.data} width={76} height={76} style={{ objectFit: 'cover', borderRadius: 12 }} alt={m.nameEn} />
-          : <Avatar size={76} shape="square" icon={<UserOutlined />} />}
-        <div className="member-head-main">
-          <h1 className="page-title" style={{ margin: 0 }}>{name(m.nameEn, m.nameKn)}</h1>
-          <div className="member-head-facts">
-            <span className="num">{m.memberNo}</span>
-            <Tag color={m.status === 'ACTIVE' ? 'green' : 'default'}>{t(`member.status.${m.status}`, { defaultValue: m.status })}</Tag>
-            {m.phone && <span className="num">{m.phone}</span>}
-            <span className="muted">{t('member.since', { date: dayjs(m.joinedOn).format('DD MMM YYYY') })}</span>
-            <span className="muted">{m.homeBranchCode}</span>
-          </div>
-        </div>
-        <button type="button" className="profile-meter no-print" onClick={() => setTab('profile')}>
-          <span className="stat-label">{t('members.profile')}</span>
-          <Progress percent={m.profilePercent} size="small" strokeColor="#1E5B4F" />
-        </button>
-      </header>
+      <div className="member-topbar no-print">
+        <Button type="link" icon={<ArrowLeftOutlined />} onClick={() => nav(-1)} style={{ paddingLeft: 0 }}>{t('common.back')}</Button>
+        <MemberActions m={m} onPassbook={() => setTab('passbook')} />
+      </div>
 
       <div className="member-layout">
+        <MemberSummary m={m} photoUrl={photo.data} sameMobile={sameMobile.data ?? []} onProfile={() => setTab('profile')} />
         <div className="member-main">
           <Tabs
             activeKey={tab}

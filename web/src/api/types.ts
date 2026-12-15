@@ -42,6 +42,7 @@ export interface MemberDetail extends MemberSummary {
   joinedOn: string; homeBranchCode: string; addresses: AddressDto[]; family: FamilyDto[]; references: ReferenceDto[]
   bank: { bankName: string; holderName: string; accountNoMasked: string; ifsc: string } | null
   documents: string[]; profilePercent: number; accounts: Account[]
+  homeBranchNameEn: string; homeBranchNameKn: string; admittedBy: string | null; referrerName: string | null
 }
 export interface DuplicateMatch {
   id: number; memberNo: string; nameEn: string; phone: string | null; dateOfBirth: string | null

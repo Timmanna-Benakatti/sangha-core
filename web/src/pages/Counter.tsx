@@ -29,7 +29,7 @@ export default function Counter() {
 
   const [lookup, setLookup] = useState(params.get('account') ?? '')
   const accountNo = params.get('account')?.toUpperCase() ?? ''
-  const [mode, setMode] = useState<Mode>('deposit')
+  const [mode, setMode] = useState<Mode>(params.get('mode') === 'withdraw' ? 'withdraw' : 'deposit')
   const [amountText, setAmountText] = useState('')
   const [narration, setNarration] = useState('')
   const [done, setDone] = useState<Done | null>(null)

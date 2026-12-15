@@ -18,7 +18,8 @@ public sealed record MemberDetail(long Id, string MemberNo, string NameEn, strin
     string? AadhaarLast4, string? Pan, string? VoterId, string? OldAccountNo, string? ReferrerMemberNo,
     DateOnly JoinedOn, string HomeBranchCode,
     IReadOnlyList<AddressDto> Addresses, IReadOnlyList<FamilyDto> Family, IReadOnlyList<ReferenceDto> References,
-    BankDto? Bank, IReadOnlyList<string> Documents, int ProfilePercent, IReadOnlyList<AccountDto> Accounts);
+    BankDto? Bank, IReadOnlyList<string> Documents, int ProfilePercent, IReadOnlyList<AccountDto> Accounts,
+    string HomeBranchNameEn, string HomeBranchNameKn, string? AdmittedBy, string? ReferrerName);
 
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Total);
 
@@ -62,7 +63,11 @@ public static partial class MemberService
                    m.whatsapp AS "Whatsapp", m.email AS "Email", m.address_en AS "AddressEn", m.address_kn AS "AddressKn",
                    m.aadhaar_last4::text AS "AadhaarLast4", m.pan::text AS "Pan", m.voter_id AS "VoterId",
                    m.old_account_no AS "OldAccountNo", r.member_no AS "ReferrerMemberNo",
-                   m.joined_on AS "JoinedOn", b.code AS "HomeBranchCode"
+                   m.joined_on AS "JoinedOn", b.code AS "HomeBranchCode",
+                   b.name_en AS "HomeBranchNameEn", b.name_kn AS "HomeBranchNameKn", r.name_en AS "ReferrerName",
+                   (SELECT coalesce(u.full_name, u.username) FROM audit_log a JOIN app_user u ON u.id = a.user_id
+                     WHERE a.action = 'MEMBER_ADMITTED' AND a.entity = 'member' AND a.entity_id = m.id::text
+                     ORDER BY a.id LIMIT 1) AS "AdmittedBy"
               FROM member m
               JOIN branch b      ON b.id = m.home_branch_id
               LEFT JOIN member r ON r.id = m.referrer_member_id
@@ -114,7 +119,8 @@ public static partial class MemberService
         return new MemberDetail(m.Id, m.MemberNo, m.NameEn, m.NameKn, m.Phone, m.Status, m.FatherOrSpouse, m.MotherName,
             m.Gender, m.DateOfBirth, m.MaritalStatus, m.Occupation, m.MonthlyIncome, m.Whatsapp, m.Email, m.AddressEn,
             m.AddressKn, m.AadhaarLast4, m.Pan, m.VoterId, m.OldAccountNo, m.ReferrerMemberNo, m.JoinedOn, m.HomeBranchCode,
-            addresses, family, references, bank, documents, percent, accounts);
+            addresses, family, references, bank, documents, percent, accounts,
+            m.HomeBranchNameEn, m.HomeBranchNameKn, m.AdmittedBy, m.ReferrerName);
     }
 
     /// <summary>Members who may be the same person: same mobile, same date of birth and Aadhaar last 4, or same name and date of birth.</summary>
@@ -327,7 +333,7 @@ public static partial class MemberService
         string? FatherOrSpouse, string? MotherName, string? Gender, DateOnly? DateOfBirth, string? MaritalStatus,
         string? Occupation, decimal? MonthlyIncome, string? Whatsapp, string? Email, string? AddressEn, string? AddressKn,
         string? AadhaarLast4, string? Pan, string? VoterId, string? OldAccountNo, string? ReferrerMemberNo,
-        DateOnly JoinedOn, string HomeBranchCode);
+        DateOnly JoinedOn, string HomeBranchCode, string HomeBranchNameEn, string HomeBranchNameKn, string? ReferrerName, string? AdmittedBy);
 
     private sealed record ProductRow(short Id, string Code, string ControlGl, string AccountPrefix, string Rules);
 

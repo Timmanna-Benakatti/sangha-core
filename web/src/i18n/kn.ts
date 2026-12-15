@@ -154,6 +154,16 @@ const kn: Messages = {
       APPROVAL_REJECTED: 'ಹಿಂಪಡೆತ ತಿರಸ್ಕರಿಸಿದರು', VOUCHER_REVERSED: 'ವ್ಯವಹಾರ ರದ್ದುಪಡಿಸಿದರು',
       DOCUMENT_ADDED: 'ಚಿತ್ರ ಸೇರಿಸಿದರು', DOCUMENT_REPLACED: 'ಚಿತ್ರ ಬದಲಿಸಿದರು',
     },
+    summary: {
+      member: 'ಸದಸ್ಯ', oldNo: 'ಹಳೆಯ ಸದಸ್ಯ ಸಂಖ್ಯೆ', age: '{{n}} ವರ್ಷ', contact: 'ಸಂಪರ್ಕ', office: 'ಕಚೇರಿ ದಾಖಲೆ',
+      shared_one: 'ಇನ್ನೊಬ್ಬರೂ ಬಳಸುತ್ತಾರೆ', shared_other: 'ಇನ್ನೂ {{count}} ಜನ ಬಳಸುತ್ತಾರೆ', memberSince: 'ಸದಸ್ಯರಾದ ದಿನ',
+      admittedBy: 'ಸೇರಿಸಿದವರು', complete: 'ಏನು ಬಾಕಿ ಇದೆ ಎಂದು ನೋಡಲು ಒತ್ತಿ',
+    },
+    act: {
+      label: 'ಸದಸ್ಯರ ಕ್ರಿಯೆಗಳು', noSavings: 'ಈ ಸದಸ್ಯರಿಗೆ ಸಕ್ರಿಯ ಉಳಿತಾಯ ಖಾತೆ ಇಲ್ಲ',
+      notAllowed: 'ನಿಮಗೆ ವ್ಯವಹಾರ ದಾಖಲಿಸುವ ಅಧಿಕಾರ ಇಲ್ಲ', soon: 'ಠೇವಣಿ ಮತ್ತು ಸಾಲ ವಿಭಾಗಗಳೊಂದಿಗೆ ಬರುತ್ತದೆ',
+      newFd: 'ಹೊಸ ನಿಶ್ಚಿತ ಠೇವಣಿ', newRd: 'ಹೊಸ ಆವರ್ತ ಠೇವಣಿ', newLoan: 'ಹೊಸ ಸಾಲ',
+    },
     pb: {
       period: 'ಅವಧಿ', byTxn: 'ವ್ಯವಹಾರವಾರು', book: 'ಪಾಸ್‌ಬುಕ್', from: 'ಇಂದಿನಿಂದ', to: 'ಇಲ್ಲಿಯವರೆಗೆ', empty: 'ಈ ದಿನಾಂಕಗಳಲ್ಲಿ ಯಾವ ವ್ಯವಹಾರವೂ ಇಲ್ಲ.',
       date: 'ದಿನಾಂಕ', details: 'ವಿವರ', account: 'ಖಾತೆ', voucher: 'ಓಚರ್', debit: 'ಖರ್ಚು', credit: 'ಜಮಾ',

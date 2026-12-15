@@ -1,0 +1,42 @@
+import { ArrowDownOutlined, ArrowUpOutlined, BankOutlined, CalendarOutlined, FileTextOutlined, GoldOutlined } from '@ant-design/icons'
+import { Button, Tooltip } from 'antd'
+import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
+import type { MemberDetail } from '../../api/types'
+import { useSession } from '../../auth/session'
+
+/**
+ * Quick actions for this member. Deposit and withdraw open the counter on the member's savings account.
+ * FD, RD and loans are shown where they will live, disabled until those modules are built.
+ */
+export function MemberActions({ m, onPassbook }: { m: MemberDetail; onPassbook: () => void }) {
+  const { t } = useTranslation()
+  const nav = useNavigate()
+  const { can } = useSession()
+  const sb = m.accounts.find(a => a.productKind === 'SAVINGS' && a.status === 'ACTIVE')
+  const canPost = can('txn.post') && m.status === 'ACTIVE'
+  const noSb = !sb ? t('member.act.noSavings') : !canPost ? t('member.act.notAllowed') : undefined
+  const soon = t('member.act.soon')
+
+  const go = (mode: 'deposit' | 'withdraw') => sb && nav(`/counter?account=${sb.accountNo}&mode=${mode}`)
+  const later = (label: string, icon: React.ReactNode) => (
+    <Tooltip title={soon}><span className="act-later"><Button icon={icon} disabled>{label}</Button></span></Tooltip>
+  )
+
+  return (
+    <div className="member-actions no-print" role="toolbar" aria-label={t('member.act.label')}>
+      <Tooltip title={noSb}>
+        <span><Button type="primary" icon={<ArrowDownOutlined />} disabled={!!noSb} onClick={() => go('deposit')} className="act-deposit">{t('counter.deposit')}</Button></span>
+      </Tooltip>
+      <Tooltip title={noSb}>
+        <span><Button icon={<ArrowUpOutlined />} disabled={!!noSb} onClick={() => go('withdraw')} className="act-withdraw">{t('counter.withdraw')}</Button></span>
+      </Tooltip>
+      <span className="act-divider act-later" aria-hidden />
+      {later(t('member.act.newFd'), <BankOutlined />)}
+      {later(t('member.act.newRd'), <CalendarOutlined />)}
+      {later(t('member.act.newLoan'), <GoldOutlined />)}
+      <span className="act-divider" aria-hidden />
+      <Button icon={<FileTextOutlined />} onClick={onPassbook}>{t('member.tabs.passbook')}</Button>
+    </div>
+  )
+}
