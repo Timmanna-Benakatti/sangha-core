@@ -19,7 +19,7 @@ public sealed record MemberDetail(long Id, string MemberNo, string NameEn, strin
     DateOnly JoinedOn, string HomeBranchCode,
     IReadOnlyList<AddressDto> Addresses, IReadOnlyList<FamilyDto> Family, IReadOnlyList<ReferenceDto> References,
     BankDto? Bank, IReadOnlyList<string> Documents, int ProfilePercent, IReadOnlyList<AccountDto> Accounts,
-    string HomeBranchNameEn, string HomeBranchNameKn, string? AdmittedBy, string? ReferrerName, int Version);
+    string HomeBranchNameEn, string HomeBranchNameKn, string? AdmittedBy, string? ReferrerName, int Version, long? AdmissionVoucherId);
 
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Total);
 
@@ -65,6 +65,8 @@ public static partial class MemberService
                    m.old_account_no AS "OldAccountNo", r.member_no AS "ReferrerMemberNo",
                    m.joined_on AS "JoinedOn", b.code AS "HomeBranchCode",
                    b.name_en AS "HomeBranchNameEn", b.name_kn AS "HomeBranchNameKn", r.name_en AS "ReferrerName", m.version AS "Version",
+                   (SELECT min(v.id) FROM voucher v JOIN voucher_line vl ON vl.voucher_id = v.id JOIN sub_account s ON s.id = vl.sub_account_id
+                     WHERE s.member_id = m.id AND v.event_code = 'MEMBER_ADMISSION') AS "AdmissionVoucherId",
                    (SELECT coalesce(u.full_name, u.username) FROM audit_log a JOIN app_user u ON u.id = a.user_id
                      WHERE a.action = 'MEMBER_ADMITTED' AND a.entity = 'member' AND a.entity_id = m.id::text
                      ORDER BY a.id LIMIT 1) AS "AdmittedBy"
@@ -120,7 +122,7 @@ public static partial class MemberService
             m.Gender, m.DateOfBirth, m.MaritalStatus, m.Occupation, m.MonthlyIncome, m.Whatsapp, m.Email, m.AddressEn,
             m.AddressKn, m.AadhaarLast4, m.Pan, m.VoterId, m.OldAccountNo, m.ReferrerMemberNo, m.JoinedOn, m.HomeBranchCode,
             addresses, family, references, bank, documents, percent, accounts,
-            m.HomeBranchNameEn, m.HomeBranchNameKn, m.AdmittedBy, m.ReferrerName, m.Version);
+            m.HomeBranchNameEn, m.HomeBranchNameKn, m.AdmittedBy, m.ReferrerName, m.Version, m.AdmissionVoucherId);
     }
 
     /// <summary>Members who may be the same person: same mobile, same date of birth and Aadhaar last 4, or same name and date of birth.</summary>
@@ -351,7 +353,7 @@ public static partial class MemberService
         string? FatherOrSpouse, string? MotherName, string? Gender, DateOnly? DateOfBirth, string? MaritalStatus,
         string? Occupation, decimal? MonthlyIncome, string? Whatsapp, string? Email, string? AddressEn, string? AddressKn,
         string? AadhaarLast4, string? Pan, string? VoterId, string? OldAccountNo, string? ReferrerMemberNo,
-        DateOnly JoinedOn, string HomeBranchCode, string HomeBranchNameEn, string HomeBranchNameKn, string? ReferrerName, int Version, string? AdmittedBy);
+        DateOnly JoinedOn, string HomeBranchCode, string HomeBranchNameEn, string HomeBranchNameKn, string? ReferrerName, int Version, long? AdmissionVoucherId, string? AdmittedBy);
 
     private sealed record ProductRow(short Id, string Code, string ControlGl, string AccountPrefix, string Rules);
 

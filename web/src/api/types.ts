@@ -42,7 +42,7 @@ export interface MemberDetail extends MemberSummary {
   joinedOn: string; homeBranchCode: string; addresses: AddressDto[]; family: FamilyDto[]; references: ReferenceDto[]
   bank: { bankName: string; holderName: string; accountNoMasked: string; ifsc: string } | null
   documents: string[]; profilePercent: number; accounts: Account[]
-  homeBranchNameEn: string; homeBranchNameKn: string; admittedBy: string | null; referrerName: string | null; version: number
+  homeBranchNameEn: string; homeBranchNameKn: string; admittedBy: string | null; referrerName: string | null; version: number; admissionVoucherId: number | null
 }
 export interface DuplicateMatch {
   id: number; memberNo: string; nameEn: string; phone: string | null; dateOfBirth: string | null
@@ -122,3 +122,12 @@ export interface Receipt {
   member: { id: number; memberNo: string; nameEn: string; nameKn: string | null; fatherOrSpouse: string | null; phone: string | null } | null
   lines: ReceiptLine[]
 }
+
+// ---------- Member list ----------
+export interface MemberListItem {
+  id: number; memberNo: string; nameEn: string; nameKn: string | null; fatherOrSpouse: string | null; phone: string | null
+  status: 'ACTIVE' | 'CLOSED' | 'DECEASED'; joinedOn: string; branchCode: string; branchNameEn: string; branchNameKn: string
+  addedBy: string | null; hasPhoto: boolean; village: string | null
+}
+export interface MemberListResult { items: MemberListItem[]; total: number; statusCounts: Record<'ACTIVE' | 'CLOSED' | 'DECEASED', number> }
+export interface FilterOption { id: number; nameEn: string; nameKn: string }

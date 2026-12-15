@@ -11,6 +11,8 @@ const Counter = lazy(() => import('./pages/Counter'))
 const Members = lazy(() => import('./pages/Members'))
 const MemberDetail = lazy(() => import('./pages/MemberDetail'))
 const ReceiptPage = lazy(() => import('./pages/ReceiptPage'))
+const QuickAdmit = lazy(() => import('./pages/admit/QuickAdmit'))
+const MembershipForm = lazy(() => import('./pages/member/MembershipForm'))
 const AdmitMember = lazy(() => import('./pages/admit/AdmitWizard'))
 const Approvals = lazy(() => import('./pages/Approvals'))
 const TrialBalance = lazy(() => import('./pages/Reports').then(m => ({ default: m.TrialBalance })))
@@ -35,6 +37,8 @@ export default function App() {
           <Route path="counter" element={<Guard permission="txn.post"><Counter /></Guard>} />
           <Route path="members" element={<Guard permission="member.view"><Members /></Guard>} />
           <Route path="members/new" element={<Guard permission="member.create"><AdmitMember /></Guard>} />
+          <Route path="members/quick" element={<Guard permission="member.create"><QuickAdmit /></Guard>} />
+          <Route path="members/:id/form" element={<Guard permission="member.view"><MembershipForm /></Guard>} />
           <Route path="members/:id" element={<Guard permission="member.view"><MemberDetail /></Guard>} />
           <Route path="vouchers/:id" element={<Guard permission="member.view"><ReceiptPage /></Guard>} />
           <Route path="approvals" element={<Guard permission="txn.post"><Approvals /></Guard>} />

@@ -445,7 +445,7 @@ export function StepMembership({ money, branchName, businessDate }: { money: Mon
   )
 }
 
-function CashSummary({ money }: { money: MoneyMath }) {
+export function CashSummary({ money }: { money: MoneyMath }) {
   const { t } = useTranslation()
   return (
     <div className="cash-summary">

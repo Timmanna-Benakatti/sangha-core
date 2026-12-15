@@ -104,3 +104,8 @@ public sealed class ReceiptFixture : ApiFixture
 {
     protected override string Code => "test-receipt";
 }
+
+public sealed class MemberListFixture : ApiFixture
+{
+    protected override string Code => "test-member-list";
+}

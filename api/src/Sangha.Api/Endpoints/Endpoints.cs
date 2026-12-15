@@ -108,6 +108,27 @@ public static class Endpoints
             return Results.Ok(await MemberService.SearchAsync(conn, rc, q, page ?? 1, pageSize ?? 20));
         });
 
+        secured.MapGet("/members/list", async (string? q, string? status, short? branchId, DateOnly? joinedFrom, DateOnly? joinedTo,
+            long? addedBy, int? page, int? pageSize, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.ListAsync(conn, rc, new MemberFilter(q, status, branchId, joinedFrom, joinedTo, addedBy), page ?? 1, pageSize ?? 20));
+        });
+
+        secured.MapGet("/members/export", async (string? q, string? status, short? branchId, DateOnly? joinedFrom, DateOnly? joinedTo,
+            long? addedBy, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            var csv = await MemberService.ExportCsvAsync(conn, rc, new MemberFilter(q, status, branchId, joinedFrom, joinedTo, addedBy));
+            return Results.File(csv, "text/csv; charset=utf-8", $"members-{DateTime.Now:yyyyMMdd-HHmm}.csv");
+        });
+
+        secured.MapGet("/members/filters", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.FilterOptionsAsync(conn, rc));
+        });
+
         secured.MapPost("/members", async (AdmitMember req, ApiContext ctx) =>
         {
             var (conn, rc) = await ctx.ForBranchAsync();

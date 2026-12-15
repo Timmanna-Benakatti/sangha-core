@@ -658,3 +658,15 @@ components:
       summary: "Record a print (copies SINGLE or OFFICE_AND_MEMBER); later prints are marked Duplicate"
       parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
       responses: { '200': { description: "{ printCount }" } }
+  /members/list:
+    get:
+      summary: "Member list with filters q, status (ACTIVE, CLOSED, DECEASED, ALL), branchId, joinedFrom, joinedTo, addedBy; returns statusCounts for the tabs"
+      responses: { '200': { description: Page of members }, '422': { description: Bad filter } }
+  /members/export:
+    get:
+      summary: "Same filters as /members/list, as CSV with a byte-order mark (needs member.export; logged)"
+      responses: { '200': { description: CSV file }, '403': { description: Not allowed } }
+  /members/filters:
+    get:
+      summary: "Branches and staff for the list's filter menus"
+      responses: { '200': { description: Options } }

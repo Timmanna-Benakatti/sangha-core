@@ -1,4 +1,4 @@
-import { ArrowDownOutlined, ArrowUpOutlined, BankOutlined, CalendarOutlined, FileTextOutlined, GoldOutlined } from '@ant-design/icons'
+import { ArrowDownOutlined, ArrowUpOutlined, BankOutlined, CalendarOutlined, FileTextOutlined, GoldOutlined, ProfileOutlined } from '@ant-design/icons'
 import { Button, Tooltip } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -37,6 +37,7 @@ export function MemberActions({ m, onPassbook }: { m: MemberDetail; onPassbook: 
       {later(t('member.act.newLoan'), <GoldOutlined />)}
       <span className="act-divider" aria-hidden />
       <Button icon={<FileTextOutlined />} onClick={onPassbook}>{t('member.tabs.passbook')}</Button>
+      <Button icon={<ProfileOutlined />} onClick={() => nav(`/members/${m.id}/form`)}>{t('member.act.form')}</Button>
     </div>
   )
 }
