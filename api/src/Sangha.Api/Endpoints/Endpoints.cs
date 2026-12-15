@@ -128,6 +128,36 @@ public static class Endpoints
             return Results.File(content, contentType);
         });
 
+        secured.MapPut("/members/{memberId:long}/personal", async (long memberId, EditPersonal req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.EditPersonalAsync(conn, rc, memberId, req));
+        });
+
+        secured.MapPut("/members/{memberId:long}/addresses", async (long memberId, EditAddresses req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.EditAddressesAsync(conn, rc, memberId, req));
+        });
+
+        secured.MapPut("/members/{memberId:long}/family", async (long memberId, EditFamily req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.EditFamilyAsync(conn, rc, memberId, req));
+        });
+
+        secured.MapPut("/members/{memberId:long}/references", async (long memberId, EditReferences req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.EditReferencesAsync(conn, rc, memberId, req));
+        });
+
+        secured.MapPut("/members/{memberId:long}/bank", async (long memberId, EditBank req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.EditBankAsync(conn, rc, memberId, req));
+        });
+
         secured.MapPut("/members/{memberId:long}/documents", async (long memberId, DocumentInput req, ApiContext ctx) =>
         {
             var (conn, rc) = await ctx.ForBranchAsync();

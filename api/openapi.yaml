@@ -622,3 +622,29 @@ components:
       summary: Add or replace one picture (needs member.edit); Aadhaar must have the first 8 digits covered
       parameters: [ { name: memberId, in: path, required: true, schema: { type: integer } } ]
       responses: { '204': { description: Saved } }
+  # Editing after admission. Every body carries "version" from GET /members/{id}; a stale version gets 409 STALE_MEMBER.
+  /members/{memberId}/personal:
+    put:
+      summary: "Personal details, ID numbers, old member no., referrer (needs member.edit). Returns the updated member."
+      parameters: [ { name: memberId, in: path, required: true, schema: { type: integer } } ]
+      responses: { '200': { description: Updated member }, '409': { description: STALE_MEMBER or MEMBER_CLOSED }, '422': { description: Validation } }
+  /members/{memberId}/addresses:
+    put:
+      summary: "Current and permanent address (needs member.edit). Returns the updated member."
+      parameters: [ { name: memberId, in: path, required: true, schema: { type: integer } } ]
+      responses: { '200': { description: Updated member }, '409': { description: STALE_MEMBER or MEMBER_CLOSED }, '422': { description: Validation } }
+  /members/{memberId}/family:
+    put:
+      summary: "Replace family list; nominee shares must total 100 (needs member.edit). Returns the updated member."
+      parameters: [ { name: memberId, in: path, required: true, schema: { type: integer } } ]
+      responses: { '200': { description: Updated member }, '409': { description: STALE_MEMBER or MEMBER_CLOSED }, '422': { description: Validation } }
+  /members/{memberId}/references:
+    put:
+      summary: "Replace references (needs member.edit). Returns the updated member."
+      parameters: [ { name: memberId, in: path, required: true, schema: { type: integer } } ]
+      responses: { '200': { description: Updated member }, '409': { description: STALE_MEMBER or MEMBER_CLOSED }, '422': { description: Validation } }
+  /members/{memberId}/bank:
+    put:
+      summary: "Set the bank account (blank accountNo keeps the saved one) or remove it with bank: null (needs member.edit). Returns the updated member."
+      parameters: [ { name: memberId, in: path, required: true, schema: { type: integer } } ]
+      responses: { '200': { description: Updated member }, '409': { description: STALE_MEMBER or MEMBER_CLOSED }, '422': { description: Validation } }

@@ -19,7 +19,7 @@ public sealed record MemberDetail(long Id, string MemberNo, string NameEn, strin
     DateOnly JoinedOn, string HomeBranchCode,
     IReadOnlyList<AddressDto> Addresses, IReadOnlyList<FamilyDto> Family, IReadOnlyList<ReferenceDto> References,
     BankDto? Bank, IReadOnlyList<string> Documents, int ProfilePercent, IReadOnlyList<AccountDto> Accounts,
-    string HomeBranchNameEn, string HomeBranchNameKn, string? AdmittedBy, string? ReferrerName);
+    string HomeBranchNameEn, string HomeBranchNameKn, string? AdmittedBy, string? ReferrerName, int Version);
 
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Total);
 
@@ -64,7 +64,7 @@ public static partial class MemberService
                    m.aadhaar_last4::text AS "AadhaarLast4", m.pan::text AS "Pan", m.voter_id AS "VoterId",
                    m.old_account_no AS "OldAccountNo", r.member_no AS "ReferrerMemberNo",
                    m.joined_on AS "JoinedOn", b.code AS "HomeBranchCode",
-                   b.name_en AS "HomeBranchNameEn", b.name_kn AS "HomeBranchNameKn", r.name_en AS "ReferrerName",
+                   b.name_en AS "HomeBranchNameEn", b.name_kn AS "HomeBranchNameKn", r.name_en AS "ReferrerName", m.version AS "Version",
                    (SELECT coalesce(u.full_name, u.username) FROM audit_log a JOIN app_user u ON u.id = a.user_id
                      WHERE a.action = 'MEMBER_ADMITTED' AND a.entity = 'member' AND a.entity_id = m.id::text
                      ORDER BY a.id LIMIT 1) AS "AdmittedBy"
@@ -120,7 +120,7 @@ public static partial class MemberService
             m.Gender, m.DateOfBirth, m.MaritalStatus, m.Occupation, m.MonthlyIncome, m.Whatsapp, m.Email, m.AddressEn,
             m.AddressKn, m.AadhaarLast4, m.Pan, m.VoterId, m.OldAccountNo, m.ReferrerMemberNo, m.JoinedOn, m.HomeBranchCode,
             addresses, family, references, bank, documents, percent, accounts,
-            m.HomeBranchNameEn, m.HomeBranchNameKn, m.AdmittedBy, m.ReferrerName);
+            m.HomeBranchNameEn, m.HomeBranchNameKn, m.AdmittedBy, m.ReferrerName, m.Version);
     }
 
     /// <summary>Members who may be the same person: same mobile, same date of birth and Aadhaar last 4, or same name and date of birth.</summary>
@@ -257,22 +257,42 @@ public static partial class MemberService
     private static async Task SaveProfileAsync(NpgsqlConnection conn, NpgsqlTransaction tx, RequestContext ctx,
         long id, AdmitMember req, IReadOnlyList<ParsedDocument> documents)
     {
+        await InsertAddressesAsync(conn, tx, id, req.CurrentAddress, req.PermanentSameAsCurrent, req.PermanentAddress);
+        await InsertFamilyAsync(conn, tx, id, req.Family ?? []);
+        await InsertReferencesAsync(conn, tx, id, req.References ?? []);
+        if (req.Bank is { } bank) await UpsertBankAsync(conn, tx, id, bank);
+
+        foreach (var d in documents)
+        {
+            await conn.ExecuteAsync(
+                "INSERT INTO member_document (member_id, kind, content_type, content, uploaded_by) VALUES (@id, @Kind, @ContentType, @Content, @userId)",
+                new { id, d.Kind, d.ContentType, d.Content, userId = ctx.UserId }, tx);
+        }
+    }
+
+    private static async Task InsertAddressesAsync(NpgsqlConnection conn, NpgsqlTransaction tx, long id,
+        AddressInput? current, bool permanentSame, AddressInput? permanent)
+    {
         const string insertAddress =
             """
             INSERT INTO member_address (member_id, kind, same_as_current, line, village_city, taluk, district, state, pin, landmark, residence_type)
             VALUES (@id, @kind, @same, @Line, @VillageCity, @Taluk, @District, coalesce(@State, 'Karnataka'), @Pin, @Landmark, @ResidenceType)
             """;
-        if (req.CurrentAddress is { } cur)
-            await conn.ExecuteAsync(insertAddress, AddressArgs(id, "CURRENT", false, cur), tx);
-        if (req.PermanentSameAsCurrent)
+        if (current is not null)
+            await conn.ExecuteAsync(insertAddress, AddressArgs(id, "CURRENT", false, current), tx);
+        if (permanentSame)
             await conn.ExecuteAsync(insertAddress, AddressArgs(id, "PERMANENT", true, new AddressInput(null, null, null, null, null, null, null, null)), tx);
-        else if (req.PermanentAddress is { } perm && !string.IsNullOrWhiteSpace(perm.Line))
-            await conn.ExecuteAsync(insertAddress, AddressArgs(id, "PERMANENT", false, perm), tx);
+        else if (permanent is not null && !string.IsNullOrWhiteSpace(permanent.Line))
+            await conn.ExecuteAsync(insertAddress, AddressArgs(id, "PERMANENT", false, permanent), tx);
+    }
 
+    private static async Task InsertFamilyAsync(NpgsqlConnection conn, NpgsqlTransaction tx, long id, IReadOnlyList<FamilyInput> family)
+    {
         short seq = 0;
-        foreach (var f in req.Family ?? [])
+        foreach (var f in family)
         {
             var linked = await MemberIdAsync(conn, tx, f.LinkedMemberNo, "Family member");
+            if (linked == id) throw new DomainException("VALIDATION", "a member cannot be their own family member");
             await conn.ExecuteAsync(
                 """
                 INSERT INTO member_family (member_id, seq, name, relationship, age, phone, is_dependent, is_nominee, nominee_percent, linked_member_id)
@@ -285,30 +305,28 @@ public static partial class MemberService
                     percent = f.IsNominee ? f.NomineePercent : null, linked
                 }, tx);
         }
+    }
 
-        seq = 0;
-        foreach (var r in req.References ?? [])
+    private static async Task InsertReferencesAsync(NpgsqlConnection conn, NpgsqlTransaction tx, long id, IReadOnlyList<ReferenceInput> references)
+    {
+        short seq = 0;
+        foreach (var r in references)
         {
             var linked = await MemberIdAsync(conn, tx, r.LinkedMemberNo, "Reference");
             await conn.ExecuteAsync(
                 "INSERT INTO member_reference (member_id, seq, name, phone, relationship, linked_member_id) VALUES (@id, @seq, @name, @phone, @relationship, @linked)",
                 new { id, seq = ++seq, name = r.Name.Trim(), phone = Clean(r.Phone), relationship = Clean(r.Relationship), linked }, tx);
         }
-
-        if (req.Bank is { } bank)
-        {
-            await conn.ExecuteAsync(
-                "INSERT INTO member_bank (member_id, bank_name, holder_name, account_no, ifsc) VALUES (@id, @bankName, @holder, @account, @ifsc)",
-                new { id, bankName = bank.BankName.Trim(), holder = bank.HolderName.Trim(), account = bank.AccountNo.Trim(), ifsc = bank.Ifsc.Trim().ToUpperInvariant() }, tx);
-        }
-
-        foreach (var d in documents)
-        {
-            await conn.ExecuteAsync(
-                "INSERT INTO member_document (member_id, kind, content_type, content, uploaded_by) VALUES (@id, @Kind, @ContentType, @Content, @userId)",
-                new { id, d.Kind, d.ContentType, d.Content, userId = ctx.UserId }, tx);
-        }
     }
+
+    private static Task UpsertBankAsync(NpgsqlConnection conn, NpgsqlTransaction tx, long id, BankInput bank) =>
+        conn.ExecuteAsync(
+            """
+            INSERT INTO member_bank (member_id, bank_name, holder_name, account_no, ifsc) VALUES (@id, @bankName, @holder, @account, @ifsc)
+            ON CONFLICT (member_id) DO UPDATE SET bank_name = EXCLUDED.bank_name, holder_name = EXCLUDED.holder_name,
+                                                 account_no = EXCLUDED.account_no, ifsc = EXCLUDED.ifsc
+            """,
+            new { id, bankName = bank.BankName.Trim(), holder = bank.HolderName.Trim(), account = bank.AccountNo.Trim(), ifsc = bank.Ifsc.Trim().ToUpperInvariant() }, tx);
 
     private static object AddressArgs(long id, string kind, bool same, AddressInput a) => new
     {
@@ -333,7 +351,7 @@ public static partial class MemberService
         string? FatherOrSpouse, string? MotherName, string? Gender, DateOnly? DateOfBirth, string? MaritalStatus,
         string? Occupation, decimal? MonthlyIncome, string? Whatsapp, string? Email, string? AddressEn, string? AddressKn,
         string? AadhaarLast4, string? Pan, string? VoterId, string? OldAccountNo, string? ReferrerMemberNo,
-        DateOnly JoinedOn, string HomeBranchCode, string HomeBranchNameEn, string HomeBranchNameKn, string? ReferrerName, string? AdmittedBy);
+        DateOnly JoinedOn, string HomeBranchCode, string HomeBranchNameEn, string HomeBranchNameKn, string? ReferrerName, int Version, string? AdmittedBy);
 
     private sealed record ProductRow(short Id, string Code, string ControlGl, string AccountPrefix, string Rules);
 
@@ -365,47 +383,12 @@ public static partial class MemberService
     private static List<ParsedDocument> Validate(AdmitMember req)
     {
         var errors = new List<string>();
-        if (string.IsNullOrWhiteSpace(req.NameEn) || req.NameEn.Trim().Length < 2) errors.Add("name is required");
-        if (string.IsNullOrWhiteSpace(req.FatherOrSpouse)) errors.Add("father or spouse name is required");
-        if (req.Gender is not ("M" or "F" or "O")) errors.Add("gender is required (M, F or O)");
-        if (req.DateOfBirth is null) errors.Add("date of birth is required");
-        else if (req.DateOfBirth > req.JoinedOn.AddYears(-18)) errors.Add("member must be 18 or older");
-        if (string.IsNullOrWhiteSpace(req.Phone)) errors.Add("mobile number is required");
-        else if (!PhoneRx().IsMatch(req.Phone.Trim())) errors.Add("mobile must be a 10-digit Indian number");
-        if (!string.IsNullOrWhiteSpace(req.Whatsapp) && !PhoneRx().IsMatch(req.Whatsapp.Trim())) errors.Add("WhatsApp number is invalid");
-        if (!string.IsNullOrWhiteSpace(req.Email) && !EmailRx().IsMatch(req.Email.Trim())) errors.Add("email is invalid");
-        if (req.MaritalStatus is not null && !MaritalStatuses.Contains(req.MaritalStatus)) errors.Add("marital status is invalid");
-        if (req.MonthlyIncome is < 0) errors.Add("monthly income cannot be negative");
-
-        if (req.CurrentAddress is not { } cur || string.IsNullOrWhiteSpace(cur.Line) || string.IsNullOrWhiteSpace(cur.VillageCity))
-            errors.Add("current address needs house/street and village or city");
-        CheckAddress(req.CurrentAddress, "current", errors);
-        if (!req.PermanentSameAsCurrent) CheckAddress(req.PermanentAddress, "permanent", errors);
-
-        var family = req.Family ?? [];
-        foreach (var f in family)
-        {
-            if (string.IsNullOrWhiteSpace(f.Name) || string.IsNullOrWhiteSpace(f.Relationship)) errors.Add("each family member needs a name and relationship");
-            if (f.Age is < 0 or > 120) errors.Add($"age of {f.Name} is invalid");
-            if (!string.IsNullOrWhiteSpace(f.Phone) && !PhoneRx().IsMatch(f.Phone.Trim())) errors.Add($"mobile of {f.Name} is invalid");
-        }
-        var nominees = family.Where(f => f.IsNominee).ToList();
-        if (nominees.Count > 0 && nominees.Sum(f => f.NomineePercent ?? 0) != 100) errors.Add("nominee shares must add up to 100%");
-
-        if (!string.IsNullOrWhiteSpace(req.AadhaarLast4) && !Last4Rx().IsMatch(req.AadhaarLast4.Trim())) errors.Add("Aadhaar: enter only the last 4 digits");
-        if (!string.IsNullOrWhiteSpace(req.Pan) && !PanRx().IsMatch(req.Pan.Trim().ToUpperInvariant())) errors.Add("PAN format is invalid");
-
-        foreach (var r in req.References ?? [])
-        {
-            if (string.IsNullOrWhiteSpace(r.Name)) errors.Add("each reference needs a name");
-            if (!string.IsNullOrWhiteSpace(r.Phone) && !PhoneRx().IsMatch(r.Phone.Trim())) errors.Add($"mobile of reference {r.Name} is invalid");
-        }
-        if (req.Bank is { } bank)
-        {
-            if (string.IsNullOrWhiteSpace(bank.BankName) || string.IsNullOrWhiteSpace(bank.HolderName)) errors.Add("bank name and account holder are required");
-            if (!AccountRx().IsMatch(bank.AccountNo?.Trim() ?? "")) errors.Add("bank account number must be 6 to 20 digits");
-            if (!IfscRx().IsMatch(bank.Ifsc?.Trim().ToUpperInvariant() ?? "")) errors.Add("IFSC must look like SBIN0001234");
-        }
+        CheckPerson(new PersonFields(req.NameEn, req.FatherOrSpouse, req.Gender, req.DateOfBirth, req.Phone, req.Whatsapp,
+            req.Email, req.MaritalStatus, req.MonthlyIncome, req.AadhaarLast4, req.Pan), req.JoinedOn, errors);
+        CheckAddresses(req.CurrentAddress, req.PermanentSameAsCurrent, req.PermanentAddress, errors);
+        CheckFamily(req.Family ?? [], errors);
+        CheckReferences(req.References ?? [], errors);
+        if (req.Bank is { } bank) CheckBank(bank, requireAccountNo: true, errors);
 
         if (string.IsNullOrWhiteSpace(req.IdempotencyKey) || req.IdempotencyKey.Length < 8) errors.Add("idempotency key is required");
         if (req.SavingsOpeningDeposit is { } dep && (dep < 0 || decimal.Round(dep, 2) != dep)) errors.Add("opening deposit is invalid");
@@ -435,6 +418,64 @@ public static partial class MemberService
         if (bytes.Length == 0 || bytes.Length > MaxDocumentBytes) { errors.Add($"{kind} image must be under 1 MB"); return null; }
         if (!LooksLike(bytes, d.ContentType)) { errors.Add($"{kind} must be a JPG, PNG or WEBP image"); return null; }
         return new ParsedDocument(kind, d.ContentType, bytes);
+    }
+
+    private sealed record PersonFields(string? NameEn, string? FatherOrSpouse, string? Gender, DateOnly? DateOfBirth,
+        string? Phone, string? Whatsapp, string? Email, string? MaritalStatus, decimal? MonthlyIncome, string? AadhaarLast4, string? Pan);
+
+    private static void CheckPerson(PersonFields p, DateOnly joinedOn, List<string> errors)
+    {
+        if (string.IsNullOrWhiteSpace(p.NameEn) || p.NameEn.Trim().Length < 2) errors.Add("name is required");
+        if (string.IsNullOrWhiteSpace(p.FatherOrSpouse)) errors.Add("father or spouse name is required");
+        if (p.Gender is not ("M" or "F" or "O")) errors.Add("gender is required (M, F or O)");
+        if (p.DateOfBirth is null) errors.Add("date of birth is required");
+        else if (p.DateOfBirth > joinedOn.AddYears(-18)) errors.Add("member must be 18 or older");
+        if (string.IsNullOrWhiteSpace(p.Phone)) errors.Add("mobile number is required");
+        else if (!PhoneRx().IsMatch(p.Phone.Trim())) errors.Add("mobile must be a 10-digit Indian number");
+        if (!string.IsNullOrWhiteSpace(p.Whatsapp) && !PhoneRx().IsMatch(p.Whatsapp.Trim())) errors.Add("WhatsApp number is invalid");
+        if (!string.IsNullOrWhiteSpace(p.Email) && !EmailRx().IsMatch(p.Email.Trim())) errors.Add("email is invalid");
+        if (p.MaritalStatus is not null && !MaritalStatuses.Contains(p.MaritalStatus)) errors.Add("marital status is invalid");
+        if (p.MonthlyIncome is < 0) errors.Add("monthly income cannot be negative");
+        if (!string.IsNullOrWhiteSpace(p.AadhaarLast4) && !Last4Rx().IsMatch(p.AadhaarLast4.Trim())) errors.Add("Aadhaar: enter only the last 4 digits");
+        if (!string.IsNullOrWhiteSpace(p.Pan) && !PanRx().IsMatch(p.Pan.Trim().ToUpperInvariant())) errors.Add("PAN format is invalid");
+    }
+
+    private static void CheckAddresses(AddressInput? current, bool permanentSame, AddressInput? permanent, List<string> errors)
+    {
+        if (current is null || string.IsNullOrWhiteSpace(current.Line) || string.IsNullOrWhiteSpace(current.VillageCity))
+            errors.Add("current address needs house/street and village or city");
+        CheckAddress(current, "current", errors);
+        if (!permanentSame) CheckAddress(permanent, "permanent", errors);
+    }
+
+    private static void CheckFamily(IReadOnlyList<FamilyInput> family, List<string> errors)
+    {
+        foreach (var f in family)
+        {
+            if (string.IsNullOrWhiteSpace(f.Name) || string.IsNullOrWhiteSpace(f.Relationship)) errors.Add("each family member needs a name and relationship");
+            if (f.Age is < 0 or > 120) errors.Add($"age of {f.Name} is invalid");
+            if (!string.IsNullOrWhiteSpace(f.Phone) && !PhoneRx().IsMatch(f.Phone.Trim())) errors.Add($"mobile of {f.Name} is invalid");
+            if (f.IsNominee && f.NomineePercent is not (> 0 and <= 100)) errors.Add($"nominee share of {f.Name} must be between 1 and 100");
+        }
+        var nominees = family.Where(f => f.IsNominee).ToList();
+        if (nominees.Count > 0 && nominees.Sum(f => f.NomineePercent ?? 0) != 100) errors.Add("nominee shares must add up to 100%");
+    }
+
+    private static void CheckReferences(IReadOnlyList<ReferenceInput> references, List<string> errors)
+    {
+        foreach (var r in references)
+        {
+            if (string.IsNullOrWhiteSpace(r.Name)) errors.Add("each reference needs a name");
+            if (!string.IsNullOrWhiteSpace(r.Phone) && !PhoneRx().IsMatch(r.Phone.Trim())) errors.Add($"mobile of reference {r.Name} is invalid");
+        }
+    }
+
+    private static void CheckBank(BankInput bank, bool requireAccountNo, List<string> errors)
+    {
+        if (string.IsNullOrWhiteSpace(bank.BankName) || string.IsNullOrWhiteSpace(bank.HolderName)) errors.Add("bank name and account holder are required");
+        if ((requireAccountNo || !string.IsNullOrWhiteSpace(bank.AccountNo)) && !AccountRx().IsMatch(bank.AccountNo?.Trim() ?? ""))
+            errors.Add("bank account number must be 6 to 20 digits");
+        if (!IfscRx().IsMatch(bank.Ifsc?.Trim().ToUpperInvariant() ?? "")) errors.Add("IFSC must look like SBIN0001234");
     }
 
     private static void CheckAddress(AddressInput? a, string which, List<string> errors)

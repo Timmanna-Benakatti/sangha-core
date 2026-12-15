@@ -18,7 +18,7 @@ function Intro({ children }: { children: React.ReactNode }) {
 }
 
 // ---------------------------------------------------------------- Step 1
-export function StepMember({ duplicates, onAcknowledge }: { duplicates: DuplicateMatch[] | null; onAcknowledge: () => void }) {
+export function StepMember({ duplicates, onAcknowledge, intro = true }: { duplicates: DuplicateMatch[] | null; onAcknowledge: () => void; intro?: boolean }) {
   const { t } = useTranslation()
   const form = Form.useFormInstance<WizardValues>()
   const dob = Form.useWatch('dateOfBirth', form)
@@ -28,7 +28,7 @@ export function StepMember({ duplicates, onAcknowledge }: { duplicates: Duplicat
 
   return (
     <>
-      <Intro>{t('wizard.member.intro')}</Intro>
+      {intro && <Intro>{t('wizard.member.intro')}</Intro>}
       <Row gutter={20}>
         <Col xs={24} md={12}>
           <Form.Item name="nameEn" label={t('wizard.member.nameEn')} rules={[{ required: true, min: 2, message: t('wizard.required') }]}>
@@ -194,7 +194,7 @@ export function StepAddress() {
 }
 
 // ---------------------------------------------------------------- Step 3
-export function StepFamily() {
+export function StepFamily({ intro = true }: { intro?: boolean }) {
   const { t } = useTranslation()
   const form = Form.useFormInstance<WizardValues>()
   const family = Form.useWatch('family', form) ?? []
@@ -214,7 +214,7 @@ export function StepFamily() {
 
   return (
     <>
-      <Intro>{t('wizard.family.intro')}</Intro>
+      {intro && <Intro>{t('wizard.family.intro')}</Intro>}
       <Form.List name="family">
         {(fields, { add, remove }) => (
           <Space direction="vertical" size={14} style={{ width: '100%' }}>
@@ -292,29 +292,76 @@ export function StepDocuments() {
         {slot('VOTER', t('wizard.docs.voter'))}
         {slot('DL', t('wizard.docs.dl'))}
       </div>
-      <Row gutter={20} style={{ marginTop: 24 }}>
-        <Col xs={24} md={8}>
-          <Form.Item name="aadhaarLast4" label={t('wizard.docs.aadhaarLast4')} rules={[{ pattern: /^\d{4}$/, message: t('admit.aadhaarRule') }]}>
-            <Input inputMode="numeric" maxLength={4} className="num" prefix={<span className="muted">XXXX XXXX</span>} />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={8}>
-          <Form.Item name="pan" label={t('wizard.docs.panNo')} normalize={v => v?.toUpperCase()} rules={[{ pattern: /^[A-Z]{5}\d{4}[A-Z]$/, message: t('admit.panRule') }]}>
-            <Input maxLength={10} className="num" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={8}>
-          <Form.Item name="voterId" label={t('wizard.docs.voterNo')} normalize={v => v?.toUpperCase()}>
-            <Input maxLength={20} className="num" />
-          </Form.Item>
-        </Col>
-      </Row>
+      <div style={{ marginTop: 24 }}><KycNumberFields /></div>
     </>
   )
 }
 
+/** Aadhaar last 4, PAN and voter ID numbers (used in admission and in the edit panel). */
+export function KycNumberFields() {
+  const { t } = useTranslation()
+  return (
+      <Row gutter={20}>
+      <Col xs={24} md={8}>
+        <Form.Item name="aadhaarLast4" label={t('wizard.docs.aadhaarLast4')} rules={[{ pattern: /^\d{4}$/, message: t('admit.aadhaarRule') }]}>
+          <Input inputMode="numeric" maxLength={4} className="num" prefix={<span className="muted">XXXX XXXX</span>} />
+        </Form.Item>
+      </Col>
+      <Col xs={24} md={8}>
+        <Form.Item name="pan" label={t('wizard.docs.panNo')} normalize={v => v?.toUpperCase()} rules={[{ pattern: /^[A-Z]{5}\d{4}[A-Z]$/, message: t('admit.panRule') }]}>
+          <Input maxLength={10} className="num" />
+        </Form.Item>
+      </Col>
+      <Col xs={24} md={8}>
+        <Form.Item name="voterId" label={t('wizard.docs.voterNo')} normalize={v => v?.toUpperCase()}>
+          <Input maxLength={20} className="num" />
+        </Form.Item>
+      </Col>
+    </Row>
+  )
+}
+
 // ---------------------------------------------------------------- Step 5
-export function StepReferences() {
+/** Up to three people who know the member. */
+export function ReferenceList() {
+  const { t } = useTranslation()
+  return (
+    <Form.List name="references">
+      {(fields, { add, remove }) => (
+        <Space direction="vertical" size={12} style={{ width: '100%' }}>
+          {fields.map(({ key, name }) => (
+            <Row gutter={12} key={key} align="bottom">
+              <Col xs={24} md={7}>
+                <Form.Item name={[name, 'name']} label={t('wizard.refs.name')} rules={[{ required: true, message: t('wizard.required') }]}><Input /></Form.Item>
+              </Col>
+              <Col xs={12} md={5}>
+                <Form.Item name={[name, 'phone']} label={t('wizard.refs.mobile')} rules={[{ pattern: PHONE, message: t('admit.phoneRule') }]}>
+                  <Input inputMode="numeric" maxLength={10} className="num" />
+                </Form.Item>
+              </Col>
+              <Col xs={12} md={5}>
+                <Form.Item name={[name, 'relationship']} label={t('wizard.refs.relation')}><Input /></Form.Item>
+              </Col>
+              <Col xs={20} md={5}>
+                <Form.Item name={[name, 'linkedMemberNo']} label={t('wizard.refs.memberNo')} normalize={v => v?.toUpperCase()}><Input className="num" /></Form.Item>
+              </Col>
+              <Col xs={4} md={2}>
+                <Form.Item><Button type="text" danger icon={<DeleteOutlined />} onClick={() => remove(name)} aria-label={t('wizard.family.remove')} /></Form.Item>
+              </Col>
+            </Row>
+          ))}
+          {fields.length < 3 && <Button icon={<PlusOutlined />} onClick={() => add({})}>{t('wizard.refs.add')}</Button>}
+        </Space>
+      )}
+    </Form.List>
+  )
+}
+
+/**
+ * The member's own bank account (for NEFT payouts). All four or none.
+ * When editing, savedAccount (XXXX1234) means a blank account number keeps the saved one.
+ */
+export function BankFields({ savedAccount }: { savedAccount?: string }) {
   const { t } = useTranslation()
   const bankFields = ['bankName', 'holderName', 'accountNo', 'ifsc'] as const
   const bankRule = ({ getFieldValue }: { getFieldValue: (n: (string | number)[]) => unknown }) => ({
@@ -324,62 +371,42 @@ export function StepReferences() {
     },
   })
   const deps = bankFields.map(f => ['bank', f])
+  return (
+    <Row gutter={20}>
+      <Col xs={24} md={12}>
+        <Form.Item name={['bank', 'bankName']} label={t('wizard.refs.bankName')} dependencies={deps} rules={[bankRule]}><Input /></Form.Item>
+      </Col>
+      <Col xs={24} md={12}>
+        <Form.Item name={['bank', 'holderName']} label={t('wizard.refs.holder')} dependencies={deps} rules={[bankRule]}><Input /></Form.Item>
+      </Col>
+      <Col xs={24} md={12}>
+        <Form.Item name={['bank', 'accountNo']} label={t('wizard.refs.account')} dependencies={deps}
+          extra={savedAccount ? t('member.edit.keepAccount', { masked: savedAccount }) : undefined}
+          rules={[savedAccount ? {} : bankRule, { pattern: /^\d{6,20}$/, message: '6–20' }]}>
+          <Input inputMode="numeric" className="num" placeholder={savedAccount} />
+        </Form.Item>
+      </Col>
+      <Col xs={24} md={12}>
+        <Form.Item name={['bank', 'ifsc']} label={t('wizard.refs.ifsc')} dependencies={deps} normalize={v => v?.toUpperCase()}
+          rules={[bankRule, { pattern: /^[A-Z]{4}0[A-Z0-9]{6}$/, message: t('wizard.refs.ifscRule') }]}>
+          <Input maxLength={11} className="num" placeholder="SBIN0001234" />
+        </Form.Item>
+      </Col>
+    </Row>
+  )
+}
 
+export function StepReferences() {
+  const { t } = useTranslation()
   return (
     <>
       <Intro>{t('wizard.refs.intro')}</Intro>
-      <Form.List name="references">
-        {(fields, { add, remove }) => (
-          <Space direction="vertical" size={12} style={{ width: '100%' }}>
-            {fields.map(({ key, name }) => (
-              <Row gutter={12} key={key} align="bottom">
-                <Col xs={24} md={7}>
-                  <Form.Item name={[name, 'name']} label={t('wizard.refs.name')} rules={[{ required: true, message: t('wizard.required') }]}><Input /></Form.Item>
-                </Col>
-                <Col xs={12} md={5}>
-                  <Form.Item name={[name, 'phone']} label={t('wizard.refs.mobile')} rules={[{ pattern: PHONE, message: t('admit.phoneRule') }]}>
-                    <Input inputMode="numeric" maxLength={10} className="num" />
-                  </Form.Item>
-                </Col>
-                <Col xs={12} md={5}>
-                  <Form.Item name={[name, 'relationship']} label={t('wizard.refs.relation')}><Input /></Form.Item>
-                </Col>
-                <Col xs={20} md={5}>
-                  <Form.Item name={[name, 'linkedMemberNo']} label={t('wizard.refs.memberNo')} normalize={v => v?.toUpperCase()}><Input className="num" /></Form.Item>
-                </Col>
-                <Col xs={4} md={2}>
-                  <Form.Item><Button type="text" danger icon={<DeleteOutlined />} onClick={() => remove(name)} aria-label={t('wizard.family.remove')} /></Form.Item>
-                </Col>
-              </Row>
-            ))}
-            {fields.length < 3 && <Button icon={<PlusOutlined />} onClick={() => add({})}>{t('wizard.refs.add')}</Button>}
-          </Space>
-        )}
-      </Form.List>
+      <ReferenceList />
 
       <Divider />
       <Typography.Title level={5}>{t('wizard.refs.bank')}</Typography.Title>
       <Intro>{t('wizard.refs.bankIntro')}</Intro>
-      <Row gutter={20}>
-        <Col xs={24} md={12}>
-          <Form.Item name={['bank', 'bankName']} label={t('wizard.refs.bankName')} dependencies={deps} rules={[bankRule]}><Input /></Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item name={['bank', 'holderName']} label={t('wizard.refs.holder')} dependencies={deps} rules={[bankRule]}><Input /></Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item name={['bank', 'accountNo']} label={t('wizard.refs.account')} dependencies={deps}
-            rules={[bankRule, { pattern: /^\d{6,20}$/, message: '6–20' }]}>
-            <Input inputMode="numeric" className="num" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item name={['bank', 'ifsc']} label={t('wizard.refs.ifsc')} dependencies={deps} normalize={v => v?.toUpperCase()}
-            rules={[bankRule, { pattern: /^[A-Z]{4}0[A-Z0-9]{6}$/, message: t('wizard.refs.ifscRule') }]}>
-            <Input maxLength={11} className="num" placeholder="SBIN0001234" />
-          </Form.Item>
-        </Col>
-      </Row>
+      <BankFields />
       <Row gutter={20}>
         <Col xs={24} md={12}>
           <Form.Item name="referrerMemberNo" label={t('wizard.refs.referrer')} normalize={v => v?.toUpperCase()}><Input className="num" /></Form.Item>

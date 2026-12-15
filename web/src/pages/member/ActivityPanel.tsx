@@ -10,6 +10,9 @@ import { useErrorText } from '../../i18n'
 
 const MAX = 500
 
+const show = (field: string, v: string | null) =>
+  !v ? '—' : field === 'dateOfBirth' ? dayjs(v).format('DD-MM-YYYY') : v
+
 export function ActivityPanel({ memberId }: { memberId: string }) {
   const { t } = useTranslation()
   const { message } = App.useApp()
@@ -49,6 +52,22 @@ export function ActivityPanel({ memberId }: { memberId: string }) {
               </div>
               {a.action === 'MEMBER_NOTE'
                 ? <div className="activity-note">{a.note}</div>
+                : a.action === 'MEMBER_UPDATED'
+                  ? (
+                    <div>
+                      {t(`member.edit.logged.${a.section}`, { defaultValue: t('member.actions.MEMBER_UPDATED') })}
+                      {!!a.changes?.length && (
+                        <ul className="activity-changes">
+                          {a.changes.filter(c => c.from || c.to).map(c => (
+                            <li key={c.field}>
+                              <span className="muted">{t(`member.fields.${c.field}`, { defaultValue: c.field })}:</span>{' '}
+                              <s>{show(c.field, c.from)}</s> → <strong>{show(c.field, c.to)}</strong>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )
                 : (
                   <div>
                     {t(`member.actions.${a.action}`, { defaultValue: a.action })}

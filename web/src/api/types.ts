@@ -42,7 +42,7 @@ export interface MemberDetail extends MemberSummary {
   joinedOn: string; homeBranchCode: string; addresses: AddressDto[]; family: FamilyDto[]; references: ReferenceDto[]
   bank: { bankName: string; holderName: string; accountNoMasked: string; ifsc: string } | null
   documents: string[]; profilePercent: number; accounts: Account[]
-  homeBranchNameEn: string; homeBranchNameKn: string; admittedBy: string | null; referrerName: string | null
+  homeBranchNameEn: string; homeBranchNameKn: string; admittedBy: string | null; referrerName: string | null; version: number
 }
 export interface DuplicateMatch {
   id: number; memberNo: string; nameEn: string; phone: string | null; dateOfBirth: string | null
@@ -104,4 +104,5 @@ export interface Passbook { from: string | null; to: string | null; accounts: Pa
 export interface ActivityItem {
   id: number; at: string; action: string; userName: string | null; role: Role | null
   reference: string | null; note: string | null; amount: Money | null
+  section: string | null; changes: { field: string; from: string | null; to: string | null }[] | null
 }

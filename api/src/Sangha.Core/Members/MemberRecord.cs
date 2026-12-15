@@ -18,7 +18,8 @@ public sealed record PassbookEntry(long VoucherId, string VoucherNo, DateOnly Bu
 public sealed record Passbook(DateOnly? From, DateOnly? To, IReadOnlyList<PassbookAccount> Accounts, IReadOnlyList<PassbookEntry> Entries);
 
 // ---------- Activity log ----------
-public sealed record ActivityItem(long Id, DateTime At, string Action, string? UserName, string? Role, string? Reference, string? Note, decimal? Amount);
+public sealed record ActivityItem(long Id, DateTime At, string Action, string? UserName, string? Role, string? Reference, string? Note, decimal? Amount,
+    string? Section, IReadOnlyList<FieldChange>? Changes);
 public sealed record NoteInput(string Text);
 
 public static partial class MemberService
@@ -86,7 +87,7 @@ public static partial class MemberService
     {
         ctx.Require("member.view");
         await EnsureMemberAsync(conn, memberId);
-        return (await conn.QueryAsync<ActivityItem>(
+        var rows = await conn.QueryAsync<ActivityRow>(
             """
             WITH accts AS (SELECT account_no FROM sub_account WHERE member_id = @memberId),
                  vouchers AS (SELECT DISTINCT v.voucher_no FROM voucher v
@@ -98,7 +99,8 @@ public static partial class MemberService
                    (SELECT r.role_code FROM user_branch_role r WHERE r.user_id = a.user_id AND r.branch_id = a.branch_id LIMIT 1) AS "Role",
                    coalesce(a.details->>'AccountNo', CASE WHEN a.entity = 'voucher' THEN a.entity_id END) AS "Reference",
                    a.details->>'text' AS "Note",
-                   (a.details->>'Amount')::numeric AS "Amount"
+                   (a.details->>'Amount')::numeric AS "Amount",
+                   a.details->>'section' AS "Section", a.details->'changes' AS "ChangesJson"
               FROM audit_log a
               LEFT JOIN app_user u ON u.id = a.user_id
              WHERE (a.entity = 'member' AND a.entity_id = @memberIdText)
@@ -107,8 +109,15 @@ public static partial class MemberService
                 OR (a.details->>'AccountNo' IN (SELECT account_no FROM accts))
              ORDER BY a.at DESC, a.id DESC
              LIMIT @limit
-            """, new { memberId, memberIdText = memberId.ToString(), limit })).ToList();
+            """, new { memberId, memberIdText = memberId.ToString(), limit });
+        return rows.Select(r => new ActivityItem(r.Id, r.At, r.Action, r.UserName, r.Role, r.Reference, r.Note, r.Amount, r.Section,
+            r.ChangesJson is null ? null : System.Text.Json.JsonSerializer.Deserialize<List<FieldChange>>(r.ChangesJson, ChangeJson))).ToList();
     }
+
+    private static readonly System.Text.Json.JsonSerializerOptions ChangeJson = new(System.Text.Json.JsonSerializerDefaults.Web);
+
+    private sealed record ActivityRow(long Id, DateTime At, string Action, string? UserName, string? Role, string? Reference, string? Note,
+        decimal? Amount, string? Section, string? ChangesJson);
 
     public static async Task<ActivityItem> AddNoteAsync(NpgsqlConnection conn, RequestContext ctx, long memberId, NoteInput note)
     {

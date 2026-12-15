@@ -145,10 +145,26 @@ const en = {
     activity: 'Activity', notePlaceholder: 'Add a note, for example what the member asked for', addNote: 'Add note',
     noActivity: 'Nothing recorded yet.', system: 'System',
     actions: {
-      MEMBER_ADMITTED: 'Admitted the member', SB_DEPOSIT_CASH: 'Cash deposit', SB_WITHDRAWAL_CASH: 'Cash withdrawal',
+      MEMBER_UPDATED: 'Changed member details', MEMBER_ADMITTED: 'Admitted the member', SB_DEPOSIT_CASH: 'Cash deposit', SB_WITHDRAWAL_CASH: 'Cash withdrawal',
       APPROVAL_REQUESTED: 'Withdrawal sent for approval', APPROVAL_APPROVED: 'Approved the withdrawal',
       APPROVAL_REJECTED: 'Rejected the withdrawal', VOUCHER_REVERSED: 'Reversed a transaction',
       DOCUMENT_ADDED: 'Added a picture', DOCUMENT_REPLACED: 'Replaced a picture',
+    },
+    edit: {
+      edit: 'Edit', add: 'Add', saved: 'Changes saved', idNumbers: 'ID numbers and other details',
+      title: { personal: 'Edit personal details', addresses: 'Edit address', family: 'Edit family and nominees', references: 'Edit references', bank: "Edit member's bank account" },
+      discardTitle: 'Discard your changes?', discardBody: 'What you typed in this panel will be lost.', discard: 'Discard', keepEditing: 'Keep editing',
+      staleTitle: 'Someone else changed this member', staleBody: 'Reload to see their changes, then make yours again.', reload: 'Reload',
+      removeBank: 'Remove bank details', removeBankConfirm: 'Remove this bank account from the member?', remove: 'Remove',
+      keepAccount: 'Saved: {{masked}}. Leave empty to keep it, or type the full new number.',
+      logged: { PERSONAL: 'Changed personal details', ADDRESS: 'Changed the address', FAMILY: 'Changed family and nominees', REFERENCES: 'Changed references', BANK: 'Changed bank details' },
+    },
+    fields: {
+      nameEn: 'Name', nameKn: 'Name in Kannada', fatherOrSpouse: 'Father or spouse', motherName: 'Mother', gender: 'Gender',
+      dateOfBirth: 'Date of birth', maritalStatus: 'Marital status', occupation: 'Occupation', monthlyIncome: 'Monthly income',
+      phone: 'Mobile', whatsapp: 'WhatsApp', email: 'Email', oldAccountNo: 'Old member no.', aadhaarLast4: 'Aadhaar last 4',
+      pan: 'PAN', voterId: 'Voter ID', referrerMemberNo: 'Referred by', currentAddress: 'Current address',
+      permanentAddress: 'Permanent address', family: 'Family', nominees: 'Nominees', references: 'References', bank: 'Bank',
     },
     summary: {
       member: 'Member', oldNo: 'Old member no.', age: '{{n}} years', contact: 'Contact', office: 'Office record',
@@ -168,7 +184,7 @@ const en = {
     },
     docs: { replace: 'Replace', saved: 'Picture saved', readOnly: 'Only staff who can edit members can change pictures.' },
     profile: {
-      none: 'Not added yet', personal: 'Personal details', kycAddress: 'Address and KYC', family: 'Family and nominees',
+      address: 'Address', none: 'Not added yet', personal: 'Personal details', kycAddress: 'Address and KYC', family: 'Family and nominees',
       references: 'References', referredBy: 'Referred by', sameAsCurrent: 'Same as current address',
     },
   },
@@ -178,6 +194,8 @@ const en = {
     MEMBER_ADMISSION: 'Admission', REVERSAL: 'Reversal',
   },
   errors: {
+    STALE_MEMBER: 'Someone else changed this member. Reload and try again.',
+    MEMBER_CLOSED: 'This member is closed and cannot be changed.',
     VALIDATION: 'Some details are missing or wrong: {{detail}}',
     MEMBER_NOT_FOUND: 'No member has that member number.',
     NETWORK: 'The server could not be reached. Check the connection and try again.',

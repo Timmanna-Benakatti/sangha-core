@@ -222,3 +222,12 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
 /* The member page has three columns; let it use wide screens */
 .page.member-page { max-width: 1760px; }
 @media (max-width: 600px) { .member-actions .act-later { display: none; } }
+
+/* ---------- Editing a member ---------- */
+.summary-section-head { display: flex; justify-content: space-between; align-items: center; }
+.summary-section-head h2 { margin: 0; }
+.edit-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0; }
+.edit-drawer .ant-drawer-body { padding-bottom: 32px; }
+.activity-changes { margin: 4px 0 0; padding-left: 16px; font-size: 12.5px; }
+.activity-changes li { overflow-wrap: anywhere; }
+.activity-changes s { color: #8A948F; }

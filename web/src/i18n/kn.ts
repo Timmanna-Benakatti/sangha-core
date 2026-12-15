@@ -149,10 +149,26 @@ const kn: Messages = {
     activity: 'ಚಟುವಟಿಕೆ', notePlaceholder: 'ಟಿಪ್ಪಣಿ ಬರೆಯಿರಿ, ಉದಾ. ಸದಸ್ಯರು ಏನು ಕೇಳಿದರು', addNote: 'ಟಿಪ್ಪಣಿ ಸೇರಿಸಿ',
     noActivity: 'ಇನ್ನೂ ಏನೂ ದಾಖಲಾಗಿಲ್ಲ.', system: 'ವ್ಯವಸ್ಥೆ',
     actions: {
-      MEMBER_ADMITTED: 'ಸದಸ್ಯರನ್ನು ಸೇರಿಸಿದರು', SB_DEPOSIT_CASH: 'ನಗದು ಜಮಾ', SB_WITHDRAWAL_CASH: 'ನಗದು ಹಿಂಪಡೆತ',
+      MEMBER_UPDATED: 'ಸದಸ್ಯರ ವಿವರ ಬದಲಿಸಿದರು', MEMBER_ADMITTED: 'ಸದಸ್ಯರನ್ನು ಸೇರಿಸಿದರು', SB_DEPOSIT_CASH: 'ನಗದು ಜಮಾ', SB_WITHDRAWAL_CASH: 'ನಗದು ಹಿಂಪಡೆತ',
       APPROVAL_REQUESTED: 'ಹಿಂಪಡೆತ ಅನುಮೋದನೆಗೆ ಕಳುಹಿಸಲಾಗಿದೆ', APPROVAL_APPROVED: 'ಹಿಂಪಡೆತ ಅನುಮೋದಿಸಿದರು',
       APPROVAL_REJECTED: 'ಹಿಂಪಡೆತ ತಿರಸ್ಕರಿಸಿದರು', VOUCHER_REVERSED: 'ವ್ಯವಹಾರ ರದ್ದುಪಡಿಸಿದರು',
       DOCUMENT_ADDED: 'ಚಿತ್ರ ಸೇರಿಸಿದರು', DOCUMENT_REPLACED: 'ಚಿತ್ರ ಬದಲಿಸಿದರು',
+    },
+    edit: {
+      edit: 'ತಿದ್ದಿ', add: 'ಸೇರಿಸಿ', saved: 'ಬದಲಾವಣೆ ಉಳಿಸಲಾಗಿದೆ', idNumbers: 'ಗುರುತಿನ ಸಂಖ್ಯೆಗಳು ಮತ್ತು ಇತರ ವಿವರ',
+      title: { personal: 'ವೈಯಕ್ತಿಕ ವಿವರ ತಿದ್ದಿ', addresses: 'ವಿಳಾಸ ತಿದ್ದಿ', family: 'ಕುಟುಂಬ ಮತ್ತು ನಾಮನಿರ್ದೇಶಿತರನ್ನು ತಿದ್ದಿ', references: 'ಪರಿಚಯದವರನ್ನು ತಿದ್ದಿ', bank: 'ಸದಸ್ಯರ ಬ್ಯಾಂಕ್ ಖಾತೆ ತಿದ್ದಿ' },
+      discardTitle: 'ಬದಲಾವಣೆಗಳನ್ನು ಬಿಡಬೇಕೇ?', discardBody: 'ಈ ಫಲಕದಲ್ಲಿ ಬರೆದದ್ದು ಹೋಗುತ್ತದೆ.', discard: 'ಬಿಡಿ', keepEditing: 'ತಿದ್ದುವುದನ್ನು ಮುಂದುವರಿಸಿ',
+      staleTitle: 'ಬೇರೊಬ್ಬರು ಈ ಸದಸ್ಯರ ವಿವರ ಬದಲಿಸಿದ್ದಾರೆ', staleBody: 'ಅವರ ಬದಲಾವಣೆ ನೋಡಲು ಮರುಲೋಡ್ ಮಾಡಿ, ನಂತರ ನಿಮ್ಮದನ್ನು ಮತ್ತೆ ಮಾಡಿ.', reload: 'ಮರುಲೋಡ್',
+      removeBank: 'ಬ್ಯಾಂಕ್ ವಿವರ ತೆಗೆದುಹಾಕಿ', removeBankConfirm: 'ಈ ಬ್ಯಾಂಕ್ ಖಾತೆಯನ್ನು ಸದಸ್ಯರಿಂದ ತೆಗೆದುಹಾಕಬೇಕೇ?', remove: 'ತೆಗೆದುಹಾಕಿ',
+      keepAccount: 'ಉಳಿಸಿರುವುದು: {{masked}}. ಅದನ್ನೇ ಇಡಲು ಖಾಲಿ ಬಿಡಿ, ಅಥವಾ ಹೊಸ ಪೂರ್ಣ ಸಂಖ್ಯೆ ಬರೆಯಿರಿ.',
+      logged: { PERSONAL: 'ವೈಯಕ್ತಿಕ ವಿವರ ಬದಲಿಸಿದರು', ADDRESS: 'ವಿಳಾಸ ಬದಲಿಸಿದರು', FAMILY: 'ಕುಟುಂಬ ಮತ್ತು ನಾಮನಿರ್ದೇಶಿತರನ್ನು ಬದಲಿಸಿದರು', REFERENCES: 'ಪರಿಚಯದವರನ್ನು ಬದಲಿಸಿದರು', BANK: 'ಬ್ಯಾಂಕ್ ವಿವರ ಬದಲಿಸಿದರು' },
+    },
+    fields: {
+      nameEn: 'ಹೆಸರು', nameKn: 'ಕನ್ನಡದಲ್ಲಿ ಹೆಸರು', fatherOrSpouse: 'ತಂದೆ ಅಥವಾ ಪತಿ/ಪತ್ನಿ', motherName: 'ತಾಯಿ', gender: 'ಲಿಂಗ',
+      dateOfBirth: 'ಹುಟ್ಟಿದ ದಿನಾಂಕ', maritalStatus: 'ವೈವಾಹಿಕ ಸ್ಥಿತಿ', occupation: 'ಉದ್ಯೋಗ', monthlyIncome: 'ಮಾಸಿಕ ಆದಾಯ',
+      phone: 'ಮೊಬೈಲ್', whatsapp: 'ವಾಟ್ಸ್ಆ್ಯಪ್', email: 'ಇಮೇಲ್', oldAccountNo: 'ಹಳೆಯ ಸದಸ್ಯ ಸಂಖ್ಯೆ', aadhaarLast4: 'ಆಧಾರ್ ಕೊನೆಯ 4',
+      pan: 'ಪ್ಯಾನ್', voterId: 'ಮತದಾರರ ಗುರುತು', referrerMemberNo: 'ಶಿಫಾರಸು ಮಾಡಿದವರು', currentAddress: 'ಈಗಿನ ವಿಳಾಸ',
+      permanentAddress: 'ಕಾಯಂ ವಿಳಾಸ', family: 'ಕುಟುಂಬ', nominees: 'ನಾಮನಿರ್ದೇಶಿತರು', references: 'ಪರಿಚಯದವರು', bank: 'ಬ್ಯಾಂಕ್',
     },
     summary: {
       member: 'ಸದಸ್ಯ', oldNo: 'ಹಳೆಯ ಸದಸ್ಯ ಸಂಖ್ಯೆ', age: '{{n}} ವರ್ಷ', contact: 'ಸಂಪರ್ಕ', office: 'ಕಚೇರಿ ದಾಖಲೆ',
@@ -172,7 +188,7 @@ const kn: Messages = {
     },
     docs: { replace: 'ಬದಲಿಸಿ', saved: 'ಚಿತ್ರ ಉಳಿಸಲಾಗಿದೆ', readOnly: 'ಸದಸ್ಯರ ವಿವರ ತಿದ್ದುವ ಅಧಿಕಾರ ಇರುವವರು ಮಾತ್ರ ಚಿತ್ರ ಬದಲಿಸಬಹುದು.' },
     profile: {
-      none: 'ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ', personal: 'ವೈಯಕ್ತಿಕ ವಿವರ', kycAddress: 'ವಿಳಾಸ ಮತ್ತು ಕೆವೈಸಿ', family: 'ಕುಟುಂಬ ಮತ್ತು ನಾಮನಿರ್ದೇಶಿತರು',
+      address: 'ವಿಳಾಸ', none: 'ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ', personal: 'ವೈಯಕ್ತಿಕ ವಿವರ', kycAddress: 'ವಿಳಾಸ ಮತ್ತು ಕೆವೈಸಿ', family: 'ಕುಟುಂಬ ಮತ್ತು ನಾಮನಿರ್ದೇಶಿತರು',
       references: 'ಪರಿಚಯದವರು', referredBy: 'ಶಿಫಾರಸು ಮಾಡಿದವರು', sameAsCurrent: 'ಈಗಿನ ವಿಳಾಸದಂತೆಯೇ',
     },
   },
@@ -182,6 +198,8 @@ const kn: Messages = {
     MEMBER_ADMISSION: 'ಸದಸ್ಯ ಸೇರ್ಪಡೆ', REVERSAL: 'ರದ್ದತಿ',
   },
   errors: {
+    STALE_MEMBER: 'ಬೇರೊಬ್ಬರು ಈ ಸದಸ್ಯರ ವಿವರ ಬದಲಿಸಿದ್ದಾರೆ. ಮರುಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    MEMBER_CLOSED: 'ಈ ಸದಸ್ಯತ್ವ ಮುಚ್ಚಲಾಗಿದೆ; ಬದಲಿಸಲು ಆಗದು.',
     VALIDATION: 'ಕೆಲವು ವಿವರಗಳು ಇಲ್ಲ ಅಥವಾ ತಪ್ಪಾಗಿವೆ: {{detail}}',
     MEMBER_NOT_FOUND: 'ಆ ಸಂಖ್ಯೆಯ ಸದಸ್ಯರಿಲ್ಲ.',
     NETWORK: 'ಸರ್ವರ್ ಸಂಪರ್ಕ ಸಿಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',

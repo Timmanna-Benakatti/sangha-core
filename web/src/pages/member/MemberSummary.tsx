@@ -1,16 +1,18 @@
-import { UserOutlined } from '@ant-design/icons'
-import { Avatar, Image, Progress, Tag } from 'antd'
+import { EditOutlined, UserOutlined } from '@ant-design/icons'
+import { Avatar, Button, Image, Progress, Tag } from 'antd'
 import dayjs from 'dayjs'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DuplicateMatch, MemberDetail } from '../../api/types'
+import { useSession } from '../../auth/session'
 import { useLocalName } from '../../i18n'
 
 /** The member at a glance: who they are, how to reach them, and the office record. Always visible beside the tabs. */
-export function MemberSummary({ m, photoUrl, sameMobile, onProfile }: {
-  m: MemberDetail; photoUrl?: string; sameMobile: DuplicateMatch[]; onProfile: () => void
+export function MemberSummary({ m, photoUrl, sameMobile, onProfile, onEdit }: {
+  m: MemberDetail; photoUrl?: string; sameMobile: DuplicateMatch[]; onProfile: () => void; onEdit: () => void
 }) {
   const { t } = useTranslation()
+  const { can } = useSession()
   const name = useLocalName()
   const gender = m.gender === 'M' ? t('admit.male') : m.gender === 'F' ? t('admit.female') : m.gender === 'O' ? t('admit.other') : null
   const missing = <span className="summary-missing">{t('member.profile.none')}</span>
@@ -33,7 +35,11 @@ export function MemberSummary({ m, photoUrl, sameMobile, onProfile }: {
       </div>
 
       <section>
-        <h2>{t('member.summary.member')}</h2>
+        <div className="summary-section-head">
+          <h2>{t('member.summary.member')}</h2>
+          {can('member.edit') && m.status !== 'CLOSED' &&
+            <Button type="link" size="small" icon={<EditOutlined />} onClick={onEdit} className="no-print">{t('member.edit.edit')}</Button>}
+        </div>
         <dl>
           <Row label={t('members.memberNo')}><span className="num">{m.memberNo}</span></Row>
           <Row label={t('member.summary.oldNo')}>{m.oldAccountNo && <span className="num">{m.oldAccountNo}</span>}</Row>
