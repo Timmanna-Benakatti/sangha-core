@@ -134,6 +134,25 @@ SELECT pg_temp.check('T22 seed balances: Ravi SB is 5000',
     (SELECT balance = 5000 FROM account_balance ab JOIN sub_account s ON s.id = ab.sub_account_id
       WHERE s.account_no = 'SB-KLD-000001' AND s.owner_name = 'Ravi'));
 
+-- Manual vouchers (expense, income, transfer, journal)
+SELECT pg_temp.expect_error('T23 a journal cannot move cash', 'cannot move cash',
+ $q$SELECT post_voucher(1::smallint,'2026-10-30','TRANSFER','JV_JOURNAL','t','t23',2,
+   '[{"gl":"5601","debit":10},{"gl":"3101","credit":10}]')$q$);
+
+SELECT pg_temp.expect_error('T24 manual vouchers cannot touch member accounts', 'cannot take manual entries',
+ $q$SELECT post_voucher(1::smallint,'2026-10-30','PAYMENT','JV_PAYMENT','t','t24',2,
+   '[{"gl":"2101","account_no":"SB-KLD-000001","debit":10},{"gl":"3101","credit":10}]')$q$);
+
+SELECT pg_temp.expect_error('T25 manual vouchers cannot use heads fed by the modules', 'does not take manual entries',
+ $q$SELECT post_voucher(1::smallint,'2026-10-30','RECEIPT','JV_RECEIPT','t','t25',2,
+   '[{"gl":"3101","debit":10},{"gl":"4401","credit":10}]')$q$);
+
+SELECT pg_temp.check('T26 an expense can be paid from a cash drawer',
+    (SELECT post_voucher(1::smallint,'2026-10-30','PAYMENT','JV_PAYMENT','Stationery','t26',4,
+       '[{"gl":"5403","debit":10},{"gl":"3102","account_no":"TL-KLD-000001","credit":10}]') IS NOT NULL));
+
+SELECT pg_temp.check('T27 new heads take the next free code in their group', next_ledger_code('3200') = '3203');
+
 \o
 SELECT CASE WHEN ok THEN 'PASS' ELSE 'FAIL' END AS result, name, coalesce(detail, '') AS detail
   FROM test_result ORDER BY name;

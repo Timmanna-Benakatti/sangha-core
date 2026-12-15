@@ -17,6 +17,10 @@ const MembershipForm = lazy(() => import('./pages/member/MembershipForm'))
 const ClosureForm = lazy(() => import('./pages/member/ClosureForm'))
 const UsersPage = lazy(() => import('./pages/settings/UsersPage'))
 const ChangePassword = lazy(() => import('./pages/account/ChangePassword'))
+const VoucherEntry = lazy(() => import('./pages/books/VoucherEntry'))
+const VoucherPage = lazy(() => import('./pages/books/VoucherPage'))
+const HeadsPage = lazy(() => import('./pages/books/HeadsPage'))
+const LedgerPage = lazy(() => import('./pages/books/LedgerPage'))
 const AdmissionChargesPage = lazy(() => import('./pages/settings/AdmissionChargesPage'))
 const AdmitMember = lazy(() => import('./pages/admit/AdmitWizard'))
 const Approvals = lazy(() => import('./pages/Approvals'))
@@ -45,6 +49,10 @@ export default function App() {
           <Route path="members/new" element={<Guard permission="member.create"><AdmitMember /></Guard>} />
           <Route path="members/quick" element={<Guard permission="member.create"><QuickAdmit /></Guard>} />
           <Route path="members/:id/closure-form" element={<Guard permission="member.view"><ClosureForm /></Guard>} />
+          <Route path="books/new" element={<Guard permission="txn.post"><VoucherEntry /></Guard>} />
+          <Route path="books/vouchers/:id" element={<Guard permission="member.view"><VoucherPage /></Guard>} />
+          <Route path="books/heads" element={<Guard permission="report.view"><HeadsPage /></Guard>} />
+          <Route path="books/ledger/:code" element={<Guard permission="report.view"><LedgerPage /></Guard>} />
           <Route path="settings/users" element={<Guard permission="user.manage"><UsersPage /></Guard>} />
           <Route path="account/password" element={<ChangePassword />} />
           <Route path="settings/admission-charges" element={<Guard permission="member.view"><AdmissionChargesPage /></Guard>} />

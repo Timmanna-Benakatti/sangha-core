@@ -52,6 +52,8 @@ export function activityDetails(action: string, detailsJson: string | null, t: T
   const text = str(get(d, 'text')); if (text) parts.push(`“${text}”`)
   const reason = str(get(d, 'reason')); if (reason) parts.push(`${t('closure.reason')}: ${reason}`)
   const kind = str(get(d, 'kind')); if (kind && action.startsWith('DOCUMENT')) parts.push(t(`activity.doc.${kind}`, { defaultValue: kind }))
+  if (kind && (action === 'VOUCHER_POSTED' || action === 'APPROVAL_REQUESTED')) parts.unshift(t(`vouchers.kinds.${kind}`, { defaultValue: kind }))
+  const party = str(get(d, 'party')); if (party) parts.push(party)
   const account = str(get(d, 'AccountNo')); if (account) parts.push(account)
   const rows = get(d, 'rows'); if (typeof rows === 'number') parts.push(t('activity.rows', { count: rows }))
   const copies = str(get(d, 'copies')); if (copies) parts.push(copies === 'OFFICE_AND_MEMBER' ? t('receipt.printTwo') : t('receipt.print'))

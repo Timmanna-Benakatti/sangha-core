@@ -18,8 +18,11 @@ public sealed record CashTxn(decimal Amount, string? Narration, string Idempoten
 
 public sealed record TxnResult(string Status, long? VoucherId, string? VoucherNo, long? ApprovalId, decimal NewBalance);
 
-public sealed record ApprovalDto(long Id, string Kind, decimal Amount, string AccountNo, string OwnerName,
-    string MakerName, string? Reason, DateTime CreatedAt);
+public sealed record ApprovalLine(string GlCode, string NameEn, string NameKn, string? AccountNo, decimal Debit, decimal Credit);
+
+public sealed record ApprovalDto(long Id, string Kind, decimal Amount, string? AccountNo, string? OwnerName,
+    string MakerName, string? Reason, DateTime CreatedAt, string? VoucherKind = null, string? Party = null,
+    IReadOnlyList<ApprovalLine>? Lines = null);
 
 public sealed record DrawerDto(string AccountNo, decimal Balance);
 
@@ -178,17 +181,41 @@ public static class AccountService
     public static async Task<IReadOnlyList<ApprovalDto>> PendingApprovalsAsync(NpgsqlConnection conn, RequestContext ctx)
     {
         ctx.Require("txn.post");
-        return (await conn.QueryAsync<ApprovalDto>(
+        var rows = (await conn.QueryAsync<ApprovalRow>(
             """
             SELECT r.id AS "Id", r.kind AS "Kind", r.amount AS "Amount", r.payload->>'accountNo' AS "AccountNo",
-                   s.owner_name AS "OwnerName", u.full_name AS "MakerName", r.reason AS "Reason", r.created_at AS "CreatedAt"
+                   s.owner_name AS "OwnerName", u.full_name AS "MakerName", r.reason AS "Reason", r.created_at AS "CreatedAt",
+                   r.payload::text AS "Payload"
               FROM txn_request r
-              JOIN app_user u     ON u.id = r.maker_id
-              JOIN sub_account s  ON s.account_no = r.payload->>'accountNo'
+              JOIN app_user u          ON u.id = r.maker_id
+              LEFT JOIN sub_account s  ON s.account_no = r.payload->>'accountNo'
              WHERE r.branch_id = @branchId AND r.status = 'PENDING'
              ORDER BY r.created_at
             """, new { branchId = ctx.BranchId })).ToList();
+        var names = (await conn.QueryAsync<(string Code, string NameEn, string NameKn)>("SELECT code, name_en, name_kn FROM gl_account"))
+            .ToDictionary(g => g.Code);
+        return rows.Select(r =>
+        {
+            if (r.Kind != Ledger.ManualVouchers.RequestKind)
+                return new ApprovalDto(r.Id, r.Kind, r.Amount, r.AccountNo, r.OwnerName, r.MakerName, r.Reason, r.CreatedAt);
+            using var doc = JsonDocument.Parse(r.Payload);
+            var input = doc.RootElement.GetProperty("input");
+            var lines = doc.RootElement.GetProperty("lines").EnumerateArray().Select(l =>
+            {
+                var gl = l.GetProperty("gl").GetString()!;
+                var (_, en, kn) = names.GetValueOrDefault(gl, (gl, gl, gl));
+                decimal Amt(string p) => l.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDecimal() : 0;
+                var acct = l.TryGetProperty("accountNo", out var a) && a.ValueKind == JsonValueKind.String ? a.GetString() : null;
+                return new ApprovalLine(gl, en, kn, acct, Amt("debit"), Amt("credit"));
+            }).ToList();
+            var party = input.TryGetProperty("party", out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
+            return new ApprovalDto(r.Id, r.Kind, r.Amount, null, null, r.MakerName, r.Reason, r.CreatedAt,
+                input.GetProperty("kind").GetString(), party, lines);
+        }).ToList();
     }
+
+    private sealed record ApprovalRow(long Id, string Kind, decimal Amount, string? AccountNo, string? OwnerName, string MakerName,
+        string? Reason, DateTime CreatedAt, string Payload);
 
     public static async Task<TxnResult> ApproveAsync(NpgsqlConnection conn, RequestContext ctx, long requestId)
     {
@@ -201,6 +228,16 @@ public static class AccountService
             if (req.Kind is null || req.BranchId != ctx.BranchId) throw DomainException.NotFound("Approval request");
             if (req.Status != "PENDING") throw DomainException.Conflict("NOT_PENDING", $"This request is already {req.Status}");
             if (req.MakerId == ctx.UserId) throw DomainException.Conflict("CHECKER_IS_MAKER", "You cannot approve your own request");
+
+            if (req.Kind == Ledger.ManualVouchers.RequestKind)
+            {
+                var posted = await Ledger.ManualVouchers.ApproveAsync(conn, tx, ctx, requestId, req.Payload, req.MakerId);
+                await conn.ExecuteAsync(
+                    "UPDATE txn_request SET status = 'POSTED', checker_id = @checker, voucher_id = @voucherId, decided_at = now() WHERE id = @requestId",
+                    new { checker = ctx.UserId, voucherId = posted.Id, requestId }, tx);
+                await Audit.WriteAsync(conn, tx, ctx, "APPROVAL_APPROVED", "txn_request", requestId.ToString(), new { posted.VoucherNo });
+                return new TxnResult("POSTED", posted.Id, posted.VoucherNo, requestId, 0m);
+            }
 
             if (req.Kind == "MEMBER_CLOSURE")
             {

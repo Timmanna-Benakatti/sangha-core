@@ -58,8 +58,9 @@ export interface TxnResult {
   approvalId: number | null; newBalance: Money
 }
 export interface Approval {
-  id: number; kind: string; amount: Money; accountNo: string; ownerName: string
+  id: number; kind: string; amount: Money; accountNo: string | null; ownerName: string | null
   makerName: string; reason: string | null; createdAt: string
+  voucherKind?: VoucherKind | null; party?: string | null; lines?: ApprovalLine[] | null
 }
 export interface TrialBalance {
   asOf: string; totalDebit: Money; totalCredit: Money
@@ -183,3 +184,34 @@ export interface RoleOption { code: Role; nameEn: string; nameKn: string; permis
 export interface BranchOption { id: number; code: string; nameEn: string; nameKn: string }
 export interface UserAdminOptions { roles: RoleOption[]; branches: BranchOption[] }
 export interface UserWithPassword { user: StaffUser; temporaryPassword: string }
+
+export type VoucherKind = 'PAYMENT' | 'RECEIPT' | 'TRANSFER' | 'JOURNAL'
+export interface HeadOption { code: string; nameEn: string; nameKn: string; groupCode: string; groupEn: string; groupKn: string; accountType: string }
+export interface FundOption { key: string; kind: 'DRAWER' | 'SAFE' | 'BANK'; nameEn: string; nameKn: string; accountNo: string | null; balance: Money }
+export interface VoucherOptions {
+  paymentHeads: HeadOption[]; receiptHeads: HeadOption[]; journalHeads: HeadOption[]; funds: FundOption[]
+  postsDirectly: boolean; businessDate: string | null
+}
+export interface ManualVoucherResult { status: 'POSTED' | 'PENDING_APPROVAL'; voucherId: number | null; voucherNo: string | null; requestId: number | null; amount: Money }
+export interface VoucherViewLine { glCode: string; glNameEn: string; glNameKn: string; accountNo: string | null; ownerName: string | null; debit: Money; credit: Money; note: string | null }
+export interface VoucherView {
+  id: number; voucherNo: string; businessDate: string; voucherType: string; eventCode: string; narration: string | null
+  branchCode: string; branchNameEn: string; branchNameKn: string; makerName: string; checkerName: string | null; createdAt: string
+  kind: VoucherKind | null; party: string | null; referenceNo: string | null; paymentMode: string | null; instrumentNo: string | null
+  reversesId: number | null; reversesNo: string | null; reversedById: number | null; reversedByNo: string | null
+  total: Money; lines: VoucherViewLine[]
+}
+export interface Head {
+  code: string; parentCode: string | null; level: 1 | 2 | 3; accountType: string; normalBalance: 'D' | 'C'
+  isControl: boolean; allowManual: boolean; isSystem: boolean; isActive: boolean; nameEn: string; nameKn: string
+  debit: Money; credit: Money; balance: Money; canAddUnder: boolean
+}
+export interface LedgerLine {
+  voucherId: number; voucherNo: string; businessDate: string; eventCode: string; narration: string | null; party: string | null
+  accountNo: string | null; ownerName: string | null; debit: Money; credit: Money; balance: Money; isReversal: boolean; isReversed: boolean
+}
+export interface Ledger {
+  code: string; nameEn: string; nameKn: string; normalBalance: 'D' | 'C'; isControl: boolean; from: string; to: string
+  opening: Money; totalDebit: Money; totalCredit: Money; closing: Money; lines: LedgerLine[]; truncated: boolean
+}
+export interface ApprovalLine { glCode: string; nameEn: string; nameKn: string; accountNo: string | null; debit: Money; credit: Money }

@@ -309,6 +309,43 @@ public static class Endpoints
             return Results.NoContent();
         });
 
+        // ---------------- Manual vouchers and account heads ----------------
+        secured.MapGet("/vouchers/options", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await ManualVouchers.OptionsAsync(conn, rc));
+        });
+        secured.MapPost("/vouchers", async (ManualVoucherInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await ManualVouchers.SubmitAsync(conn, rc, req));
+        });
+        secured.MapGet("/vouchers/{id:long}", async (long id, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AccountHeads.VoucherAsync(conn, rc, id));
+        });
+        secured.MapGet("/heads", async (bool? allBranches, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AccountHeads.ListAsync(conn, rc, allBranches ?? false));
+        });
+        secured.MapPost("/heads", async (NewHead req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AccountHeads.AddAsync(conn, rc, req));
+        });
+        secured.MapPut("/heads/{code}", async (string code, HeadUpdate req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AccountHeads.UpdateAsync(conn, rc, code, req));
+        });
+        secured.MapGet("/heads/{code}/ledger", async (string code, DateOnly? from, DateOnly? to, bool? allBranches, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AccountHeads.LedgerAsync(conn, rc, code, from, to, allBranches ?? false));
+        });
+
         secured.MapGet("/vouchers/{id:long}/receipt", async (long id, ApiContext ctx) =>
         {
             var (conn, rc) = await ctx.ForBranchAsync();

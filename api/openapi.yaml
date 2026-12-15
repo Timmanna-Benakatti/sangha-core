@@ -708,6 +708,80 @@ components:
     get:
       summary: "Staff for the activity log filter"
       responses: { '200': { description: Staff } }
+  /vouchers/options:
+    get:
+      summary: "Account heads and funds (own cash drawer; managers also the main safe and other drawers; bank accounts) for a new voucher"
+      responses: { '200': { description: Options } }
+  /vouchers:
+    post:
+      summary: "Payment, receipt, transfer or journal voucher. Managers post at once; others create an approval request (MANUAL_VOUCHER)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, narration, idempotencyKey]
+              properties:
+                kind: { type: string, enum: [PAYMENT, RECEIPT, TRANSFER, JOURNAL] }
+                fund: { type: string, description: "DRAWER, DRAWER:<account no>, SAFE or BANK:<head code>" }
+                toFund: { type: string, description: "TRANSFER only" }
+                amount: { type: string, description: "TRANSFER only" }
+                lines:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      glCode: { type: string }
+                      amount: { type: string, description: "PAYMENT and RECEIPT" }
+                      debit: { type: string, description: "JOURNAL" }
+                      credit: { type: string, description: "JOURNAL" }
+                      note: { type: string }
+                party: { type: string }
+                referenceNo: { type: string }
+                paymentMode: { type: string, enum: [CASH, CHEQUE, NEFT, UPI, OTHER], description: "Required when a bank is involved" }
+                instrumentNo: { type: string }
+                narration: { type: string }
+                idempotencyKey: { type: string }
+      responses:
+        '200': { description: "status POSTED with voucherId and voucherNo, or PENDING_APPROVAL with requestId" }
+        '422': { description: "VALIDATION, INVALID_AMOUNT, UNBALANCED, INSUFFICIENT_BALANCE or NO_CASH_DRAWER" }
+  /vouchers/{id}:
+    get:
+      summary: "One voucher with its lines, party, payment mode, maker, checker and reversal links (for printing)"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Voucher } }
+  /heads:
+    get:
+      summary: "Chart of accounts with debit, credit and balance per head, rolled up into groups"
+      parameters: [{ name: allBranches, in: query, schema: { type: boolean } }]
+      responses: { '200': { description: Heads } }
+    post:
+      summary: "Add a plain ledger under an open group (settings.edit)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [parentCode, nameEn], properties: { parentCode: { type: string }, nameEn: { type: string }, nameKn: { type: string } } }
+      responses:
+        '200': { description: Head }
+        '409': { description: HEAD_EXISTS }
+  /heads/{code}:
+    put:
+      summary: "Rename or close a head the sangha added (closing needs a zero balance)"
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Head }
+        '409': { description: "SYSTEM_HEAD or HEAD_HAS_BALANCE" }
+  /heads/{code}/ledger:
+    get:
+      summary: "Ledger of one head: opening balance, entries with running balance, closing balance (default: financial year to date)"
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: allBranches, in: query, schema: { type: boolean } }
+      responses: { '200': { description: Ledger } }
   /users:
     get:
       summary: "Staff users with roles per branch, status, last sign-in and cash drawers (user.manage)"

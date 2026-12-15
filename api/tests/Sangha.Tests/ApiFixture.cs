@@ -129,3 +129,8 @@ public sealed class UsersFixture : ApiFixture
 {
     protected override string Code => "test-users";
 }
+
+public sealed class VouchersFixture : ApiFixture
+{
+    protected override string Code => "test-vouchers";
+}

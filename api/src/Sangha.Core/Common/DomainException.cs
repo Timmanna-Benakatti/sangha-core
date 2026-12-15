@@ -25,6 +25,8 @@ public static class PgErrors
     private static readonly (string Fragment, string Code, int Status)[] Map =
     [
         ("does not balance", "UNBALANCED", 422),
+        ("manual entries", "HEAD_NOT_MANUAL", 422),
+        ("cannot move cash", "JOURNAL_CASH", 422),
         ("would go negative", "INSUFFICIENT_BALANCE", 422),
         ("is not open at this branch", "DAY_NOT_OPEN", 409),
         ("still open at this branch", "DAY_ALREADY_OPEN", 409),

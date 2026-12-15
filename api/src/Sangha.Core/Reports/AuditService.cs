@@ -27,13 +27,13 @@ public static class AuditService
         WITH e AS (
           SELECT a.*,
                  CASE
-                   WHEN a.action IN ('SB_DEPOSIT_CASH','SB_WITHDRAWAL_CASH','VOUCHER_REVERSED','MEMBER_CLOSED') THEN 'MONEY'
+                   WHEN a.action IN ('SB_DEPOSIT_CASH','SB_WITHDRAWAL_CASH','VOUCHER_REVERSED','MEMBER_CLOSED','VOUCHER_POSTED') THEN 'MONEY'
                    WHEN a.action IN ('MEMBER_ADMITTED','MEMBER_UPDATED','MEMBER_NOTE','DOCUMENT_ADDED','DOCUMENT_REPLACED','CLOSURE_REQUESTED') THEN 'MEMBER'
                    WHEN a.action LIKE 'APPROVAL_%' THEN 'APPROVAL'
                    WHEN a.action IN ('DAY_OPEN','DAY_CLOSE') THEN 'DAY'
                    WHEN a.action IN ('LOGIN','LOGIN_FAILED','PASSWORD_CHANGED') THEN 'SECURITY'
                    WHEN a.action LIKE 'USER_%' OR a.action IN ('PASSWORD_RESET','DRAWER_OPENED') THEN 'USERS'
-                   WHEN a.action IN ('SETTING_CHANGED','MEMBERS_EXPORTED','AUDIT_EXPORTED') THEN 'SETTINGS'
+                   WHEN a.action IN ('SETTING_CHANGED','MEMBERS_EXPORTED','AUDIT_EXPORTED','HEAD_ADDED','HEAD_UPDATED') THEN 'SETTINGS'
                    WHEN a.action = 'RECEIPT_PRINTED' THEN 'PRINT'
                    ELSE 'OTHER' END AS category,
                  v.id AS voucher_id, v.voucher_no AS v_no,
@@ -96,8 +96,10 @@ public static class AuditService
                b.name_en AS "BranchNameEn", b.name_kn AS "BranchNameKn",
                e.member_id AS "MemberId", m.member_no AS "MemberNo", m.name_en AS "MemberName",
                e.voucher_id AS "VoucherId", e.v_no AS "VoucherNo",
-               coalesce((e.details->>'Amount')::numeric, (SELECT sum(vl.debit) FROM voucher_line vl WHERE vl.voucher_id = e.voucher_id AND vl.gl_code = '3102'),
-                        (SELECT sum(vl.credit) FROM voucher_line vl WHERE vl.voucher_id = e.voucher_id AND vl.gl_code = '3102')) AS "Amount",
+               coalesce((e.details->>'Amount')::numeric, (e.details->>'amount')::numeric,
+                        (SELECT nullif(sum(vl.debit), 0) FROM voucher_line vl WHERE vl.voucher_id = e.voucher_id AND vl.gl_code = '3102'),
+                        (SELECT nullif(sum(vl.credit), 0) FROM voucher_line vl WHERE vl.voucher_id = e.voucher_id AND vl.gl_code = '3102'),
+                        (SELECT nullif(sum(vl.debit), 0) FROM voucher_line vl WHERE vl.voucher_id = e.voucher_id)) AS "Amount",
                e.details::text AS "Details", e.client_ip AS "ClientIp", e.user_agent AS "Device"
         """;
 

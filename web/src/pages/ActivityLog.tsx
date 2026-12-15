@@ -73,7 +73,7 @@ export default function ActivityLog() {
 
   const open = (e: AuditEntry) => {
     if (e.memberId) nav(`/members/${e.memberId}`)
-    else if (e.voucherId) nav(`/vouchers/${e.voucherId}`)
+    else if (e.voucherId) nav(`/books/vouchers/${e.voucherId}`)
   }
   const who = (e: AuditEntry) => (
     <>
@@ -83,7 +83,7 @@ export default function ActivityLog() {
   )
   const member = (e: AuditEntry) => e.memberId
     ? <Link to={`/members/${e.memberId}`} onClick={ev => ev.stopPropagation()}>{e.memberName}<div className="num small muted">{e.memberNo}</div></Link>
-    : e.voucherNo ? <span className="num muted small">{e.voucherNo}</span> : <span className="muted">—</span>
+    : <span className="muted">—</span>
 
   return (
     <div className="page page-wide">

@@ -8,13 +8,14 @@ import { useApprovals } from '../api/queries'
 import type { Approval, TxnResult } from '../api/types'
 import { useSession } from '../auth/session'
 import { Money } from '../components/Money'
-import { useErrorText } from '../i18n'
-import { amountInWords, toPaise } from '../lib/money'
+import { useErrorText, useLocalName } from '../i18n'
+import { amountInWords, formatMoney, toPaise } from '../lib/money'
 
 export default function Approvals() {
   const { t } = useTranslation()
   const { message, modal } = App.useApp()
   const errorText = useErrorText()
+  const name = useLocalName()
   const qc = useQueryClient()
   const { can } = useSession()
   const approvals = useApprovals()
@@ -59,10 +60,26 @@ export default function Approvals() {
               <Button key="no" danger onClick={() => askReject(a)}>{t('approvals.reject')}</Button>,
             ] : []}>
               <List.Item.Meta
-                title={<Space wrap><strong style={{ fontSize: 18 }}><Money value={a.amount} /></strong><Tag>{t(`approvals.kinds.${a.kind}`, { defaultValue: a.kind })}</Tag></Space>}
+                title={<Space wrap><strong style={{ fontSize: 18 }}><Money value={a.amount} /></strong>
+                  <Tag>{a.voucherKind ? t(`vouchers.kinds.${a.voucherKind}`) : t(`approvals.kinds.${a.kind}`, { defaultValue: a.kind })}</Tag></Space>}
                 description={
                   <>
-                    <div><span className="num">{a.accountNo}</span> {a.ownerName}</div>
+                    {a.accountNo && <div><span className="num">{a.accountNo}</span> {a.ownerName}</div>}
+                    {a.lines && (
+                      <div className="approval-voucher">
+                        {a.party && <div><strong>{a.party}</strong></div>}
+                        {a.reason && <div>{a.reason}</div>}
+                        <table className="preview-table compact">
+                          <tbody>{a.lines.map((l, i) => (
+                            <tr key={i}>
+                              <td>{name(l.nameEn, l.nameKn)} <span className="muted small">{l.accountNo ?? l.glCode}</span></td>
+                              <td className="num">{Number(l.debit) ? `Dr ${formatMoney(l.debit)}` : ''}</td>
+                              <td className="num">{Number(l.credit) ? `Cr ${formatMoney(l.credit)}` : ''}</td>
+                            </tr>
+                          ))}</tbody>
+                        </table>
+                      </div>
+                    )}
                     {a.kind === 'MEMBER_CLOSURE' && a.reason && <div className="approval-reason">{a.reason}</div>}
                     <div className="muted" style={{ fontStyle: 'italic' }}>{amountInWords(toPaise(a.amount) ?? 0)}</div>
                     <Typography.Text type="secondary">{t('approvals.maker')}: {a.makerName}, {dayjs(a.createdAt).format('DD MMM, hh:mm A')}</Typography.Text>

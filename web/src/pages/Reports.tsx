@@ -50,7 +50,7 @@ export function TrialBalance() {
           dataSource={tb.data?.rows}
           columns={[
             { title: t('reports.gl'), dataIndex: 'glCode', width: 90, render: v => <span className="num">{v}</span> },
-            { title: '', render: (_, r) => name(r.nameEn, r.nameKn) },
+            { title: '', render: (_, r) => <Link to={`/books/ledger/${r.glCode}`}>{name(r.nameEn, r.nameKn)}</Link> },
             { title: t('common.debit'), dataIndex: 'debit', align: 'right', render: v => <Money value={Number(v) ? v : null} /> },
             { title: t('common.credit'), dataIndex: 'credit', align: 'right', render: v => <Money value={Number(v) ? v : null} /> },
           ]}
@@ -96,7 +96,7 @@ export function DayBook() {
       <Space direction="vertical" size={14} style={{ width: '100%' }}>
         {book.data?.map(v => (
           <Card key={v.id} size="small"
-            title={<Space wrap><Link className="num" to={`/vouchers/${v.id}`}>{v.voucherNo}</Link><Tag>{t(`events.${v.eventCode}`, { defaultValue: v.eventCode })}</Tag>
+            title={<Space wrap><Link className="num" to={`/books/vouchers/${v.id}`}>{v.voucherNo}</Link><Tag>{t(`events.${v.eventCode}`, { defaultValue: v.eventCode })}</Tag>
               {v.reversesVoucherNo && <Tag color="red">{t('reports.reverses', { no: v.reversesVoucherNo })}</Tag>}</Space>}
             extra={<Typography.Text type="secondary">{t('reports.maker')}: {v.makerName}{v.checkerName ? `, ${t('reports.checker')}: ${v.checkerName}` : ''}</Typography.Text>}
           >
