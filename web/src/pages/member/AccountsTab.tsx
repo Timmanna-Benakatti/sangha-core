@@ -68,6 +68,7 @@ export function AccountsTab({ m, sameMobile, onPassbook }: { m: MemberDetail; sa
                 </div>
                 <div className="account-card-actions">
                   <Button size="small" type="link" onClick={onPassbook}>{t('member.viewPassbook')}</Button>
+                  {a.productKind === 'FIXED' && <Button size="small" onClick={() => nav(`/fd/${a.accountNo}`)}>{t('fd.openFd')}</Button>}
                   {a.productKind === 'SAVINGS' && can('txn.post') && a.status === 'ACTIVE' &&
                     <Button size="small" onClick={() => nav(`/counter?account=${a.accountNo}`)}>{t('member.openCounter')}</Button>}
                 </div>

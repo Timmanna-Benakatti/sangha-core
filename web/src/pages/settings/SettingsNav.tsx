@@ -15,6 +15,7 @@ export function SettingsNav() {
       items={[
         { key: '/settings/profile', label: t('profile.title') },
         { key: '/settings/admission-charges', label: t('charges.settingsTitle') },
+        { key: '/settings/fd-schemes', label: t('fd.schemes') },
         { key: '/settings/opening', label: t('opening.tab') },
       ]}
     />

@@ -1,6 +1,6 @@
 import {
   AuditOutlined, BankOutlined, BookOutlined, CheckSquareOutlined, HomeOutlined, LogoutOutlined,
-  SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, UserOutlined, DownOutlined,
+  SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, SafetyCertificateOutlined, UserOutlined, DownOutlined,
 } from '@ant-design/icons'
 import { App, Badge, Button, Dropdown, Grid, Layout, Menu, Segmented, Select, Space } from 'antd'
 import { useCallback, useEffect, useRef } from 'react'
@@ -68,6 +68,7 @@ export default function AppShell() {
       key: '/approvals', icon: <CheckSquareOutlined />,
       label: <Space>{t('nav.approvals')}<Badge count={pendingCount} size="small" color="#F4C04E" style={{ color: '#18211F' }} /></Space>,
     },
+    can('member.view') && { key: '/fd', icon: <SafetyCertificateOutlined />, label: t('nav.fd') },
     can('txn.post') && { key: '/books/new', icon: <FileTextOutlined />, label: t('nav.vouchers') },
     can('report.view') && { key: '/books/heads', icon: <PartitionOutlined />, label: t('nav.heads') },
     can('report.view') && { key: '/reports/trial-balance', icon: <AuditOutlined />, label: t('nav.trialBalance') },

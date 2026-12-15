@@ -144,3 +144,8 @@ public sealed class OpeningFixture : ApiFixture
 {
     protected override string Code => "test-opening";
 }
+
+public sealed class FdFixture : ApiFixture
+{
+    protected override string Code => "test-fd";
+}

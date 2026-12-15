@@ -785,6 +785,67 @@ components:
       responses:
         '200': { description: Opening }
         '409': { description: OPENING_NOT_READY }
+  /fd/schemes:
+    get:
+      summary: "FD rate card: tenure range, rate, senior and women extras, interest mode, limits, early-closure terms"
+      responses: { '200': { description: Schemes } }
+    post:
+      summary: "Add a scheme (settings.edit)"
+      responses: { '200': { description: Scheme }, '409': { description: SCHEME_EXISTS } }
+  /fd/schemes/{code}:
+    put:
+      summary: "Change a scheme; applies to FDs opened or renewed afterwards"
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Scheme } }
+  /fd/quote:
+    post:
+      summary: "What a member would get: rate with premium, maturity date and amount, payout schedule"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [memberId, schemeCode, amount], properties: { memberId: { type: integer }, schemeCode: { type: string }, amount: { type: string }, months: { type: integer }, days: { type: integer } } }
+      responses: { '200': { description: Quote } }
+  /fd:
+    get:
+      summary: "FDs of the branch (view ACTIVE, SOON, MATURED, CLOSED, ALL; search), with counts and interest payments due"
+      responses: { '200': { description: List } }
+    post:
+      summary: "Open an FD from cash (cashier's drawer) or the member's savings"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [memberId, schemeCode, amount, source, idempotencyKey], properties: { memberId: { type: integer }, schemeCode: { type: string }, amount: { type: string }, months: { type: integer }, days: { type: integer }, source: { type: string, enum: [CASH, SB] }, payoutAccountNo: { type: string }, idempotencyKey: { type: string } } }
+      responses: { '200': { description: FD }, '422': { description: "VALIDATION, MIN_BALANCE, NO_CASH_DRAWER" } }
+  /fd/{accountNo}:
+    get:
+      summary: "One FD with its payout schedule"
+      parameters: [{ name: accountNo, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: FD } }
+  /fd/{accountNo}/closure:
+    get:
+      summary: "What closing today pays: maturity (contract rate plus savings rate after maturity) or early (savings rate under the minimum days, else held-period rate less penalty), less interest already paid"
+      parameters: [{ name: accountNo, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Closure quote } }
+  /fd/{accountNo}/close:
+    post:
+      summary: "Close and pay to savings or cash, or renew principal and interest into a new FD (matured only). Early closure needs fd.close_early"
+      parameters: [{ name: accountNo, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [to, idempotencyKey], properties: { to: { type: string, enum: [SB, CASH, RENEW] }, renewSchemeCode: { type: string }, renewMonths: { type: integer }, renewDays: { type: integer }, idempotencyKey: { type: string } } }
+      responses: { '200': { description: Result } }
+  /fd/payouts/due:
+    get:
+      summary: "Monthly and quarterly interest that has fallen due"
+      responses: { '200': { description: Due list } }
+  /fd/payouts/run:
+    post:
+      summary: "Pay all due monthly/quarterly interest into members' savings, one voucher per FD (txn.approve)"
+      responses: { '200': { description: Run result } }
   /vouchers/options:
     get:
       summary: "Account heads and funds (own cash drawer; managers also the main safe and other drawers; bank accounts) for a new voucher"

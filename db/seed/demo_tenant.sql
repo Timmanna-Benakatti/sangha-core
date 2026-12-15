@@ -32,7 +32,8 @@ INSERT INTO product (code, kind, name_en, name_kn, control_gl_code, account_pref
 ('SH', 'SHARE',   'Share capital',   'ಷೇರು ಬಂಡವಾಳ', '1101', 'SH',
     '{"face_value":100,"min_shares":10,"max_shares":1000,"admission_fee":100,"admission_fee_gl":"4401"}'),
 ('SB', 'SAVINGS', 'Savings deposit', 'ಉಳಿತಾಯ ಠೇವಣಿ', '2101', 'SB',
-    '{"min_balance":500,"min_opening":500,"approval_above":50000}');
+    '{"min_balance":500,"min_opening":500,"approval_above":50000}'),
+('FD', 'FIXED',   'Fixed deposit',   'ನಿರಖು ಠೇವಣಿ',  '2102', 'FD', '{}');
 
 INSERT INTO product_rate (product_id, effective_from, rate, senior_extra, approved_by) VALUES
 (2, '2026-10-30', 4.000, 0.500, 2);
@@ -53,6 +54,7 @@ INSERT INTO member (member_no, home_branch_id, name_en, name_kn, gender, phone, 
 INSERT INTO sub_account (account_no, branch_id, owner_type, member_id, product_id, owner_name, control_gl_code, opened_on)
 SELECT next_account_no(p.account_prefix, 1::smallint), 1, 'MEMBER', m.id, p.id, m.name_en, p.control_gl_code, '2026-10-30'
   FROM member m CROSS JOIN product p
+ WHERE p.kind IN ('SHARE', 'SAVINGS')
  ORDER BY p.id, m.id;
 
 -- Shares (10 x ₹100) and admission fee (₹100) in cash

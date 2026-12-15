@@ -3,6 +3,7 @@ using Sangha.Api.Users;
 using Sangha.Core.Accounts;
 using Sangha.Core.Common;
 using Sangha.Core.Data;
+using Sangha.Core.Deposits;
 using Sangha.Core.Ledger;
 using Sangha.Core.Members;
 using Sangha.Core.Platform;
@@ -348,6 +349,64 @@ public static class Endpoints
         {
             var (conn, rc) = await ctx.ForBranchAsync();
             return Results.Ok(await SanghaProfileService.AddBranchAsync(conn, rc, req));
+        });
+
+        // ---------------- Fixed deposits ----------------
+        secured.MapGet("/fd/schemes", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            rc.Require("member.view");
+            return Results.Ok(await FdService.SchemesAsync(conn));
+        });
+        secured.MapPost("/fd/schemes", async (FdScheme req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FdService.SaveSchemeAsync(conn, rc, null, req));
+        });
+        secured.MapPut("/fd/schemes/{code}", async (string code, FdScheme req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FdService.SaveSchemeAsync(conn, rc, code.ToUpperInvariant(), req));
+        });
+        secured.MapPost("/fd/quote", async (FdQuoteInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FdService.QuoteAsync(conn, rc, req));
+        });
+        secured.MapPost("/fd", async (FdOpenInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FdService.OpenAsync(conn, rc, req));
+        });
+        secured.MapGet("/fd", async (string? view, string? q, long? memberId, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FdService.ListAsync(conn, rc, view, q, memberId));
+        });
+        secured.MapGet("/fd/payouts/due", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FdService.PayoutsDueAsync(conn, rc));
+        });
+        secured.MapPost("/fd/payouts/run", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FdService.RunPayoutsAsync(conn, rc));
+        });
+        secured.MapGet("/fd/{accountNo}", async (string accountNo, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FdService.GetAsync(conn, rc, accountNo));
+        });
+        secured.MapGet("/fd/{accountNo}/closure", async (string accountNo, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FdService.ClosureQuoteAsync(conn, rc, accountNo));
+        });
+        secured.MapPost("/fd/{accountNo}/close", async (string accountNo, FdCloseInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FdService.CloseAsync(conn, rc, accountNo, req));
         });
 
         // ---------------- Opening balances ----------------

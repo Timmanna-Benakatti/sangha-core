@@ -616,3 +616,29 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
   .opening-members { grid-template-columns: minmax(0, 1fr); }
   .opening-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---------- Fixed deposits ---------- */
+.scheme-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 16px; }
+.scheme-card { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border: 1px solid #D7DDD6; border-radius: 10px; background: #fff;
+  cursor: pointer; font: inherit; color: inherit; }
+.scheme-card:hover { border-color: #1E5B4F; }
+.scheme-card:focus-visible { outline: 2px solid #1E5B4F; outline-offset: 2px; }
+.scheme-card.active { border-color: #1E5B4F; background: #EEF5F1; box-shadow: inset 0 0 0 1px #1E5B4F; }
+.scheme-rate { font-size: 24px; font-weight: 600; color: #1E5B4F; line-height: 1.1; }
+.fd-fixed-period { padding: 4px 0; font-weight: 500; }
+.fd-quote { display: grid; gap: 8px; margin: 0; }
+.fd-quote > div { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.fd-quote dt { color: #5F6B66; }
+.fd-quote dd { margin: 0; text-align: right; }
+.fd-quote .big { border-top: 1px solid #D7DDD6; padding-top: 8px; }
+.fd-quote .big dd { font-size: 20px; font-weight: 600; }
+.fd-terms td:first-child { width: 55%; }
+.fd-terms .strong td { font-weight: 600; font-size: 15px; }
+.fd-fineprint { margin-top: 8px; line-height: 1.45; }
+.voucher-signs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.voucher-sheet.is-closed::after { content: 'CLOSED'; }
+@media (max-width: 575px) {
+  .scheme-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .scheme-card { padding: 10px; }
+  .scheme-rate { font-size: 20px; }
+}

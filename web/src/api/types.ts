@@ -240,3 +240,34 @@ export interface Opening {
 }
 export interface ImportProblem { row: number; field: string; message: string }
 export interface ImportResult { imported: boolean; rows: number; errors: number; shares: Money; savings: Money; problems: ImportProblem[] }
+
+export type FdMode = 'CUMULATIVE' | 'MONTHLY' | 'QUARTERLY'
+export interface FdScheme {
+  code: string; nameEn: string; nameKn: string; minDays: number; maxDays: number; rate: Money; seniorExtra: Money; womenExtra: Money
+  interestMode: FdMode; minAmount: Money; maxAmount: Money | null; prematurePenalty: Money; prematureMinDays: number; isActive: boolean; sort: number
+}
+export interface PayoutPeriod { no: number; from: string; to: string; interest: Money }
+export interface FdQuote {
+  schemeCode: string; baseRate: Money; premium: Money; premiumKind: 'SENIOR' | 'WOMEN' | null; rate: Money; interestMode: FdMode
+  openedOn: string; maturityDate: string; tenureDays: number; principal: Money; totalInterest: Money; maturityAmount: Money
+  periodicPayout: Money | null; schedule: PayoutPeriod[]
+}
+export interface FdView {
+  accountNo: string; memberId: number; memberNo: string; memberName: string; memberNameKn: string | null; fatherOrSpouse: string | null
+  schemeCode: string; schemeNameEn: string; schemeNameKn: string; principal: Money; rate: Money; premium: Money; premiumKind: 'SENIOR' | 'WOMEN' | null
+  interestMode: FdMode; openedOn: string; tenureDays: number; maturityDate: string; maturityAmount: Money; payoutAccountNo: string | null
+  paidTill: string; interestPaid: Money; status: 'ACTIVE' | 'CLOSED'; closedOn: string | null; closureType: 'MATURITY' | 'PREMATURE' | null
+  renewedFrom: string | null; renewedTo: string | null; openVoucherId: number | null; openVoucherNo: string | null
+  closeVoucherId: number | null; closeVoucherNo: string | null; branchCode: string; balance: Money; schedule: PayoutPeriod[]
+}
+export interface FdListItem {
+  accountNo: string; memberId: number; memberNo: string; memberName: string; schemeCode: string; schemeNameEn: string; schemeNameKn: string
+  principal: Money; rate: Money; interestMode: FdMode; openedOn: string; maturityDate: string; maturityAmount: Money; status: string; closedOn: string | null
+}
+export interface FdList { items: FdListItem[]; active: number; maturingSoon: number; matured: number; closed: number; activePrincipal: Money; payoutsDue: number; payoutsDueAmount: Money }
+export interface FdClosureQuote {
+  accountNo: string; type: 'MATURITY' | 'PREMATURE' | 'CLOSED'; closingOn: string; daysHeld: number; principal: Money; rateApplied: Money
+  rateBasis: 'CONTRACT' | 'SAVINGS' | 'HELD_PERIOD' | ''; interestEarned: Money; interestPaid: Money; interestNow: Money; payable: Money
+  allowed: boolean; blocker: string | null
+}
+export interface FdCloseResult { accountNo: string; voucherId: number; voucherNo: string; payable: Money; newAccountNo: string | null }

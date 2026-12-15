@@ -32,7 +32,9 @@ export function MemberActions({ m, closurePending, onPassbook, onClose }: { m: M
         <span><Button icon={<ArrowUpOutlined />} disabled={!!noSb} onClick={() => go('withdraw')} className="act-withdraw">{t('counter.withdraw')}</Button></span>
       </Tooltip>
       <span className="act-divider act-later" aria-hidden />
-      {later(t('member.act.newFd'), <BankOutlined />)}
+      <Tooltip title={!canPost ? t('member.act.notAllowed') : closurePending ? t('closure.pending') : undefined}>
+        <span><Button icon={<BankOutlined />} disabled={!canPost || closurePending} onClick={() => nav(`/members/${m.id}/fd/new`)}>{t('member.act.newFd')}</Button></span>
+      </Tooltip>
       {later(t('member.act.newRd'), <CalendarOutlined />)}
       {later(t('member.act.newLoan'), <GoldOutlined />)}
       <span className="act-divider" aria-hidden />

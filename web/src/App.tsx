@@ -23,6 +23,10 @@ const HeadsPage = lazy(() => import('./pages/books/HeadsPage'))
 const LedgerPage = lazy(() => import('./pages/books/LedgerPage'))
 const SanghaProfilePage = lazy(() => import('./pages/settings/SanghaProfilePage'))
 const OpeningBalancesPage = lazy(() => import('./pages/settings/OpeningBalancesPage'))
+const FdSchemesPage = lazy(() => import('./pages/settings/FdSchemesPage'))
+const FdList = lazy(() => import('./pages/fd/FdList'))
+const FdPage = lazy(() => import('./pages/fd/FdPage'))
+const FdOpen = lazy(() => import('./pages/fd/FdOpen'))
 const AdmissionChargesPage = lazy(() => import('./pages/settings/AdmissionChargesPage'))
 const AdmitMember = lazy(() => import('./pages/admit/AdmitWizard'))
 const Approvals = lazy(() => import('./pages/Approvals'))
@@ -58,6 +62,10 @@ export default function App() {
           <Route path="settings" element={<Navigate to="/settings/profile" replace />} />
           <Route path="settings/profile" element={<Guard permission="settings.edit"><SanghaProfilePage /></Guard>} />
           <Route path="settings/opening" element={<Guard permission="settings.edit"><OpeningBalancesPage /></Guard>} />
+          <Route path="settings/fd-schemes" element={<Guard permission="settings.edit"><FdSchemesPage /></Guard>} />
+          <Route path="fd" element={<Guard permission="member.view"><FdList /></Guard>} />
+          <Route path="fd/:accountNo" element={<Guard permission="member.view"><FdPage /></Guard>} />
+          <Route path="members/:id/fd/new" element={<Guard permission="txn.post"><FdOpen /></Guard>} />
           <Route path="settings/users" element={<Guard permission="user.manage"><UsersPage /></Guard>} />
           <Route path="account/password" element={<ChangePassword />} />
           <Route path="settings/admission-charges" element={<Guard permission="member.view"><AdmissionChargesPage /></Guard>} />

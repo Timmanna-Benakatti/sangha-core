@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '../auth/session'
 import { api, apiBlobUrl } from './client'
-import type { AdmissionCharge, Approval, SanghaProfile, Session } from './types'
+import type { AdmissionCharge, Approval, FdScheme, SanghaProfile, Session } from './types'
 
 /** Session info for the selected branch, including the business day. */
 export function useBranchSession() {
@@ -58,4 +58,8 @@ export function useLogoUrl(profile: SanghaProfile | undefined) {
     enabled: !!profile?.hasLogo,
     staleTime: Infinity,
   })
+}
+
+export function useFdSchemes() {
+  return useQuery({ queryKey: ['fd-schemes'], queryFn: () => api<FdScheme[]>('/fd/schemes'), staleTime: 60_000 })
 }
