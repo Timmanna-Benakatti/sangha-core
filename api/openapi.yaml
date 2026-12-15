@@ -688,3 +688,7 @@ components:
       summary: "Set amount, in use and ticked-by-default (needs settings.edit; logged)"
       parameters: [ { name: code, in: path, required: true, schema: { type: string } } ]
       responses: { '200': { description: Updated charge }, '422': { description: Validation } }
+  /dashboard:
+    get:
+      summary: "Landing page: cash in/out for the day (drawer lines), by type, 30-day trend, branches, staff, position, things needing attention, latest vouchers. date (default the open day), allBranches (managers and auditors)"
+      responses: { '200': { description: Dashboard }, '403': { description: All-branches view not allowed } }

@@ -145,3 +145,19 @@ export interface ClosurePreview {
   blockers: { code: string; message: string }[]; pendingRequestId: number | null
   closedOn: string | null; closureReason: string | null; applicationOn: string | null; payoutVoucherId: number | null
 }
+
+// ---------- Dashboard ----------
+export interface Dashboard {
+  allBranches: boolean; scopeNameEn: string; scopeNameKn: string
+  day: { date: string; state: 'OPEN' | 'CLOSED' | 'NONE'; openedBy: string | null; isToday: boolean }
+  today: { in: Money; out: Money; net: Money; vouchers: number; newMembers: number; closures: number }
+  inBy: { eventCode: string; amount: Money; count: number }[]
+  outBy: { eventCode: string; amount: Money; count: number }[]
+  chargesToday: { nameEn: string; nameKn: string; amount: Money }[]
+  trend: { date: string; in: Money; out: Money }[]
+  branches: { branchId: number; nameEn: string; nameKn: string; dayState: string | null; in: Money; out: Money; newMembers: number; activeMembers: number }[]
+  staff: { name: string; vouchers: number; in: Money; out: Money }[]
+  position: { activeMembers: number; closedMembers: number; membersThisMonth: number; shareCapital: Money; savings: Money; savingsAccounts: number; cashInDrawers: Money }
+  attention: { pendingApprovals: number; pendingClosures: number; noNominee: number; noPhoto: number; noAadhaar: number }
+  recent: { voucherId: number; voucherNo: string; eventCode: string; postedAt: string; amount: Money; direction: 'IN' | 'OUT'; memberNo: string | null; memberName: string | null; makerName: string; reversed: boolean }[]
+}

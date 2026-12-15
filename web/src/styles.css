@@ -362,3 +362,86 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
 .plain-list { margin: 0; padding-left: 18px; }
 .closure-ack { border-top: 1px dashed #8A948F; padding-top: 10px; margin-top: 22px !important; }
 .approval-reason { margin: 4px 0; padding: 6px 8px; background: #FFF8E6; border-left: 3px solid #F4C04E; border-radius: 4px; color: #1B2420; }
+
+/* ---------- Dashboard ----------
+   One brand colour (ledger green) on a light neutral page; money in/out are the only other colours,
+   and they always come with a second cue (position, arrow, + / − sign). */
+:root { --flow-in: #1E8A62; --flow-out: #D9761F; --ink: #1B2420; --ink-2: #5F6B66; --line: #E3E8E5; }
+.dash-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 18px; }
+.dash-sub { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 6px; color: var(--ink-2); }
+.day-pill { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.day-pill.day-open { background: #E4F2EC; color: #14583F; }
+.day-pill.day-closed, .day-pill.day-none { background: #EEF0EF; color: #4A5551; }
+
+.dash-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.kpi { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 12px; min-width: 0; }
+.kpi-label { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 13.5px; font-weight: 500; }
+.kpi-icon { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: #EAF1EE; color: #1E5B4F; }
+.kpi-in .kpi-icon { background: #E4F2EC; color: #14583F; }
+.kpi-out .kpi-icon { background: #FBEBDD; color: #8A4A0E; }
+.kpi-value { font-size: 28px; font-weight: 650; color: var(--ink); margin: 6px 0 2px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi-foot { font-size: 12.5px; color: var(--ink-2); }
+
+.dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+.dash-card { grid-column: span 4; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+.dash-card.dash-trend { grid-column: span 8; position: relative; }
+.dash-card.dash-wide { grid-column: span 8; }
+.dash-card.dash-recent { grid-column: span 8; }
+.dash-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.dash-card-head h2 { font-size: 15px; font-weight: 600; margin: 0; color: var(--ink); }
+.dash-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; }
+@media (max-width: 1200px) {
+  .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-card { grid-column: span 6; }
+  .dash-card.dash-trend, .dash-card.dash-wide, .dash-card.dash-recent { grid-column: span 12; }
+}
+@media (max-width: 700px) {
+  .dash-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi-value { font-size: 21px; }
+  .dash-card, .dash-card.dash-recent, .dash-card.dash-trend, .dash-card.dash-wide { grid-column: span 12; }
+}
+
+.flow-chart { position: relative; overflow: hidden; }
+.flow-legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--ink-2); margin-bottom: 4px; }
+.flow-legend i, .flow-tip i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.flow-grid { stroke: #EEF1EF; stroke-width: 1; }
+.flow-zero { stroke: #B9C2BE; stroke-width: 1; }
+.flow-tick { font-size: 11px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.flow-hover { fill: #F1F4F2; }
+.flow-tip { position: absolute; top: 26px; width: 170px; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 14px rgba(27, 36, 32, 0.12);
+  padding: 8px 10px; font-size: 12.5px; pointer-events: none; }
+.flow-tip > div { display: flex; align-items: center; margin-top: 3px; }
+.flow-tip .num { margin-left: auto; }
+.flow-tip-net { border-top: 1px solid var(--line); padding-top: 4px; font-weight: 600; }
+
+.attn-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.attn { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; background: #F6F8F7; color: var(--ink); }
+.attn:hover { background: #EEF3EF; }
+.attn.urgent { background: #FFF6E5; }
+.attn-n { min-width: 28px; text-align: center; font-weight: 700; font-size: 15px; }
+.dash-quick { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.dash-drawer { margin-top: 10px; font-size: 13px; }
+
+.breakdown { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.breakdown-track { height: 8px; background: #F1F4F2; border-radius: 4px; margin-top: 4px; overflow: hidden; }
+.breakdown-bar { height: 100%; border-radius: 0 4px 4px 0; }
+.breakdown-bar.in { background: var(--flow-in); }
+.breakdown-bar.out { background: var(--flow-out); }
+.dash-charges { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+
+.dash-position { margin: 0; display: flex; flex-direction: column; }
+.dash-position > div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid #F1F4F2; font-size: 13.5px; }
+.dash-position > div:last-child { border-bottom: 0; }
+.dash-position dt { color: var(--ink-2); }
+.dash-position dd { margin: 0; font-weight: 600; text-align: right; }
+
+.recent-list { list-style: none; margin: 0; padding: 0; }
+.recent-list li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #F1F4F2; }
+.recent-list li:last-child { border-bottom: 0; }
+.recent-list li.is-reversed .recent-amt { text-decoration: line-through; color: var(--ink-2); }
+.recent-main { flex: 1; min-width: 0; font-size: 13.5px; }
+.recent-main > div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-amt { font-weight: 600; white-space: nowrap; }
+.flow-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.flow-dot.in { background: var(--flow-in); }
+.flow-dot.out { background: var(--flow-out); }

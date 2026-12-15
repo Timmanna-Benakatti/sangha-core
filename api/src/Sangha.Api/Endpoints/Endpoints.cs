@@ -318,6 +318,12 @@ public static class Endpoints
         });
 
         // ---------------- Reports ----------------
+        secured.MapGet("/dashboard", async (DateOnly? date, bool? allBranches, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await DashboardService.GetAsync(conn, rc, date, allBranches ?? false));
+        });
+
         secured.MapGet("/reports/trial-balance", async (bool? consolidated, ApiContext ctx) =>
         {
             var (conn, rc) = await ctx.ForBranchAsync();

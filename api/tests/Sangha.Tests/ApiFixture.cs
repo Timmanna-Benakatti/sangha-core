@@ -114,3 +114,8 @@ public sealed class ClosureFixture : ApiFixture
 {
     protected override string Code => "test-closure";
 }
+
+public sealed class DashboardFixture : ApiFixture
+{
+    protected override string Code => "test-dashboard";
+}
