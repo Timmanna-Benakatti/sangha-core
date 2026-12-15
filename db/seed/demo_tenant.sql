@@ -6,9 +6,11 @@
 
 BEGIN;
 
-INSERT INTO sangha_profile (code, name_en, name_kn, registered_act, address_en, address_kn)
+-- Registration as on the certificate issued by the Deputy Registrar of Co-operative Societies, Bagalkot
+INSERT INTO sangha_profile (code, name_en, name_kn, registered_act, registration_no, registered_on, address_en, address_kn)
 VALUES ('sadguru-sai', 'Shri Sadguru Sai Pattina Sahakari Sangha Niyamita',
-        'ಶ್ರೀ ಸದ್ಗುರು ಸಾಯಿ ಪತ್ತಿನ ಸಹಕಾರಿ ಸಂಘ ನಿಯಮಿತ', 'KCS_1959', 'Kaladagi, Bagalkot district', 'ಕಲಾದಗಿ, ಬಾಗಲಕೋಟೆ ಜಿಲ್ಲೆ');
+        'ಶ್ರೀ ಸದ್ಗುರು ಸಾಯಿ ಪತ್ತಿನ ಸಹಕಾರಿ ಸಂಘ ನಿಯಮಿತ', 'KCS_1959', 'DRBGK/RSR/RGN/58099/2026-27', '2026-09-23',
+        'Kaladagi, Tq & Dist: Bagalkot', 'ಕಲಾದಗಿ, ತಾ: ಜಿ: ಬಾಗಲಕೋಟೆ');
 
 INSERT INTO branch (code, name_en, name_kn, is_head_office, opened_on) VALUES
 ('KLD',   'Kaladagi (Head office)', 'ಕಲಾದಗಿ (ಪ್ರಧಾನ ಕಚೇರಿ)', true,  '2026-10-30'),
