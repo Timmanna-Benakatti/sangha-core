@@ -407,20 +407,28 @@ public static partial class MemberService
         var parsed = new List<ParsedDocument>();
         foreach (var d in req.Documents ?? [])
         {
-            var kind = d.Kind?.ToUpperInvariant() ?? "";
-            if (!DocumentKinds.Contains(kind)) { errors.Add($"unknown document type {d.Kind}"); continue; }
-            if (parsed.Any(p => p.Kind == kind)) { errors.Add($"{kind} sent twice"); continue; }
-            if (kind == "AADHAAR" && !d.AadhaarMasked) { errors.Add("Aadhaar image must have the first 8 digits covered"); continue; }
-            byte[] bytes;
-            try { bytes = Convert.FromBase64String(d.Base64 ?? ""); }
-            catch (FormatException) { errors.Add($"{kind} image could not be read"); continue; }
-            if (bytes.Length == 0 || bytes.Length > MaxDocumentBytes) { errors.Add($"{kind} image must be under 1 MB"); continue; }
-            if (!LooksLike(bytes, d.ContentType)) { errors.Add($"{kind} must be a JPG, PNG or WEBP image"); continue; }
-            parsed.Add(new ParsedDocument(kind, d.ContentType, bytes));
+            var doc = ParseDocument(d, errors);
+            if (doc is null) continue;
+            if (parsed.Any(p => p.Kind == doc.Kind)) { errors.Add($"{doc.Kind} sent twice"); continue; }
+            parsed.Add(doc);
         }
 
         if (errors.Count > 0) throw new DomainException("VALIDATION", string.Join("; ", errors.Distinct()));
         return parsed;
+    }
+
+    /// <summary>Checks one picture: known type, Aadhaar digits covered, real image bytes, under 1 MB.</summary>
+    private static ParsedDocument? ParseDocument(DocumentInput d, List<string> errors)
+    {
+        var kind = d.Kind?.ToUpperInvariant() ?? "";
+        if (!DocumentKinds.Contains(kind)) { errors.Add($"unknown document type {d.Kind}"); return null; }
+        if (kind == "AADHAAR" && !d.AadhaarMasked) { errors.Add("Aadhaar image must have the first 8 digits covered"); return null; }
+        byte[] bytes;
+        try { bytes = Convert.FromBase64String(d.Base64 ?? ""); }
+        catch (FormatException) { errors.Add($"{kind} image could not be read"); return null; }
+        if (bytes.Length == 0 || bytes.Length > MaxDocumentBytes) { errors.Add($"{kind} image must be under 1 MB"); return null; }
+        if (!LooksLike(bytes, d.ContentType)) { errors.Add($"{kind} must be a JPG, PNG or WEBP image"); return null; }
+        return new ParsedDocument(kind, d.ContentType, bytes);
     }
 
     private static void CheckAddress(AddressInput? a, string which, List<string> errors)

@@ -12,7 +12,8 @@ public sealed record PostingLine(string Gl, decimal? Debit = null, decimal? Cred
     public static PostingLine Cr(string gl, decimal amount, string? accountNo = null) => new(gl, null, amount, accountNo);
 }
 
-public sealed record PostedVoucher(long Id, string VoucherNo);
+/// <summary>A posted voucher. Replayed: the idempotency key was seen before, so nothing new was posted.</summary>
+public sealed record PostedVoucher(long Id, string VoucherNo, bool Replayed = false);
 
 public static class VoucherTypes
 {
@@ -55,11 +56,13 @@ public static class LedgerService
             credit = l.Credit
         }), Json);
 
+        var replayed = await conn.ExecuteScalarAsync<bool>(
+            "SELECT EXISTS (SELECT 1 FROM voucher WHERE idempotency_key = @idempotencyKey)", new { idempotencyKey }, tx);
         var id = await conn.ExecuteScalarAsync<long>(
             "SELECT post_voucher(@branchId, @businessDate, @voucherType, @eventCode, @narration, @idempotencyKey, @makerId, @lines::jsonb, NULL, @checkerId)",
             new { branchId, businessDate, voucherType, eventCode, narration, idempotencyKey, makerId, lines = payload, checkerId }, tx);
         var no = await conn.ExecuteScalarAsync<string>("SELECT voucher_no FROM voucher WHERE id = @id", new { id }, tx);
-        return new PostedVoucher(id, no!);
+        return new PostedVoucher(id, no!, replayed);
     }
 
     public static async Task<PostedVoucher> ReverseAsync(

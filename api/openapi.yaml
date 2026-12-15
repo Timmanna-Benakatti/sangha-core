@@ -593,3 +593,32 @@ components:
               credit: { $ref: '#/components/schemas/Money' }
         totalDebit: { $ref: '#/components/schemas/Money' }
         totalCredit: { $ref: '#/components/schemas/Money' }
+  # Member page (see Sangha.Core/Members/MemberRecord.cs for the response shapes)
+  /members/{memberId}/passbook:
+    get:
+      summary: Member's transactions with lines per account and running balances; optional from/to dates
+      parameters:
+        - { name: memberId, in: path, required: true, schema: { type: integer } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses: { '200': { description: Passbook } }
+  /members/{memberId}/activity:
+    get:
+      summary: Audit trail for the member and their accounts, newest first, including staff notes
+      parameters: [ { name: memberId, in: path, required: true, schema: { type: integer } } ]
+      responses: { '200': { description: Activity items } }
+  /members/{memberId}/notes:
+    post:
+      summary: Add a staff note (max 500 characters) to the member's activity
+      parameters: [ { name: memberId, in: path, required: true, schema: { type: integer } } ]
+      responses: { '200': { description: The new activity item } }
+  /members/{memberId}/same-mobile:
+    get:
+      summary: Other members with the same mobile number
+      parameters: [ { name: memberId, in: path, required: true, schema: { type: integer } } ]
+      responses: { '200': { description: Matches } }
+  /members/{memberId}/documents:
+    put:
+      summary: Add or replace one picture (needs member.edit); Aadhaar must have the first 8 digits covered
+      parameters: [ { name: memberId, in: path, required: true, schema: { type: integer } } ]
+      responses: { '204': { description: Saved } }

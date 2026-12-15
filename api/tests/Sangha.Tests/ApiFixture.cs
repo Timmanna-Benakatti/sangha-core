@@ -89,3 +89,8 @@ public sealed class AdmissionFixture : ApiFixture
 {
     protected override string Code => "test-admission";
 }
+
+public sealed class MemberRecordFixture : ApiFixture
+{
+    protected override string Code => "test-member-record";
+}

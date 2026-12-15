@@ -120,7 +120,9 @@ public static class AccountService
             var voucher = await LedgerService.PostAsync(conn, tx, ctx.BranchId, day, VoucherTypes.Receipt, "SB_DEPOSIT_CASH",
                 txn.Narration ?? "Cash deposit", txn.IdempotencyKey, ctx.UserId,
                 [PostingLine.Dr("3102", txn.Amount, drawer), PostingLine.Cr(account.ProductCodeGl(), txn.Amount, account.AccountNo)]);
-            await Audit.WriteAsync(conn, tx, ctx, "SB_DEPOSIT_CASH", "voucher", voucher.VoucherNo, new { account.AccountNo, txn.Amount });
+            // A retry with the same key returns the first voucher; log the deposit once, not per retry
+            if (!voucher.Replayed)
+                await Audit.WriteAsync(conn, tx, ctx, "SB_DEPOSIT_CASH", "voucher", voucher.VoucherNo, new { account.AccountNo, txn.Amount });
             var balance = (await LoadAsync(conn, tx, account.AccountNo)).Balance;
             return new TxnResult("POSTED", voucher.Id, voucher.VoucherNo, null, balance);
         });
@@ -166,7 +168,8 @@ public static class AccountService
             var voucher = await LedgerService.PostAsync(conn, tx, ctx.BranchId, day, VoucherTypes.Payment, "SB_WITHDRAWAL_CASH",
                 txn.Narration ?? "Cash withdrawal", txn.IdempotencyKey, ctx.UserId,
                 [PostingLine.Dr(account.ProductCodeGl(), txn.Amount, account.AccountNo), PostingLine.Cr("3102", txn.Amount, drawer)]);
-            await Audit.WriteAsync(conn, tx, ctx, "SB_WITHDRAWAL_CASH", "voucher", voucher.VoucherNo, new { account.AccountNo, txn.Amount });
+            if (!voucher.Replayed)
+                await Audit.WriteAsync(conn, tx, ctx, "SB_WITHDRAWAL_CASH", "voucher", voucher.VoucherNo, new { account.AccountNo, txn.Amount });
             var balance = (await LoadAsync(conn, tx, account.AccountNo)).Balance;
             return new TxnResult("POSTED", voucher.Id, voucher.VoucherNo, null, balance);
         });

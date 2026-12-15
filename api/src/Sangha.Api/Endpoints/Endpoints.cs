@@ -128,6 +128,37 @@ public static class Endpoints
             return Results.File(content, contentType);
         });
 
+        secured.MapPut("/members/{memberId:long}/documents", async (long memberId, DocumentInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            await MemberService.SaveDocumentAsync(conn, rc, memberId, req);
+            return Results.NoContent();
+        });
+
+        secured.MapGet("/members/{memberId:long}/passbook", async (long memberId, DateOnly? from, DateOnly? to, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.PassbookAsync(conn, rc, memberId, from, to));
+        });
+
+        secured.MapGet("/members/{memberId:long}/activity", async (long memberId, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.ActivityAsync(conn, rc, memberId));
+        });
+
+        secured.MapPost("/members/{memberId:long}/notes", async (long memberId, NoteInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.AddNoteAsync(conn, rc, memberId, req));
+        });
+
+        secured.MapGet("/members/{memberId:long}/same-mobile", async (long memberId, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.SameMobileAsync(conn, rc, memberId));
+        });
+
         secured.MapGet("/members/{memberId:long}", async (long memberId, ApiContext ctx) =>
         {
             var (conn, rc) = await ctx.ForBranchAsync();

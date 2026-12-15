@@ -78,7 +78,7 @@ export default function AppShell() {
               options={auth.branches.map(b => ({ value: b.id, label: `${name(b.nameEn, b.nameKn)} (${b.code})` }))}
             />
           ) : (
-            <span className="muted"><BankOutlined /> {name(branch?.nameEn, branch?.nameKn)}</span>
+            <span className="muted header-wide"><BankOutlined /> {name(branch?.nameEn, branch?.nameKn)}</span>
           )}
           <Segmented
             aria-label={t('lang.switch')}
@@ -86,7 +86,7 @@ export default function AppShell() {
             onChange={v => setLanguage(v as 'kn' | 'en')}
             options={[{ value: 'kn', label: 'ಕ' }, { value: 'en', label: 'En' }]}
           />
-          <span className="muted" style={{ whiteSpace: 'nowrap' }}>{auth?.user.fullName}</span>
+          <span className="muted header-wide" style={{ whiteSpace: 'nowrap' }}>{auth?.user.fullName}</span>
           <Tooltip title={t('nav.signOut')}>
             <Button type="text" icon={<LogoutOutlined />} onClick={signOut} aria-label={t('nav.signOut')} />
           </Tooltip>

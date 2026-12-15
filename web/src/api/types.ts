@@ -86,3 +86,21 @@ export interface AdmitMemberRequest {
   referrerMemberNo?: string
   joinedOn: string; shares: number; savingsOpeningDeposit?: Money; idempotencyKey: string
 }
+
+// ---------- Member page ----------
+export type ProductKind = Account['productKind']
+export interface PassbookAccount {
+  accountNo: string; productCode: string; productKind: ProductKind; nameEn: string; nameKn: string
+  openingBalance: Money; closingBalance: Money
+}
+export interface PassbookLine { accountNo: string; productKind: ProductKind; debit: Money; credit: Money; balance: Money }
+export interface PassbookEntry {
+  voucherId: number; voucherNo: string; businessDate: string; postedAt: string; eventCode: string
+  voucherType: 'RECEIPT' | 'PAYMENT' | 'TRANSFER' | 'CONTRA'; narration: string | null; makerName: string
+  reversed: boolean; isReversal: boolean; lines: PassbookLine[]
+}
+export interface Passbook { from: string | null; to: string | null; accounts: PassbookAccount[]; entries: PassbookEntry[] }
+export interface ActivityItem {
+  id: number; at: string; action: string; userName: string | null; role: Role | null
+  reference: string | null; note: string | null; amount: Money | null
+}
