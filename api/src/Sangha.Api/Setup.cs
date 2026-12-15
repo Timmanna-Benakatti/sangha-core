@@ -30,8 +30,8 @@ public static class Setup
         var database = "sangha_" + code.Replace('-', '_');
         await migrator.MigrateAllAsync();
         await migrator.CreateSanghaAsync(code,
-            "Shri Sadguru Sai Pattina Sahakari Sangha Niyamita, Kaladagi",
-            "ಶ್ರೀ ಸದ್ಗುರು ಸಾಯಿ ಪತ್ತಿನ ಸಹಕಾರಿ ಸಂಘ ನಿಯಮಿತ, ಕಲಾದಗಿ", "KCS_1959");
+            "Shri Sadguru Sai Pattina Sahakara Sangha Niyamita, Kaladagi",
+            "ಶ್ರೀ ಸದ್ಗುರು ಸಾಯಿ ಪತ್ತಿನ ಸಹಕಾರ ಸಂಘ ನಿಯಮಿತ, ಕಲಾದಗಿ", "KCS_1959");
 
         await using var conn = await db.OpenTenantAsync(code);
         var seeded = await conn.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM branch)");
