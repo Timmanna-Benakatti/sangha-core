@@ -4,6 +4,7 @@ import { Alert, Button, Card, DatePicker, Empty, Segmented, Space, Table, Tag, T
 import dayjs, { type Dayjs } from 'dayjs'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { useBranchSession } from '../api/queries'
 import type { TrialBalance as TB, Voucher } from '../api/types'
@@ -95,7 +96,7 @@ export function DayBook() {
       <Space direction="vertical" size={14} style={{ width: '100%' }}>
         {book.data?.map(v => (
           <Card key={v.id} size="small"
-            title={<Space wrap><span className="num">{v.voucherNo}</span><Tag>{t(`events.${v.eventCode}`, { defaultValue: v.eventCode })}</Tag>
+            title={<Space wrap><Link className="num" to={`/vouchers/${v.id}`}>{v.voucherNo}</Link><Tag>{t(`events.${v.eventCode}`, { defaultValue: v.eventCode })}</Tag>
               {v.reversesVoucherNo && <Tag color="red">{t('reports.reverses', { no: v.reversesVoucherNo })}</Tag>}</Space>}
             extra={<Typography.Text type="secondary">{t('reports.maker')}: {v.makerName}{v.checkerName ? `, ${t('reports.checker')}: ${v.checkerName}` : ''}</Typography.Text>}
           >

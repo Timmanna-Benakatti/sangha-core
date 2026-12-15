@@ -99,3 +99,8 @@ public sealed class MemberEditFixture : ApiFixture
 {
     protected override string Code => "test-member-edit";
 }
+
+public sealed class ReceiptFixture : ApiFixture
+{
+    protected override string Code => "test-receipt";
+}

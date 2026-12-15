@@ -10,6 +10,7 @@ using Sangha.Core.Reports;
 
 namespace Sangha.Api.Endpoints;
 
+public sealed record PrintedRequest(string? Copies);
 public sealed record LoginRequest(string Sangha, string Username, string Password);
 public sealed record OpenDayRequest(DateOnly BusinessDate);
 public sealed record ReasonRequest(string Reason);
@@ -250,6 +251,18 @@ public static class Endpoints
             var (conn, rc) = await ctx.ForBranchAsync();
             await AccountService.RejectAsync(conn, rc, id, req.Reason);
             return Results.NoContent();
+        });
+
+        secured.MapGet("/vouchers/{id:long}/receipt", async (long id, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await ReceiptService.GetAsync(conn, rc, id));
+        });
+
+        secured.MapPost("/vouchers/{id:long}/printed", async (long id, PrintedRequest req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(new { printCount = await ReceiptService.MarkPrintedAsync(conn, rc, id, req.Copies ?? "SINGLE") });
         });
 
         secured.MapPost("/vouchers/{id:long}/reverse", async (long id, ReasonRequest req, ApiContext ctx) =>

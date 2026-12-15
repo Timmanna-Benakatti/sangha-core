@@ -1,9 +1,10 @@
-import { PrinterOutlined } from '@ant-design/icons'
+import { EyeOutlined, PrinterOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, DatePicker, Empty, Segmented, Skeleton, Space, Tag } from 'antd'
+import { Alert, Button, DatePicker, Empty, Segmented, Skeleton, Space, Tag, Tooltip } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../../api/client'
 import type { Passbook, PassbookAccount, PassbookEntry } from '../../api/types'
 import { Money } from '../../components/Money'
@@ -58,6 +59,7 @@ export function PassbookTab({ memberId }: { memberId: string }) {
 /** One row per voucher, its lines beneath: what a clerk needs to answer "what was this ₹305?". */
 function ByTransaction({ data }: { data: Passbook }) {
   const { t } = useTranslation()
+  const nav = useNavigate()
   const name = useLocalName()
   const accounts = new Map(data.accounts.map(a => [a.accountNo, a]))
   const entries = [...data.entries].reverse() // newest first on screen
@@ -73,6 +75,7 @@ function ByTransaction({ data }: { data: Passbook }) {
             <th className="r">{t('member.pb.debit')}</th>
             <th className="r">{t('member.pb.credit')}</th>
             <th className="r">{t('member.pb.balance')}</th>
+            <th className="c no-print"><span className="sr-only">{t('receipt.view')}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -110,6 +113,13 @@ function ByTransaction({ data }: { data: Passbook }) {
                       <Money value={l.balance} />
                       {isLoan(l.productKind) && <div className="muted small">{t('member.outstanding')}</div>}
                     </td>
+                    {i === 0 && (
+                      <td rowSpan={e.lines.length} className="c pb-view no-print">
+                        <Tooltip title={t('receipt.view')}>
+                          <Button shape="circle" icon={<EyeOutlined />} aria-label={`${t('receipt.view')} ${e.voucherNo}`} onClick={() => nav(`/vouchers/${e.voucherId}`)} />
+                        </Tooltip>
+                      </td>
+                    )}
                   </tr>
                 )
               })}
@@ -163,7 +173,7 @@ function BookView({ data }: { data: Passbook }) {
             <tr key={e.voucherId} className={e.reversed ? 'pb-reversed' : ''}>
               <td className="muted">{n + 1}</td>
               <td>{dayjs(e.businessDate).format('DD-MM-YYYY')}</td>
-              <td className="num">{e.voucherNo.split('/').pop()}</td>
+              <td className="num"><Link to={`/vouchers/${e.voucherId}`}>{e.voucherNo.split('/').pop()}</Link></td>
               {cols.map(a => {
                 const l = e.lines.find(x => x.accountNo === a.accountNo)
                 if (!l) return <Fragment key={a.accountNo}><td /><td /><td /></Fragment>

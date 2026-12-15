@@ -648,3 +648,13 @@ components:
       summary: "Set the bank account (blank accountNo keeps the saved one) or remove it with bank: null (needs member.edit). Returns the updated member."
       parameters: [ { name: memberId, in: path, required: true, schema: { type: integer } } ]
       responses: { '200': { description: Updated member }, '409': { description: STALE_MEMBER or MEMBER_CLOSED }, '422': { description: Validation } }
+  /vouchers/{id}/receipt:
+    get:
+      summary: "Printable receipt or payment voucher: sangha letterhead, member, lines (without the cash drawer), total, reversal links, print count"
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { '200': { description: Receipt }, '404': { description: Not found } }
+  /vouchers/{id}/printed:
+    post:
+      summary: "Record a print (copies SINGLE or OFFICE_AND_MEMBER); later prints are marked Duplicate"
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+      responses: { '200': { description: "{ printCount }" } }

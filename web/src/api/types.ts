@@ -106,3 +106,19 @@ export interface ActivityItem {
   reference: string | null; note: string | null; amount: Money | null
   section: string | null; changes: { field: string; from: string | null; to: string | null }[] | null
 }
+
+// ---------- Receipt (GET /vouchers/{id}/receipt) ----------
+export interface ReceiptLine {
+  accountNo: string | null; productKind: ProductKind | null; nameEn: string; nameKn: string
+  amount: Money; side: 'CR' | 'DR'; balanceAfter: Money | null
+}
+export interface Receipt {
+  voucherId: number; voucherNo: string; voucherType: 'RECEIPT' | 'PAYMENT' | 'TRANSFER' | 'CONTRA'; eventCode: string
+  businessDate: string; postedAt: string; narration: string | null; makerName: string; checkerName: string | null
+  mode: 'CASH' | 'TRANSFER'; reversesVoucherNo: string | null; reversesVoucherId: number | null
+  reversedByVoucherNo: string | null; reversedByVoucherId: number | null; reversalReason: string | null
+  total: Money; printCount: number
+  sangha: { nameEn: string; nameKn: string; registrationNo: string | null; addressEn: string | null; addressKn: string | null; phone: string | null; branchNameEn: string; branchNameKn: string }
+  member: { id: number; memberNo: string; nameEn: string; nameKn: string | null; fatherOrSpouse: string | null; phone: string | null } | null
+  lines: ReceiptLine[]
+}

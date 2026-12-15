@@ -50,9 +50,11 @@ export default function AppShell() {
     can('report.view') && { key: '/reports/day-book', icon: <BookOutlined />, label: t('nav.dayBook') },
   ].filter(Boolean) as { key: string; icon: React.ReactNode; label: React.ReactNode }[]
 
+  // Receipts are opened from a member's passbook, so keep Members highlighted there
+  const path = location.pathname.startsWith('/vouchers') ? '/members' : location.pathname
   const selected = items
     .map(i => i.key)
-    .filter(k => k === '/' ? location.pathname === '/' : location.pathname.startsWith(k))
+    .filter(k => k === '/' ? path === '/' : path.startsWith(k))
     .sort((a, b) => b.length - a.length)[0] ?? '/'
 
   return (
