@@ -63,6 +63,7 @@ export default function Approvals() {
                 description={
                   <>
                     <div><span className="num">{a.accountNo}</span> {a.ownerName}</div>
+                    {a.kind === 'MEMBER_CLOSURE' && a.reason && <div className="approval-reason">{a.reason}</div>}
                     <div className="muted" style={{ fontStyle: 'italic' }}>{amountInWords(toPaise(a.amount) ?? 0)}</div>
                     <Typography.Text type="secondary">{t('approvals.maker')}: {a.makerName}, {dayjs(a.createdAt).format('DD MMM, hh:mm A')}</Typography.Text>
                   </>

@@ -670,3 +670,21 @@ components:
     get:
       summary: "Branches and staff for the list's filter menus"
       responses: { '200': { description: Options } }
+  /members/{memberId}/closure:
+    get:
+      summary: "Closure preview: shares and savings to refund, admission charges kept, blockers, pending request, closed date"
+      parameters: [ { name: memberId, in: path, required: true, schema: { type: integer } } ]
+      responses: { '200': { description: Preview } }
+    post:
+      summary: "Send a membership closure for approval (applicationDate, reason, formReceived=true, idempotencyKey); a manager approves it in /approvals"
+      parameters: [ { name: memberId, in: path, required: true, schema: { type: integer } } ]
+      responses: { '200': { description: "{ requestId, total }" }, '409': { description: Blocked }, '422': { description: Validation } }
+  /settings/admission-charges:
+    get:
+      summary: "Admission charges (admission fee always; Kalyan fund, building fund, miscellaneous optional). Never refunded."
+      responses: { '200': { description: Charges } }
+  /settings/admission-charges/{code}:
+    put:
+      summary: "Set amount, in use and ticked-by-default (needs settings.edit; logged)"
+      parameters: [ { name: code, in: path, required: true, schema: { type: string } } ]
+      responses: { '200': { description: Updated charge }, '422': { description: Validation } }

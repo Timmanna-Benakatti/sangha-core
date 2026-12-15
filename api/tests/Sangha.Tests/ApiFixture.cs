@@ -109,3 +109,8 @@ public sealed class MemberListFixture : ApiFixture
 {
     protected override string Code => "test-member-list";
 }
+
+public sealed class ClosureFixture : ApiFixture
+{
+    protected override string Code => "test-closure";
+}

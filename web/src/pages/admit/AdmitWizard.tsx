@@ -5,8 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../api/client'
-import { useBranchSession } from '../../api/queries'
-import type { AdmitMemberRequest, DuplicateMatch, MemberDetail } from '../../api/types'
+import { useAdmissionCharges, useBranchSession } from '../../api/queries'
+import type { AdmissionCharge, AdmitMemberRequest, DuplicateMatch, MemberDetail } from '../../api/types'
 import { useSession } from '../../auth/session'
 import type { SlotValue } from '../../components/DocumentSlot'
 import { useErrorText } from '../../i18n'
@@ -31,7 +31,7 @@ export interface WizardValues {
   references?: { name?: string; phone?: string; relationship?: string; linkedMemberNo?: string }[]
   bank?: { bankName?: string; holderName?: string; accountNo?: string; ifsc?: string }
   referrerMemberNo?: string
-  shares?: number; savings?: string; oldAccountNo?: string
+  shares?: number; savings?: string; oldAccountNo?: string; optionalCharges?: string[]
 }
 
 const STEP_KEYS = ['member', 'address', 'family', 'documents', 'references', 'membership', 'review'] as const
@@ -51,18 +51,24 @@ function fromDraft(raw: string): WizardValues {
 
 const clean = (s?: string) => (s && s.trim() ? s.trim() : undefined)
 
-export function shareMath(products: Product[] | undefined, shares?: number, savings?: string) {
+/**
+ * What the new member pays today: shares, the sangha's admission charges (every mandatory one plus the
+ * optional ones ticked), and any savings opening deposit.
+ */
+export function shareMath(products: Product[] | undefined, shares?: number, savings?: string,
+  charges?: AdmissionCharge[], chosen?: string[]) {
   const share = products?.find(p => p.kind === 'SHARE')?.rules ?? {}
   const sb = products?.find(p => p.kind === 'SAVINGS')?.rules ?? {}
   const face = Number(share.face_value ?? 0)
-  const fee = Number(share.admission_fee ?? 0)
+  const applied = (charges ?? []).filter(c => c.isActive && (c.mandatory || (chosen ?? []).includes(c.code)))
+  const chargesPaise = applied.reduce((sum, c) => sum + (toPaise(c.amount) ?? 0), 0)
   const savingsPaise = savings ? toPaise(savings) ?? 0 : 0
   const count = shares ?? Number(share.min_shares ?? 1)
   return {
-    face, fee, count, savingsPaise,
+    face, fee: chargesPaise / 100, charges: applied, count, savingsPaise,
     minShares: Number(share.min_shares ?? 1), maxShares: Number(share.max_shares ?? 10000),
     minOpening: Number(sb.min_opening ?? 0),
-    totalPaise: Math.round(count * face * 100) + Math.round(fee * 100) + savingsPaise,
+    totalPaise: Math.round(count * face * 100) + chargesPaise + savingsPaise,
   }
 }
 
@@ -105,6 +111,13 @@ export default function AdmitWizard() {
     }
   }, [products.data, form])
 
+  // Tick the optional charges the sangha collects by default
+  const charges = useAdmissionCharges()
+  const defaultCharges = useMemo(() => (charges.data ?? []).filter(c => c.isActive && !c.mandatory && c.defaultOn).map(c => c.code), [charges.data])
+  useEffect(() => {
+    if (charges.data && form.getFieldValue('optionalCharges') === undefined) form.setFieldsValue({ optionalCharges: defaultCharges })
+  }, [charges.data, defaultCharges, form])
+
   const saveDraft = useCallback(() => {
     window.clearTimeout(saveTimer.current)
     saveTimer.current = window.setTimeout(() => {
@@ -115,7 +128,7 @@ export default function AdmitWizard() {
   const startOver = () => {
     localStorage.removeItem(storageKey)
     form.resetFields()
-    form.setFieldsValue({ shares: shareMath(products.data).minShares, permanentSame: true, whatsappSame: true })
+    form.setFieldsValue({ shares: shareMath(products.data).minShares, permanentSame: true, whatsappSame: true, optionalCharges: defaultCharges })
     setRestored(false); setStep(0); setReached(0); setDuplicates(null); setDuplicateAck(false); setKey(newKey('adm'))
   }
 
@@ -192,6 +205,7 @@ export default function AdmitWizard() {
         joinedOn: day!.businessDate,
         shares: v.shares!,
         savingsOpeningDeposit: v.savings && toPaise(v.savings) ? fromPaise(toPaise(v.savings)!) : undefined,
+        optionalCharges: v.optionalCharges ?? [],
         idempotencyKey: key,
       }
       return api<MemberDetail>('/members', { body })
@@ -207,7 +221,8 @@ export default function AdmitWizard() {
   // preserve: keep watching these after their step is no longer on screen (the review step needs them)
   const shares = Form.useWatch('shares', { form, preserve: true })
   const savings = Form.useWatch('savings', { form, preserve: true })
-  const money = useMemo(() => shareMath(products.data, shares, savings), [products.data, shares, savings])
+  const chosen = Form.useWatch('optionalCharges', { form, preserve: true }) as string[] | undefined
+  const money = useMemo(() => shareMath(products.data, shares, savings, charges.data, chosen), [products.data, shares, savings, charges.data, chosen])
   const isLast = step === STEP_KEYS.length - 1
 
   if (done) {
@@ -266,7 +281,7 @@ export default function AdmitWizard() {
           {STEP_KEYS[step] === 'family' && <StepFamily />}
           {STEP_KEYS[step] === 'documents' && <StepDocuments />}
           {STEP_KEYS[step] === 'references' && <StepReferences />}
-          {STEP_KEYS[step] === 'membership' && <StepMembership money={money} branchName={branch ? `${branch.nameEn} (${branch.code})` : ''} businessDate={day?.businessDate} />}
+          {STEP_KEYS[step] === 'membership' && <StepMembership money={money} charges={charges.data ?? []} branchName={branch ? `${branch.nameEn} (${branch.code})` : ''} businessDate={day?.businessDate} />}
           {STEP_KEYS[step] === 'review' && <StepReview values={form.getFieldsValue(true)} money={money} onEdit={go} />}
 
           {stepError && <Alert type="error" showIcon title={stepError} style={{ marginTop: 16 }} />}

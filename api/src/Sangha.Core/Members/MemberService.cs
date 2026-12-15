@@ -19,7 +19,8 @@ public sealed record MemberDetail(long Id, string MemberNo, string NameEn, strin
     DateOnly JoinedOn, string HomeBranchCode,
     IReadOnlyList<AddressDto> Addresses, IReadOnlyList<FamilyDto> Family, IReadOnlyList<ReferenceDto> References,
     BankDto? Bank, IReadOnlyList<string> Documents, int ProfilePercent, IReadOnlyList<AccountDto> Accounts,
-    string HomeBranchNameEn, string HomeBranchNameKn, string? AdmittedBy, string? ReferrerName, int Version, long? AdmissionVoucherId);
+    string HomeBranchNameEn, string HomeBranchNameKn, string? AdmittedBy, string? ReferrerName, int Version, long? AdmissionVoucherId,
+    DateOnly? ClosedOn, string? ClosureReason);
 
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Total);
 
@@ -65,6 +66,7 @@ public static partial class MemberService
                    m.old_account_no AS "OldAccountNo", r.member_no AS "ReferrerMemberNo",
                    m.joined_on AS "JoinedOn", b.code AS "HomeBranchCode",
                    b.name_en AS "HomeBranchNameEn", b.name_kn AS "HomeBranchNameKn", r.name_en AS "ReferrerName", m.version AS "Version",
+                   m.closed_on AS "ClosedOn", m.closure_reason AS "ClosureReason",
                    (SELECT min(v.id) FROM voucher v JOIN voucher_line vl ON vl.voucher_id = v.id JOIN sub_account s ON s.id = vl.sub_account_id
                      WHERE s.member_id = m.id AND v.event_code = 'MEMBER_ADMISSION') AS "AdmissionVoucherId",
                    (SELECT coalesce(u.full_name, u.username) FROM audit_log a JOIN app_user u ON u.id = a.user_id
@@ -122,7 +124,7 @@ public static partial class MemberService
             m.Gender, m.DateOfBirth, m.MaritalStatus, m.Occupation, m.MonthlyIncome, m.Whatsapp, m.Email, m.AddressEn,
             m.AddressKn, m.AadhaarLast4, m.Pan, m.VoterId, m.OldAccountNo, m.ReferrerMemberNo, m.JoinedOn, m.HomeBranchCode,
             addresses, family, references, bank, documents, percent, accounts,
-            m.HomeBranchNameEn, m.HomeBranchNameKn, m.AdmittedBy, m.ReferrerName, m.Version, m.AdmissionVoucherId);
+            m.HomeBranchNameEn, m.HomeBranchNameKn, m.AdmittedBy, m.ReferrerName, m.Version, m.AdmissionVoucherId, m.ClosedOn, m.ClosureReason);
     }
 
     /// <summary>Members who may be the same person: same mobile, same date of birth and Aadhaar last 4, or same name and date of birth.</summary>
@@ -186,8 +188,7 @@ public static partial class MemberService
             var faceValue = shareRules.RootElement.GetProperty("face_value").GetDecimal();
             var minShares = shareRules.RootElement.TryGetProperty("min_shares", out var mn) ? mn.GetInt32() : 1;
             var maxShares = shareRules.RootElement.TryGetProperty("max_shares", out var mx) ? mx.GetInt32() : int.MaxValue;
-            var admissionFee = shareRules.RootElement.TryGetProperty("admission_fee", out var af) ? af.GetDecimal() : 0m;
-            var feeGl = shareRules.RootElement.TryGetProperty("admission_fee_gl", out var fg) ? fg.GetString()! : "4401";
+            var charges = await Settings.AdmissionCharges.ForAdmissionAsync(conn, tx, req.OptionalCharges);
             if (req.Shares < minShares || req.Shares > maxShares)
                 throw new DomainException("SHARES_OUT_OF_RANGE", $"Shares must be between {minShares} and {maxShares}");
 
@@ -229,14 +230,14 @@ public static partial class MemberService
 
             var shareAccount = await OpenAccountAsync(conn, tx, ctx, id, req.NameEn.Trim(), share, day);
             var shareAmount = faceValue * req.Shares;
-            var total = shareAmount + admissionFee + (req.SavingsOpeningDeposit ?? 0);
+            var total = shareAmount + charges.Sum(c => c.Amount) + (req.SavingsOpeningDeposit ?? 0);
 
             var lines = new List<PostingLine>
             {
                 PostingLine.Dr("3102", total, drawer),
                 PostingLine.Cr(share.ControlGl, shareAmount, shareAccount)
             };
-            if (admissionFee > 0) lines.Add(PostingLine.Cr(feeGl, admissionFee));
+            foreach (var c in charges) lines.Add(PostingLine.Cr(c.GlCode, c.Amount));
             if (savings is not null)
             {
                 var sbAccount = await OpenAccountAsync(conn, tx, ctx, id, req.NameEn.Trim(), savings, day);
@@ -247,7 +248,7 @@ public static partial class MemberService
                 $"Admission: {req.NameEn.Trim()}, {req.Shares} shares", req.IdempotencyKey, ctx.UserId, lines);
 
             await Audit.WriteAsync(conn, tx, ctx, "MEMBER_ADMITTED", "member", id.ToString(),
-                new { idempotencyKey = req.IdempotencyKey, voucher.VoucherNo, req.Shares, total, documents = documents.Select(d => d.Kind) });
+                new { idempotencyKey = req.IdempotencyKey, voucher.VoucherNo, req.Shares, total, charges = charges.Select(c => c.Code), documents = documents.Select(d => d.Kind) });
             return id;
         });
 
@@ -353,7 +354,7 @@ public static partial class MemberService
         string? FatherOrSpouse, string? MotherName, string? Gender, DateOnly? DateOfBirth, string? MaritalStatus,
         string? Occupation, decimal? MonthlyIncome, string? Whatsapp, string? Email, string? AddressEn, string? AddressKn,
         string? AadhaarLast4, string? Pan, string? VoterId, string? OldAccountNo, string? ReferrerMemberNo,
-        DateOnly JoinedOn, string HomeBranchCode, string HomeBranchNameEn, string HomeBranchNameKn, string? ReferrerName, int Version, long? AdmissionVoucherId, string? AdmittedBy);
+        DateOnly JoinedOn, string HomeBranchCode, string HomeBranchNameEn, string HomeBranchNameKn, string? ReferrerName, int Version, DateOnly? ClosedOn, string? ClosureReason, long? AdmissionVoucherId, string? AdmittedBy);
 
     private sealed record ProductRow(short Id, string Code, string ControlGl, string AccountPrefix, string Rules);
 

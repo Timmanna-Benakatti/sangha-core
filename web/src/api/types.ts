@@ -42,7 +42,7 @@ export interface MemberDetail extends MemberSummary {
   joinedOn: string; homeBranchCode: string; addresses: AddressDto[]; family: FamilyDto[]; references: ReferenceDto[]
   bank: { bankName: string; holderName: string; accountNoMasked: string; ifsc: string } | null
   documents: string[]; profilePercent: number; accounts: Account[]
-  homeBranchNameEn: string; homeBranchNameKn: string; admittedBy: string | null; referrerName: string | null; version: number; admissionVoucherId: number | null
+  homeBranchNameEn: string; homeBranchNameKn: string; admittedBy: string | null; referrerName: string | null; version: number; admissionVoucherId: number | null; closedOn: string | null; closureReason: string | null
 }
 export interface DuplicateMatch {
   id: number; memberNo: string; nameEn: string; phone: string | null; dateOfBirth: string | null
@@ -86,6 +86,7 @@ export interface AdmitMemberRequest {
   bank?: { bankName: string; holderName: string; accountNo: string; ifsc: string }
   referrerMemberNo?: string
   joinedOn: string; shares: number; savingsOpeningDeposit?: Money; idempotencyKey: string
+  optionalCharges?: string[]
 }
 
 // ---------- Member page ----------
@@ -131,3 +132,16 @@ export interface MemberListItem {
 }
 export interface MemberListResult { items: MemberListItem[]; total: number; statusCounts: Record<'ACTIVE' | 'CLOSED' | 'DECEASED', number> }
 export interface FilterOption { id: number; nameEn: string; nameKn: string }
+
+// ---------- Admission charges and closure ----------
+export interface AdmissionCharge {
+  code: string; nameEn: string; nameKn: string; glCode: string; amount: Money
+  mandatory: boolean; defaultOn: boolean; isActive: boolean
+}
+export interface ClosurePreview {
+  memberId: number; memberNo: string; nameEn: string; nameKn: string | null; status: string
+  refund: { accountNo: string; productKind: ProductKind; nameEn: string; nameKn: string; balance: Money }[]
+  total: Money; notRefunded: { nameEn: string; nameKn: string; amount: Money }[]
+  blockers: { code: string; message: string }[]; pendingRequestId: number | null
+  closedOn: string | null; closureReason: string | null; applicationOn: string | null; payoutVoucherId: number | null
+}

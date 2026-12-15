@@ -202,6 +202,16 @@ public static class AccountService
             if (req.Status != "PENDING") throw DomainException.Conflict("NOT_PENDING", $"This request is already {req.Status}");
             if (req.MakerId == ctx.UserId) throw DomainException.Conflict("CHECKER_IS_MAKER", "You cannot approve your own request");
 
+            if (req.Kind == "MEMBER_CLOSURE")
+            {
+                var closure = await Members.MemberService.ApproveClosureAsync(conn, tx, ctx, requestId, req.Payload, req.MakerId);
+                await conn.ExecuteAsync(
+                    "UPDATE txn_request SET status = 'POSTED', checker_id = @checker, voucher_id = @voucherId, decided_at = now() WHERE id = @requestId",
+                    new { checker = ctx.UserId, voucherId = closure.Id, requestId }, tx);
+                await Audit.WriteAsync(conn, tx, ctx, "APPROVAL_APPROVED", "txn_request", requestId.ToString(), new { closure.VoucherNo });
+                return new TxnResult("POSTED", closure.Id, closure.VoucherNo, requestId, 0m);
+            }
+
             using var doc = JsonDocument.Parse(req.Payload);
             var p = doc.RootElement;
             var accountNo = p.GetProperty("accountNo").GetString()!;

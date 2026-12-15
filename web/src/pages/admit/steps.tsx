@@ -4,9 +4,10 @@ import dayjs from 'dayjs'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import type { DuplicateMatch } from '../../api/types'
+import type { AdmissionCharge, DuplicateMatch } from '../../api/types'
 import { DocumentSlot } from '../../components/DocumentSlot'
 import { Money } from '../../components/Money'
+import { useLocalName } from '../../i18n'
 import { amountInWords, fromPaise, toPaise } from '../../lib/money'
 import { districts } from '../../lib/karnataka'
 import type { FamilyRow, shareMath, WizardValues } from './AdmitWizard'
@@ -419,7 +420,7 @@ export function StepReferences() {
 // ---------------------------------------------------------------- Step 6
 type MoneyMath = ReturnType<typeof shareMath>
 
-export function StepMembership({ money, branchName, businessDate }: { money: MoneyMath; branchName: string; businessDate?: string }) {
+export function StepMembership({ money, charges, branchName, businessDate }: { money: MoneyMath; charges: AdmissionCharge[]; branchName: string; businessDate?: string }) {
   const { t } = useTranslation()
   return (
     <Row gutter={28}>
@@ -432,6 +433,7 @@ export function StepMembership({ money, branchName, businessDate }: { money: Mon
           rules={[{ validator: (_, v) => !v || (toPaise(v) ?? -1) >= money.minOpening * 100 ? Promise.resolve() : Promise.reject(new Error(t('errors.MIN_OPENING'))) }]}>
           <Input prefix="₹" inputMode="decimal" size="large" className="num" />
         </Form.Item>
+        <ChargePicker charges={charges} />
         <Descriptions column={1} size="small">
           <Descriptions.Item label={t('wizard.money.branch')}>{branchName}</Descriptions.Item>
           <Descriptions.Item label={t('wizard.money.joined')}>{businessDate ? dayjs(businessDate).format('DD MMM YYYY') : '—'}</Descriptions.Item>
@@ -447,14 +449,49 @@ export function StepMembership({ money, branchName, businessDate }: { money: Mon
 
 export function CashSummary({ money }: { money: MoneyMath }) {
   const { t } = useTranslation()
+  const name = useLocalName()
   return (
     <div className="cash-summary">
       <Row justify="space-between"><span>{t('admit.shareValue', { count: money.count, face: money.face })}</span><Money value={money.count * money.face} /></Row>
-      {money.fee > 0 && <Row justify="space-between"><span>{t('admit.fee')}</span><Money value={money.fee} /></Row>}
+      {money.charges.map(c => (
+        <Row key={c.code} justify="space-between"><span>{name(c.nameEn, c.nameKn)}</span><Money value={c.amount} /></Row>
+      ))}
       {money.savingsPaise > 0 && <Row justify="space-between"><span>{t('admit.savings')}</span><Money value={fromPaise(money.savingsPaise)} /></Row>}
       <Divider style={{ margin: '12px 0' }} />
       <Row justify="space-between" className="cash-total"><span>{t('admit.collect')}</span><Money value={fromPaise(money.totalPaise)} /></Row>
       <div className="muted" style={{ fontStyle: 'italic', marginTop: 4 }}>{amountInWords(money.totalPaise)}</div>
+      {money.charges.length > 0 && <div className="muted small" style={{ marginTop: 6 }}>{t('charges.notRefunded')}</div>}
+    </div>
+  )
+}
+
+/**
+ * The sangha's admission charges: mandatory ones are shown ticked and locked; optional ones
+ * (Kalyan fund, building fund, miscellaneous) can be ticked or not for this member.
+ */
+export function ChargePicker({ charges }: { charges: AdmissionCharge[] }) {
+  const { t } = useTranslation()
+  const name = useLocalName()
+  const active = charges.filter(c => c.isActive)
+  const optional = active.filter(c => !c.mandatory)
+  if (active.length === 0) return null
+  return (
+    <div className="charge-picker">
+      <div className="charge-picker-title">{t('charges.title')}</div>
+      {active.filter(c => c.mandatory).map(c => (
+        <Checkbox key={c.code} checked disabled className="charge-row">
+          <span>{name(c.nameEn, c.nameKn)}</span> <Money value={c.amount} /> <span className="muted small">({t('charges.always')})</span>
+        </Checkbox>
+      ))}
+      {optional.length > 0 && (
+        <Form.Item name="optionalCharges" style={{ marginBottom: 0 }}>
+          <Checkbox.Group style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {optional.map(c => (
+              <Checkbox key={c.code} value={c.code} className="charge-row"><span>{name(c.nameEn, c.nameKn)}</span> <Money value={c.amount} /></Checkbox>
+            ))}
+          </Checkbox.Group>
+        </Form.Item>
+      )}
     </div>
   )
 }

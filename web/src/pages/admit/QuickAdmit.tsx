@@ -6,18 +6,18 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../../api/client'
-import { useBranchSession } from '../../api/queries'
+import { useAdmissionCharges, useBranchSession } from '../../api/queries'
 import type { AdmitMemberRequest, DuplicateMatch, MemberDetail } from '../../api/types'
 import { useErrorText } from '../../i18n'
 import { fromPaise, newKey, toPaise } from '../../lib/money'
 import { shareMath, type Product } from './AdmitWizard'
-import { CashSummary } from './steps'
+import { CashSummary, ChargePicker } from './steps'
 
 const PHONE = /^[6-9]\d{9}$/
 
 interface QuickValues {
   nameEn?: string; nameKn?: string; fatherOrSpouse?: string; gender?: 'M' | 'F' | 'O'; dateOfBirth?: Dayjs
-  phone?: string; line?: string; villageCity?: string; shares?: number; savings?: string
+  phone?: string; line?: string; villageCity?: string; shares?: number; savings?: string; optionalCharges?: string[]
 }
 
 /**
@@ -40,7 +40,13 @@ export default function QuickAdmit() {
   const shares = Form.useWatch('shares', form)
   const savings = Form.useWatch('savings', form)
   const dob = Form.useWatch('dateOfBirth', form)
-  const money = useMemo(() => shareMath(products.data, shares, savings), [products.data, shares, savings])
+  const charges = useAdmissionCharges()
+  const chosen = Form.useWatch('optionalCharges', form)
+  const money = useMemo(() => shareMath(products.data, shares, savings, charges.data, chosen), [products.data, shares, savings, charges.data, chosen])
+  const defaultCharges = useMemo(() => (charges.data ?? []).filter(c => c.isActive && !c.mandatory && c.defaultOn).map(c => c.code), [charges.data])
+  useEffect(() => {
+    if (charges.data && form.getFieldValue('optionalCharges') === undefined) form.setFieldsValue({ optionalCharges: defaultCharges })
+  }, [charges.data, defaultCharges, form])
 
   // Start with the minimum shares the bye-laws allow, once the share product is known
   useEffect(() => {
@@ -62,6 +68,7 @@ export default function QuickAdmit() {
         permanentSameAsCurrent: true, family: [], documents: [], references: [],
         joinedOn: day!.businessDate, shares: v.shares!,
         savingsOpeningDeposit: v.savings && toPaise(v.savings) ? fromPaise(toPaise(v.savings)!) : undefined,
+        optionalCharges: v.optionalCharges ?? [],
         idempotencyKey: key.current,
       }
       return api<MemberDetail>('/members', { body })
@@ -80,7 +87,7 @@ export default function QuickAdmit() {
             extra={[
               m.admissionVoucherId && <Button key="r" type="primary" size="large" onClick={() => nav(`/vouchers/${m.admissionVoucherId}`)}>{t('quick.printReceipt')}</Button>,
               <Button key="p" size="large" onClick={() => nav(`/members/${m.id}?tab=profile`)}>{t('quick.addDetails')}</Button>,
-              <Button key="n" size="large" onClick={() => { form.resetFields(); form.setFieldsValue({ shares: money.minShares }); key.current = newKey('admit'); setDuplicates(null); setAck(false); admit.reset() }}>{t('wizard.done.another')}</Button>,
+              <Button key="n" size="large" onClick={() => { form.resetFields(); form.setFieldsValue({ shares: money.minShares, optionalCharges: defaultCharges }); key.current = newKey('admit'); setDuplicates(null); setAck(false); admit.reset() }}>{t('wizard.done.another')}</Button>,
             ]}
           />
         </Card>
@@ -140,6 +147,7 @@ export default function QuickAdmit() {
                 rules={[{ validator: (_, v?: string) => !v || (toPaise(v) !== null && toPaise(v)! >= money.minOpening * 100) ? Promise.resolve() : Promise.reject(new Error(`₹ ${money.minOpening}+`)) }]}>
                 <Input size="large" inputMode="decimal" prefix="₹" className="num" />
               </Form.Item>
+              <ChargePicker charges={charges.data ?? []} />
               <CashSummary money={money} />
 
               {duplicates && duplicates.length > 0 && (

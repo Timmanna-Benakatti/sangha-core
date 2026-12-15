@@ -45,7 +45,7 @@ public static class ReceiptService
 
         var rows = (await conn.QueryAsync<LineRow>(
             """
-            SELECT vl.line_no, vl.gl_code, g.name_en AS gl_en, g.name_kn AS gl_kn, vl.debit, vl.credit,
+            SELECT vl.line_no, vl.gl_code, coalesce(ac.name_en, g.name_en) AS gl_en, coalesce(ac.name_kn, g.name_kn) AS gl_kn, vl.debit, vl.credit,
                    s.account_no, s.owner_type, s.member_id, p.kind, p.name_en AS product_en, p.name_kn AS product_kn,
                    st.running_balance
               FROM voucher_line vl
@@ -53,6 +53,7 @@ public static class ReceiptService
               LEFT JOIN sub_account s ON s.id = vl.sub_account_id
               LEFT JOIN product p     ON p.id = s.product_id
               LEFT JOIN v_account_statement st ON st.voucher_id = vl.voucher_id AND st.line_no = vl.line_no
+              LEFT JOIN admission_charge ac ON ac.gl_code = vl.gl_code AND vl.sub_account_id IS NULL
              WHERE vl.voucher_id = @voucherId
              ORDER BY vl.line_no
             """, new { voucherId })).ToList();

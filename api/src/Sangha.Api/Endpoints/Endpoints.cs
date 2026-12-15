@@ -7,6 +7,7 @@ using Sangha.Core.Members;
 using Sangha.Core.Platform;
 using Sangha.Core.Products;
 using Sangha.Core.Reports;
+using Sangha.Core.Settings;
 
 namespace Sangha.Api.Endpoints;
 
@@ -185,6 +186,30 @@ public static class Endpoints
             var (conn, rc) = await ctx.ForBranchAsync();
             await MemberService.SaveDocumentAsync(conn, rc, memberId, req);
             return Results.NoContent();
+        });
+
+        secured.MapGet("/members/{memberId:long}/closure", async (long memberId, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.ClosurePreviewAsync(conn, rc, memberId));
+        });
+
+        secured.MapPost("/members/{memberId:long}/closure", async (long memberId, CloseMembership req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.RequestClosureAsync(conn, rc, memberId, req));
+        });
+
+        secured.MapGet("/settings/admission-charges", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AdmissionCharges.ListAsync(conn, rc));
+        });
+
+        secured.MapPut("/settings/admission-charges/{code}", async (string code, UpdateAdmissionCharge req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AdmissionCharges.UpdateAsync(conn, rc, code.ToUpperInvariant(), req));
         });
 
         secured.MapGet("/members/{memberId:long}/passbook", async (long memberId, DateOnly? from, DateOnly? to, ApiContext ctx) =>

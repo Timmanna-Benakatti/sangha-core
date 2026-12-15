@@ -31,7 +31,9 @@ public sealed record AdmitMember(
     // Step 5: references and bank
     IReadOnlyList<ReferenceInput>? References, BankInput? Bank, string? ReferrerMemberNo,
     // Step 6: membership and cash
-    DateOnly JoinedOn, int Shares, decimal? SavingsOpeningDeposit, string IdempotencyKey);
+    DateOnly JoinedOn, int Shares, decimal? SavingsOpeningDeposit, string IdempotencyKey,
+    // Optional admission charges the member pays (codes such as KALYAN_FUND); mandatory ones are always added
+    IReadOnlyList<string>? OptionalCharges = null);
 
 public sealed record AddressDto(string Kind, bool SameAsCurrent, string? Line, string? VillageCity, string? Taluk,
     string? District, string? State, string? Pin, string? Landmark, string? ResidenceType);

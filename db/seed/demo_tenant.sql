@@ -69,4 +69,9 @@ SELECT post_voucher(1::smallint, '2026-10-30', 'RECEIPT', 'SB_DEPOSIT_CASH', 'Sa
                         jsonb_build_object('gl','2101','account_no',x.acct,'credit',x.amt)))
   FROM (VALUES ('SB-KLD-000001', 5000), ('SB-KLD-000002', 12000), ('SB-KLD-000003', 3000)) AS x(acct, amt);
 
+-- Admission charges for the demo (each sangha sets its own in Settings)
+UPDATE admission_charge SET amount = 100, is_active = true WHERE code = 'ADMISSION_FEE';
+UPDATE admission_charge SET amount = 50,  is_active = true, default_on = false WHERE code = 'KALYAN_FUND';
+UPDATE admission_charge SET amount = 100, is_active = true, default_on = false WHERE code = 'BUILDING_FUND';
+
 COMMIT;

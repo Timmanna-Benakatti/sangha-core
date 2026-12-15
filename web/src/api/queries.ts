@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '../auth/session'
 import { api } from './client'
-import type { Approval, Session } from './types'
+import type { AdmissionCharge, Approval, Session } from './types'
 
 /** Session info for the selected branch, including the business day. */
 export function useBranchSession() {
@@ -32,4 +32,9 @@ export function useApprovals() {
     enabled: !!branch && can('txn.post'),
     refetchInterval: 30_000,
   })
+}
+
+/** Charges a new member pays besides shares (admission fee, funds), as set by the sangha. */
+export function useAdmissionCharges() {
+  return useQuery({ queryKey: ['admission-charges'], queryFn: () => api<AdmissionCharge[]>('/settings/admission-charges'), staleTime: 60_000 })
 }

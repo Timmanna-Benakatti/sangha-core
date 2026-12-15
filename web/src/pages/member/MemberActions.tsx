@@ -1,4 +1,4 @@
-import { ArrowDownOutlined, ArrowUpOutlined, BankOutlined, CalendarOutlined, FileTextOutlined, GoldOutlined, ProfileOutlined } from '@ant-design/icons'
+import { ArrowDownOutlined, ArrowUpOutlined, BankOutlined, CalendarOutlined, FileTextOutlined, GoldOutlined, ProfileOutlined, StopOutlined } from '@ant-design/icons'
 import { Button, Tooltip } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -9,13 +9,13 @@ import { useSession } from '../../auth/session'
  * Quick actions for this member. Deposit and withdraw open the counter on the member's savings account.
  * FD, RD and loans are shown where they will live, disabled until those modules are built.
  */
-export function MemberActions({ m, onPassbook }: { m: MemberDetail; onPassbook: () => void }) {
+export function MemberActions({ m, closurePending, onPassbook, onClose }: { m: MemberDetail; closurePending: boolean; onPassbook: () => void; onClose: () => void }) {
   const { t } = useTranslation()
   const nav = useNavigate()
   const { can } = useSession()
   const sb = m.accounts.find(a => a.productKind === 'SAVINGS' && a.status === 'ACTIVE')
   const canPost = can('txn.post') && m.status === 'ACTIVE'
-  const noSb = !sb ? t('member.act.noSavings') : !canPost ? t('member.act.notAllowed') : undefined
+  const noSb = closurePending ? t('closure.pending') : !sb ? t('member.act.noSavings') : !canPost ? t('member.act.notAllowed') : undefined
   const soon = t('member.act.soon')
 
   const go = (mode: 'deposit' | 'withdraw') => sb && nav(`/counter?account=${sb.accountNo}&mode=${mode}`)
@@ -38,6 +38,8 @@ export function MemberActions({ m, onPassbook }: { m: MemberDetail; onPassbook: 
       <span className="act-divider" aria-hidden />
       <Button icon={<FileTextOutlined />} onClick={onPassbook}>{t('member.tabs.passbook')}</Button>
       <Button icon={<ProfileOutlined />} onClick={() => nav(`/members/${m.id}/form`)}>{t('member.act.form')}</Button>
+      {m.status === 'ACTIVE' && !closurePending && can('txn.post') && <Button danger icon={<StopOutlined />} onClick={onClose}>{t('member.act.close')}</Button>}
+      {m.status === 'CLOSED' && <Button icon={<StopOutlined />} onClick={() => nav(`/members/${m.id}/closure-form`)}>{t('member.act.closureForm')}</Button>}
     </div>
   )
 }

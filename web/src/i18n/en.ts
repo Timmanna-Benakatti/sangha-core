@@ -12,6 +12,7 @@ const en = {
     submit: 'Sign in', sanghaHelp: 'Given by your administrator, for example sadguru-sai',
   },
   nav: {
+    settings: 'Settings', 
     today: 'Today', counter: 'Counter', members: 'Members', admit: 'Admit member',
     approvals: 'Approvals', trialBalance: 'Trial balance', dayBook: 'Day book', signOut: 'Sign out',
     branch: 'Branch',
@@ -130,7 +131,7 @@ const en = {
   approvals: {
     title: 'Approvals', empty: 'Nothing is waiting for approval.', approve: 'Approve and post', reject: 'Reject',
     rejectReason: 'Why is it rejected?', approved: 'Approved. Voucher {{voucher}}', rejected: 'Rejected',
-    maker: 'Asked by', kinds: { SB_WITHDRAWAL_CASH: 'Savings withdrawal (cash)' },
+    maker: 'Asked by', kinds: { MEMBER_CLOSURE: 'Membership closure', SB_WITHDRAWAL_CASH: 'Savings withdrawal (cash)' },
   },
   reports: {
     trialBalance: 'Trial balance', consolidated: 'All branches', thisBranch: 'This branch', gl: 'Ledger',
@@ -151,7 +152,7 @@ const en = {
     activity: 'Activity', notePlaceholder: 'Add a note, for example what the member asked for', addNote: 'Add note',
     noActivity: 'Nothing recorded yet.', system: 'System',
     actions: {
-      MEMBER_UPDATED: 'Changed member details', MEMBER_ADMITTED: 'Admitted the member', SB_DEPOSIT_CASH: 'Cash deposit', SB_WITHDRAWAL_CASH: 'Cash withdrawal',
+      CLOSURE_REQUESTED: 'Sent the membership closure for approval', MEMBER_CLOSED: 'Closed the membership', MEMBER_UPDATED: 'Changed member details', MEMBER_ADMITTED: 'Admitted the member', SB_DEPOSIT_CASH: 'Cash deposit', SB_WITHDRAWAL_CASH: 'Cash withdrawal',
       APPROVAL_REQUESTED: 'Withdrawal sent for approval', APPROVAL_APPROVED: 'Approved the withdrawal',
       APPROVAL_REJECTED: 'Rejected the withdrawal', VOUCHER_REVERSED: 'Reversed a transaction',
       DOCUMENT_ADDED: 'Added a picture', DOCUMENT_REPLACED: 'Replaced a picture',
@@ -178,6 +179,7 @@ const en = {
       admittedBy: 'Admitted by', complete: 'Tap to see what is missing',
     },
     act: {
+      close: 'Close membership', closureForm: 'Closure form', 
       form: 'Membership form', 
       label: 'Member actions', noSavings: 'This member has no active savings account',
       notAllowed: 'You cannot post transactions', soon: 'Comes with the deposits and loans modules',
@@ -213,6 +215,26 @@ const en = {
     officeUse: 'For office use', resolution: 'Board resolution no.', checkedBy: 'Checked by',
     secretary: 'Chief Executive Officer / Secretary', president: 'President',
   },
+  charges: {
+    title: 'Charges at joining (not refunded)', always: 'always collected', notRefunded: 'Admission fee and funds are not refunded when the membership closes.',
+    settingsTitle: 'Admission charges', settingsIntro: 'What a new member pays besides shares. These are never refunded. The admission fee is always collected; the others can be switched on, and ticked for each member at admission.',
+    amount: 'Amount', inUse: 'In use', tickByDefault: 'Ticked by default', ledger: 'Goes to', saved: 'Saved', mandatory: 'Always collected',
+  },
+  closure: {
+    title: 'Close membership: {{name}}', refund: 'To pay back', payInCash: 'Pay in cash', kept: 'Not refunded (paid at joining)',
+    keptLine: 'Not refunded', printForm: 'Print closure form', send: 'Send for manager approval',
+    sent: 'Sent. A manager approves it in Approvals; the cash is paid out then.',
+    pending: 'This closure is waiting for a manager\'s approval', pendingHint: 'Once approved, the shares and savings are paid in cash and all accounts are closed.',
+    blocked: 'This membership cannot be closed yet', applicationDate: 'Closure application date', reason: 'Reason',
+    reasons: { moving: 'Moving away', ownRequest: "Member's own request", notUsing: 'Not using the sangha', other: 'Other reason' },
+    formReceived: 'The member has signed the closure form and returned the passbook', formNeeded: 'Get the signed closure form first',
+    whatHappens: 'After approval: share money and savings are paid out, all accounts close, and no more transactions are possible.',
+    closedBanner: 'Membership closed on {{date}}', formHint: 'Prints on A4. The member signs it before the closure is sent for approval.',
+    letter: 'I, {{name}}, member no. {{no}}, request the closure of my membership.',
+    witness: 'Witness (name and signature)', preparedBy: 'Prepared by', approvedBy: 'Approved by', payoutVoucher: 'Payment voucher no.',
+    ackTitle: 'Receipt of payment', ack: 'Received the above amount in cash as full and final settlement of membership {{no}}.',
+    receivedBy: 'Signature or thumb impression of the member',
+  },
   receipt: {
     kind: { receipt: 'Receipt', payment: 'Payment voucher', transfer: 'Transfer voucher' },
     officeFoot: 'Office copy: keep in the day file with the cash.', voucherNo: 'Voucher no.', no: 'Receipt no.', date: 'Date', member: 'Member', particulars: 'Particulars', balanceAfter: 'Balance after',
@@ -230,10 +252,17 @@ const en = {
     reversesLabel: 'Reverses', recorded: 'Recorded {{at}} by {{by}}', view: 'View receipt',
   },
   events: {
+    MEMBER_CLOSURE: 'Membership closure', 
     SB_DEPOSIT_CASH: 'Cash deposit', SB_WITHDRAWAL_CASH: 'Cash withdrawal', SHARE_PURCHASE: 'Shares',
     MEMBER_ADMISSION: 'Admission', REVERSAL: 'Reversal',
   },
   errors: {
+    BALANCES_CHANGED: 'The balances changed after this closure was sent. Reject it and send it again.',
+    CLOSURE_PENDING: 'A closure for this member is already waiting for approval.',
+    OPEN_ACCOUNTS: 'Settle the member\'s other accounts first.',
+    NOTHING_TO_REFUND: 'There is nothing to refund.',
+    OTHER_BRANCH_MEMBER: 'Close the membership at the member\'s home branch.',
+    MEMBER_NOT_ACTIVE: 'This member is not active.',
     STALE_MEMBER: 'Someone else changed this member. Reload and try again.',
     MEMBER_CLOSED: 'This member is closed and cannot be changed.',
     VALIDATION: 'Some details are missing or wrong: {{detail}}',
