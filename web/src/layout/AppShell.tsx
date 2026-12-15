@@ -1,6 +1,6 @@
 import {
   AuditOutlined, BankOutlined, BookOutlined, CheckSquareOutlined, HomeOutlined, LogoutOutlined,
-  SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined,
+  SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined,
 } from '@ant-design/icons'
 import { Badge, Button, Grid, Layout, Menu, Segmented, Select, Space, Tooltip } from 'antd'
 import dayjs from 'dayjs'
@@ -48,6 +48,7 @@ export default function AppShell() {
     },
     can('report.view') && { key: '/reports/trial-balance', icon: <AuditOutlined />, label: t('nav.trialBalance') },
     can('report.view') && { key: '/reports/day-book', icon: <BookOutlined />, label: t('nav.dayBook') },
+    can('audit.view') && { key: '/activity', icon: <HistoryOutlined />, label: t('nav.activity') },
     can('settings.edit') && { key: '/settings/admission-charges', icon: <SettingOutlined />, label: t('nav.settings') },
   ].filter(Boolean) as { key: string; icon: React.ReactNode; label: React.ReactNode }[]
 

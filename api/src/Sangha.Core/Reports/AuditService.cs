@@ -1,0 +1,160 @@
+using System.Text;
+using Dapper;
+using Npgsql;
+using Sangha.Core.Common;
+using Sangha.Core.Ledger;
+
+namespace Sangha.Core.Reports;
+
+/// <summary>Filters for the activity log. Empty means any.</summary>
+public sealed record AuditFilter(DateOnly? From, DateOnly? To, string? Category, long? UserId, long? MemberId, string? Q, bool AllBranches);
+
+public sealed record AuditEntry(long Id, DateTime At, string Action, string Category, long? UserId, string? UserName, string? Role,
+    string? BranchNameEn, string? BranchNameKn, long? MemberId, string? MemberNo, string? MemberName,
+    long? VoucherId, string? VoucherNo, decimal? Amount, string? Details, string? ClientIp, string? Device);
+
+public sealed record AuditPage(IReadOnlyList<AuditEntry> Items, int Total, IReadOnlyDictionary<string, int> CategoryCounts);
+public sealed record AuditCheck(long Checked, long? FirstBrokenId);
+public sealed record StaffOption(long Id, string Name);
+
+public static class AuditService
+{
+    public static readonly string[] Categories = ["MONEY", "MEMBER", "APPROVAL", "DAY", "SECURITY", "SETTINGS", "PRINT", "OTHER"];
+
+    // Everything is derived in one CTE so filters, counts and the page all agree
+    private const string Base =
+        """
+        WITH e AS (
+          SELECT a.*,
+                 CASE
+                   WHEN a.action IN ('SB_DEPOSIT_CASH','SB_WITHDRAWAL_CASH','VOUCHER_REVERSED','MEMBER_CLOSED') THEN 'MONEY'
+                   WHEN a.action IN ('MEMBER_ADMITTED','MEMBER_UPDATED','MEMBER_NOTE','DOCUMENT_ADDED','DOCUMENT_REPLACED','CLOSURE_REQUESTED') THEN 'MEMBER'
+                   WHEN a.action LIKE 'APPROVAL_%' THEN 'APPROVAL'
+                   WHEN a.action IN ('DAY_OPEN','DAY_CLOSE') THEN 'DAY'
+                   WHEN a.action IN ('LOGIN','LOGIN_FAILED','PASSWORD_CHANGED') THEN 'SECURITY'
+                   WHEN a.action IN ('SETTING_CHANGED','MEMBERS_EXPORTED','AUDIT_EXPORTED') THEN 'SETTINGS'
+                   WHEN a.action = 'RECEIPT_PRINTED' THEN 'PRINT'
+                   ELSE 'OTHER' END AS category,
+                 v.id AS voucher_id, v.voucher_no AS v_no,
+                 coalesce(
+                   CASE WHEN a.entity = 'member' AND a.entity_id ~ '^[0-9]+$' THEN a.entity_id::bigint END,
+                   (SELECT s.member_id FROM voucher_line vl JOIN sub_account s ON s.id = vl.sub_account_id
+                     WHERE vl.voucher_id = v.id AND s.member_id IS NOT NULL LIMIT 1),
+                   (SELECT s.member_id FROM sub_account s WHERE s.account_no = a.details->>'AccountNo'),
+                   (SELECT coalesce((r.payload->>'memberId')::bigint, s.member_id)
+                      FROM txn_request r LEFT JOIN sub_account s ON s.account_no = r.payload->>'accountNo'
+                     WHERE a.entity = 'txn_request' AND a.entity_id ~ '^[0-9]+$' AND r.id = a.entity_id::bigint)
+                 ) AS member_id
+            FROM audit_log a
+            LEFT JOIN voucher v ON v.voucher_no = coalesce(CASE WHEN a.entity = 'voucher' THEN a.entity_id END, a.details->>'VoucherNo')
+           WHERE a.at >= @fromTs AND a.at < @toTs
+             AND (@allBranches OR a.branch_id = @branchId OR a.branch_id IS NULL)
+             AND (@userId::bigint IS NULL OR a.user_id = @userId::bigint)
+        )
+        """;
+
+    private const string Where =
+        """
+         WHERE (@memberId::bigint IS NULL OR e.member_id = @memberId::bigint)
+           AND (@q = '' OR m.name_en ILIKE @contains OR m.member_no ILIKE @prefix OR e.v_no ILIKE @contains
+                OR u.full_name ILIKE @contains OR e.details::text ILIKE @contains)
+        """;
+
+    private const string Joins =
+        """
+          FROM e
+          LEFT JOIN member m   ON m.id = e.member_id
+          LEFT JOIN app_user u ON u.id = e.user_id
+          LEFT JOIN branch b   ON b.id = e.branch_id
+        """;
+
+    public static async Task<AuditPage> ListAsync(NpgsqlConnection conn, RequestContext ctx, AuditFilter f, int page, int pageSize)
+    {
+        ctx.Require("audit.view");
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 200);
+        var args = Args(ctx, f, (page - 1) * pageSize, pageSize);
+
+        var counts = (await conn.QueryAsync<(string Category, int Count)>(
+            Base + "SELECT e.category, count(*)::int" + Joins + Where + " GROUP BY e.category", args)).ToDictionary(c => c.Category, c => c.Count);
+        foreach (var c in Categories) counts.TryAdd(c, 0);
+
+        var catWhere = " AND (@category::text IS NULL OR e.category = @category::text)";
+        var total = await conn.ExecuteScalarAsync<int>(Base + "SELECT count(*)::int" + Joins + Where + catWhere, args);
+        var items = (await conn.QueryAsync<AuditEntry>(Base + Select + Joins + Where + catWhere +
+            " ORDER BY e.id DESC OFFSET @offset LIMIT @pageSize", args)).ToList();
+        return new AuditPage(items, total, counts);
+    }
+
+    private const string Select =
+        """
+        SELECT e.id AS "Id", e.at AS "At", e.action AS "Action", e.category AS "Category", e.user_id AS "UserId",
+               coalesce(u.full_name, u.username) AS "UserName",
+               (SELECT r.role_code FROM user_branch_role r WHERE r.user_id = e.user_id
+                 ORDER BY (r.branch_id = e.branch_id) DESC NULLS LAST LIMIT 1) AS "Role",
+               b.name_en AS "BranchNameEn", b.name_kn AS "BranchNameKn",
+               e.member_id AS "MemberId", m.member_no AS "MemberNo", m.name_en AS "MemberName",
+               e.voucher_id AS "VoucherId", e.v_no AS "VoucherNo",
+               coalesce((e.details->>'Amount')::numeric, (SELECT sum(vl.debit) FROM voucher_line vl WHERE vl.voucher_id = e.voucher_id AND vl.gl_code = '3102'),
+                        (SELECT sum(vl.credit) FROM voucher_line vl WHERE vl.voucher_id = e.voucher_id AND vl.gl_code = '3102')) AS "Amount",
+               e.details::text AS "Details", e.client_ip AS "ClientIp", e.user_agent AS "Device"
+        """;
+
+    public static async Task<AuditCheck> VerifyAsync(NpgsqlConnection conn, RequestContext ctx)
+    {
+        ctx.Require("audit.view");
+        var r = await conn.QuerySingleAsync<(long Checked, long? FirstBroken)>("SELECT checked, first_broken_id FROM verify_audit_chain()");
+        return new AuditCheck(r.Checked, r.FirstBroken);
+    }
+
+    public static async Task<IReadOnlyList<StaffOption>> StaffAsync(NpgsqlConnection conn, RequestContext ctx)
+    {
+        ctx.Require("audit.view");
+        return (await conn.QueryAsync<StaffOption>(
+            "SELECT id AS \"Id\", coalesce(full_name, username) AS \"Name\" FROM app_user ORDER BY 2")).ToList();
+    }
+
+    /// <summary>The filtered log as CSV for the auditor (up to 50,000 rows). Exporting is itself logged.</summary>
+    public static async Task<byte[]> ExportCsvAsync(NpgsqlConnection conn, RequestContext ctx, AuditFilter f)
+    {
+        ctx.Require("audit.view");
+        var args = Args(ctx, f, 0, 50_000);
+        var rows = (await conn.QueryAsync<AuditEntry>(Base + Select + Joins + Where +
+            " AND (@category::text IS NULL OR e.category = @category::text) ORDER BY e.id OFFSET @offset LIMIT @pageSize", args)).ToList();
+        var sb = new StringBuilder("Entry,Date time,Category,Action,Staff,Role,Branch,Member no,Member,Voucher,Amount,Details,IP,Device\n");
+        foreach (var r in rows)
+            sb.AppendLine(string.Join(',', new[] { r.Id.ToString(), r.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"), r.Category, r.Action,
+                r.UserName, r.Role, r.BranchNameEn, r.MemberNo, r.MemberName, r.VoucherNo, r.Amount?.ToString("0.00"), r.Details, r.ClientIp, r.Device }.Select(Csv)));
+        await Audit.WriteAsync(conn, null, ctx, "AUDIT_EXPORTED", null, null, new { rows = rows.Count, filter = f });
+        return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(sb.ToString())];
+    }
+
+    private static object Args(RequestContext ctx, AuditFilter f, int offset, int pageSize)
+    {
+        if (f.AllBranches && !(ctx.Can("report.consolidated") || ctx.Role is "ADMIN" or "MANAGER" or "AUDITOR"))
+            throw DomainException.Forbidden("Only managers and auditors can see all branches together");
+        var to = f.To ?? DateOnly.FromDateTime(DateTime.Now);
+        var from = f.From ?? to.AddDays(-6);
+        if (from > to) throw new DomainException("VALIDATION", "from date is after to date");
+        if (f.MemberId is null && to.DayNumber - from.DayNumber > 366) throw new DomainException("VALIDATION", "choose at most one year at a time");
+        var category = f.Category?.Trim().ToUpperInvariant() is { Length: > 0 } c && c != "ALL" ? c : null;
+        if (category is not null && !Categories.Contains(category)) throw new DomainException("VALIDATION", "unknown category");
+        var q = (f.Q ?? "").Trim();
+        // Dates are the sangha's local days (India), stored as UTC instants
+        var ist = TimeSpan.FromHours(5.5);
+        return new
+        {
+            fromTs = new DateTimeOffset(from.ToDateTime(TimeOnly.MinValue), ist).UtcDateTime,
+            toTs = new DateTimeOffset(to.AddDays(1).ToDateTime(TimeOnly.MinValue), ist).UtcDateTime,
+            allBranches = f.AllBranches, branchId = ctx.BranchId, userId = f.UserId, memberId = f.MemberId, category,
+            q, contains = "%" + q + "%", prefix = q + "%", offset, pageSize
+        };
+    }
+
+    private static string Csv(string? v)
+    {
+        v ??= "";
+        if (v.Length > 0 && "=+-@\t\r".Contains(v[0])) v = "'" + v;
+        return v.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + v.Replace("\"", "\"\"") + "\"" : v;
+    }
+}

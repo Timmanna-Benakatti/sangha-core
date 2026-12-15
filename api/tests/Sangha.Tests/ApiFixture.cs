@@ -119,3 +119,8 @@ public sealed class DashboardFixture : ApiFixture
 {
     protected override string Code => "test-dashboard";
 }
+
+public sealed class AuditFixture : ApiFixture
+{
+    protected override string Code => "test-audit";
+}

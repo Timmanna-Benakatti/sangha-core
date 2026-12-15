@@ -161,3 +161,12 @@ export interface Dashboard {
   attention: { pendingApprovals: number; pendingClosures: number; noNominee: number; noPhoto: number; noAadhaar: number }
   recent: { voucherId: number; voucherNo: string; eventCode: string; postedAt: string; amount: Money; direction: 'IN' | 'OUT'; memberNo: string | null; memberName: string | null; makerName: string; reversed: boolean }[]
 }
+
+// ---------- Activity log ----------
+export type AuditCategory = 'MONEY' | 'MEMBER' | 'APPROVAL' | 'DAY' | 'SECURITY' | 'SETTINGS' | 'PRINT' | 'OTHER'
+export interface AuditEntry {
+  id: number; at: string; action: string; category: AuditCategory; userId: number | null; userName: string | null; role: Role | null
+  branchNameEn: string | null; branchNameKn: string | null; memberId: number | null; memberNo: string | null; memberName: string | null
+  voucherId: number | null; voucherNo: string | null; amount: Money | null; details: string | null; clientIp: string | null; device: string | null
+}
+export interface AuditPage { items: AuditEntry[]; total: number; categoryCounts: Record<AuditCategory, number> }

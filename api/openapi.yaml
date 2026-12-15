@@ -692,3 +692,19 @@ components:
     get:
       summary: "Landing page: cash in/out for the day (drawer lines), by type, 30-day trend, branches, staff, position, things needing attention, latest vouchers. date (default the open day), allBranches (managers and auditors)"
       responses: { '200': { description: Dashboard }, '403': { description: All-branches view not allowed } }
+  /audit:
+    get:
+      summary: "Activity log (needs audit.view): from, to (default last 7 days), category (MONEY, MEMBER, APPROVAL, DAY, SECURITY, SETTINGS, PRINT), userId, memberId, q, allBranches; with member, voucher, amount, IP and device"
+      responses: { '200': { description: Page of entries with category counts }, '403': { description: Not allowed } }
+  /audit/export:
+    get:
+      summary: "Same filters as /audit, as CSV (logged as AUDIT_EXPORTED)"
+      responses: { '200': { description: CSV file } }
+  /audit/verify:
+    get:
+      summary: "Checks the hash chain over every entry; firstBrokenId is null when the log is intact"
+      responses: { '200': { description: "{ checked, firstBrokenId }" } }
+  /audit/staff:
+    get:
+      summary: "Staff for the activity log filter"
+      responses: { '200': { description: Staff } }

@@ -12,6 +12,7 @@ const en = {
     submit: 'Sign in', sanghaHelp: 'Given by your administrator, for example sadguru-sai',
   },
   nav: {
+    activity: 'Activity log', 
     settings: 'Settings', 
     today: 'Today', counter: 'Counter', members: 'Members', admit: 'Admit member',
     approvals: 'Approvals', trialBalance: 'Trial balance', dayBook: 'Day book', signOut: 'Sign out',
@@ -249,6 +250,25 @@ const en = {
     position: 'The sangha today', activeMembers: 'Active members', closedMembers: 'Closed members', shareCapital: 'Share capital',
     savings: 'Savings deposits', accounts_one: '1 account', accounts_other: '{{count}} accounts',
     byBranch: 'Branches today', byStaff: 'Staff today', staff: 'Staff', count: 'Entries', recent: 'Latest transactions', dayBook: 'Day book',
+  },
+  activity: {
+    fullLog: 'Full log', 
+    title: 'Activity log', intro: 'Every action by every user: what was done, to which member, when, and from which device. Entries can never be changed or deleted.',
+    cat: { ALL: 'All', MONEY: 'Money', MEMBER: 'Members', APPROVAL: 'Approvals', DAY: 'Day open/close', SECURITY: 'Sign-in', SETTINGS: 'Settings & exports', PRINT: 'Prints', OTHER: 'Other' },
+    search: 'Member name or no., voucher no., staff or words in the details', anyStaff: 'Any staff', oneMember: 'One member only',
+    today: 'Today', last7: 'Last 7 days', last30: 'Last 30 days', found_one: '1 entry', found_other: '{{count}} entries', empty: 'Nothing in these dates.',
+    when: 'Date & time', what: 'Activity', member: 'Member', by: 'Done by', details: 'Details', device: 'IP and device',
+    export: 'Download (Excel)', checkChain: 'Check log', chainOk_one: 'Log intact · 1 entry', chainOk_other: 'Log intact · {{count}} entries',
+    chainOkHint: 'Each entry is sealed with the one before it; changing or removing any entry breaks the seal.',
+    chainBroken: 'Log altered at entry {{id}}', chainBrokenTitle: 'The activity log has been altered',
+    chainBrokenBody: 'An entry was changed or removed outside the software. Inform the auditor and the president; do not close the day until it is checked.',
+    unknownUser: 'Unknown user', rows_one: '1 row', rows_other: '{{count}} rows', triedUser: 'username tried: {{name}}',
+    shares_one: '1 share', shares_other: '{{count}} shares', switchedOn: 'switched on', switchedOff: 'switched off',
+    doc: { PHOTO: 'Photo', SIGNATURE: 'Signature', AADHAAR: 'Aadhaar card', PAN: 'PAN card', VOTER: 'Voter ID', DL: 'Driving licence' },
+    actions: {
+      LOGIN: 'Signed in', LOGIN_FAILED: 'Wrong password', PASSWORD_CHANGED: 'Changed password', DAY_OPEN: 'Opened the day', DAY_CLOSE: 'Closed the day',
+      SETTING_CHANGED: 'Changed a setting', MEMBERS_EXPORTED: 'Downloaded member list', AUDIT_EXPORTED: 'Downloaded activity log', RECEIPT_PRINTED: 'Printed a receipt',
+    },
   },
   receipt: {
     kind: { receipt: 'Receipt', payment: 'Payment voucher', transfer: 'Transfer voucher' },

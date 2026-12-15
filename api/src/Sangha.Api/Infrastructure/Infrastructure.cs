@@ -105,7 +105,11 @@ public sealed class ApiContext(IHttpContextAccessor http, Db db) : IAsyncDisposa
 
     public async Task<NpgsqlConnection> ConnectionAsync()
     {
-        _conn ??= await db.OpenTenantAsync(SanghaCode, http.HttpContext?.RequestAborted ?? default);
+        if (_conn is null)
+        {
+            _conn = await db.OpenTenantAsync(SanghaCode, http.HttpContext?.RequestAborted ?? default);
+            await _conn.TagClientAsync(http.HttpContext);
+        }
         return _conn;
     }
 
@@ -178,5 +182,24 @@ public sealed class ErrorMiddleware(RequestDelegate next, ILogger<ErrorMiddlewar
             detail,
             code
         }, options: null, contentType: "application/problem+json");
+    }
+}
+
+public static class ClientTagging
+{
+    /// <summary>
+    /// Tells the database where this request came from; audit_log fills client_ip and user_agent from it.
+    /// Session settings are cleared when the connection goes back to the pool.
+    /// </summary>
+    public static async Task TagClientAsync(this NpgsqlConnection conn, HttpContext? http)
+    {
+        if (http is null) return;
+        var ip = http.Connection.RemoteIpAddress?.ToString() ?? "";
+        if (ip.StartsWith("::ffff:", StringComparison.Ordinal)) ip = ip[7..];
+        var agent = http.Request.Headers.UserAgent.ToString();
+        await using var cmd = new NpgsqlCommand("SELECT set_config('app.client_ip', $1, false), set_config('app.user_agent', $2, false)", conn);
+        cmd.Parameters.AddWithValue(ip);
+        cmd.Parameters.AddWithValue(agent.Length > 200 ? agent[..200] : agent);
+        await cmd.ExecuteNonQueryAsync();
     }
 }

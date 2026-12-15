@@ -11,6 +11,7 @@ const Counter = lazy(() => import('./pages/Counter'))
 const Members = lazy(() => import('./pages/Members'))
 const MemberDetail = lazy(() => import('./pages/MemberDetail'))
 const ReceiptPage = lazy(() => import('./pages/ReceiptPage'))
+const ActivityLog = lazy(() => import('./pages/ActivityLog'))
 const QuickAdmit = lazy(() => import('./pages/admit/QuickAdmit'))
 const MembershipForm = lazy(() => import('./pages/member/MembershipForm'))
 const ClosureForm = lazy(() => import('./pages/member/ClosureForm'))
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="members/:id/form" element={<Guard permission="member.view"><MembershipForm /></Guard>} />
           <Route path="members/:id" element={<Guard permission="member.view"><MemberDetail /></Guard>} />
           <Route path="vouchers/:id" element={<Guard permission="member.view"><ReceiptPage /></Guard>} />
+          <Route path="activity" element={<Guard permission="audit.view"><ActivityLog /></Guard>} />
           <Route path="approvals" element={<Guard permission="txn.post"><Approvals /></Guard>} />
           <Route path="reports/trial-balance" element={<Guard permission="report.view"><TrialBalance /></Guard>} />
           <Route path="reports/day-book" element={<Guard permission="report.view"><DayBook /></Guard>} />

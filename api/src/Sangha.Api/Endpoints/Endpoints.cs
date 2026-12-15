@@ -24,7 +24,7 @@ public static class Endpoints
         var api = app.MapGroup("/api");
 
         // ---------------- Auth ----------------
-        api.MapPost("/auth/login", async (LoginRequest req, Db db, TokenService tokens) =>
+        api.MapPost("/auth/login", async (LoginRequest req, Db db, TokenService tokens, HttpContext http) =>
         {
             if (string.IsNullOrWhiteSpace(req.Sangha) || string.IsNullOrWhiteSpace(req.Username) || string.IsNullOrEmpty(req.Password))
                 throw new DomainException("VALIDATION", "Sangha, username and password are required", 400);
@@ -34,7 +34,14 @@ public static class Endpoints
             if (sangha.Status != "ACTIVE") throw DomainException.Forbidden("This sangha is not active");
 
             await using var conn = await db.OpenTenantAsync(sangha.Code);
-            var user = await IdentityStore.FindUserAsync(conn, req.Username) ?? throw invalid;
+            await conn.TagClientAsync(http);
+            var user = await IdentityStore.FindUserAsync(conn, req.Username);
+            if (user is null)
+            {
+                // Unknown usernames are logged too: many of them in a row means someone is guessing
+                await Audit.WriteAsync(conn, null, (long?)null, null, "LOGIN_FAILED", details: new { username = req.Username.Trim()[..Math.Min(60, req.Username.Trim().Length)] });
+                throw invalid;
+            }
             if (user.Status == "LOCKED")
                 throw new DomainException("ACCOUNT_LOCKED", "Too many wrong passwords; ask the administrator to unlock your account", 423);
             if (user.Status != "ACTIVE") throw invalid;
@@ -322,6 +329,34 @@ public static class Endpoints
         {
             var (conn, rc) = await ctx.ForBranchAsync();
             return Results.Ok(await DashboardService.GetAsync(conn, rc, date, allBranches ?? false));
+        });
+
+        secured.MapGet("/audit", async (DateOnly? from, DateOnly? to, string? category, long? userId, long? memberId, string? q,
+            bool? allBranches, int? page, int? pageSize, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AuditService.ListAsync(conn, rc,
+                new AuditFilter(from, to, category, userId, memberId, q, allBranches ?? false), page ?? 1, pageSize ?? 50));
+        });
+
+        secured.MapGet("/audit/export", async (DateOnly? from, DateOnly? to, string? category, long? userId, long? memberId, string? q,
+            bool? allBranches, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            var csv = await AuditService.ExportCsvAsync(conn, rc, new AuditFilter(from, to, category, userId, memberId, q, allBranches ?? false));
+            return Results.File(csv, "text/csv; charset=utf-8", $"activity-{DateTime.Now:yyyyMMdd-HHmm}.csv");
+        });
+
+        secured.MapGet("/audit/verify", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AuditService.VerifyAsync(conn, rc));
+        });
+
+        secured.MapGet("/audit/staff", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AuditService.StaffAsync(conn, rc));
         });
 
         secured.MapGet("/reports/trial-balance", async (bool? consolidated, ApiContext ctx) =>

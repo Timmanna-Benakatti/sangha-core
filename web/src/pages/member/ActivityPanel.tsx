@@ -6,7 +6,9 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../../api/client'
 import type { ActivityItem } from '../../api/types'
 import { Money } from '../../components/Money'
+import { useSession } from '../../auth/session'
 import { useErrorText } from '../../i18n'
+import { Link } from 'react-router-dom'
 
 const MAX = 500
 
@@ -18,6 +20,7 @@ export function ActivityPanel({ memberId }: { memberId: string }) {
   const { message } = App.useApp()
   const errorText = useErrorText()
   const qc = useQueryClient()
+  const { can } = useSession()
   const [text, setText] = useState('')
   const items = useQuery({ queryKey: ['activity', memberId], queryFn: () => api<ActivityItem[]>(`/members/${memberId}/activity`) })
 
@@ -29,7 +32,10 @@ export function ActivityPanel({ memberId }: { memberId: string }) {
 
   return (
     <aside className="activity no-print">
-      <h2 className="activity-title">{t('member.activity')}</h2>
+      <div className="activity-title-row">
+        <h2 className="activity-title">{t('member.activity')}</h2>
+        {can('audit.view') && <Link to={`/activity?memberId=${memberId}&from=2000-01-01`} className="small">{t('activity.fullLog')}</Link>}
+      </div>
       <Input.TextArea
         value={text} onChange={e => setText(e.target.value)} maxLength={MAX} showCount autoSize={{ minRows: 2, maxRows: 5 }}
         placeholder={t('member.notePlaceholder')}

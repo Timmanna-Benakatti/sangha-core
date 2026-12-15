@@ -16,6 +16,7 @@ const kn: Messages = {
     submit: 'ಲಾಗಿನ್ ಮಾಡಿ', sanghaHelp: 'ನಿರ್ವಾಹಕರು ನೀಡಿದ ಕೋಡ್, ಉದಾ: sadguru-sai',
   },
   nav: {
+    activity: 'ಚಟುವಟಿಕೆ ದಾಖಲೆ', 
     settings: 'ಸಂಯೋಜನೆಗಳು', 
     today: 'ಇಂದು', counter: 'ಕೌಂಟರ್', members: 'ಸದಸ್ಯರು', admit: 'ಸದಸ್ಯರ ಸೇರ್ಪಡೆ',
     approvals: 'ಅನುಮೋದನೆಗಳು', trialBalance: 'ತಾಳೆ ಪಟ್ಟಿ', dayBook: 'ದಿನವಹಿ', signOut: 'ಲಾಗ್ ಔಟ್',
@@ -253,6 +254,25 @@ const kn: Messages = {
     position: 'ಇಂದಿನ ಸಂಘದ ಸ್ಥಿತಿ', activeMembers: 'ಸಕ್ರಿಯ ಸದಸ್ಯರು', closedMembers: 'ಮುಕ್ತಾಯವಾದ ಸದಸ್ಯರು', shareCapital: 'ಷೇರು ಬಂಡವಾಳ',
     savings: 'ಉಳಿತಾಯ ಠೇವಣಿ', accounts_one: '1 ಖಾತೆ', accounts_other: '{{count}} ಖಾತೆಗಳು',
     byBranch: 'ಇಂದು ಶಾಖೆವಾರು', byStaff: 'ಇಂದು ಸಿಬ್ಬಂದಿವಾರು', staff: 'ಸಿಬ್ಬಂದಿ', count: 'ನಮೂದುಗಳು', recent: 'ಇತ್ತೀಚಿನ ವ್ಯವಹಾರಗಳು', dayBook: 'ದಿನವಹಿ',
+  },
+  activity: {
+    fullLog: 'ಪೂರ್ಣ ದಾಖಲೆ', 
+    title: 'ಚಟುವಟಿಕೆ ದಾಖಲೆ', intro: 'ಪ್ರತಿ ಬಳಕೆದಾರರ ಪ್ರತಿ ಕ್ರಿಯೆ: ಏನು ಮಾಡಿದರು, ಯಾವ ಸದಸ್ಯರಿಗೆ, ಯಾವಾಗ, ಯಾವ ಸಾಧನದಿಂದ. ನಮೂದುಗಳನ್ನು ಎಂದಿಗೂ ಬದಲಿಸಲು ಅಥವಾ ಅಳಿಸಲು ಆಗದು.',
+    cat: { ALL: 'ಎಲ್ಲ', MONEY: 'ಹಣ', MEMBER: 'ಸದಸ್ಯರು', APPROVAL: 'ಅನುಮೋದನೆ', DAY: 'ದಿನ ತೆರೆ/ಮುಕ್ತಾಯ', SECURITY: 'ಲಾಗಿನ್', SETTINGS: 'ಸಂಯೋಜನೆ ಮತ್ತು ಡೌನ್‌ಲೋಡ್', PRINT: 'ಮುದ್ರಣ', OTHER: 'ಇತರೆ' },
+    search: 'ಸದಸ್ಯರ ಹೆಸರು ಅಥವಾ ಸಂ., ಓಚರ್ ಸಂ., ಸಿಬ್ಬಂದಿ ಅಥವಾ ವಿವರದ ಪದಗಳು', anyStaff: 'ಯಾವುದೇ ಸಿಬ್ಬಂದಿ', oneMember: 'ಒಬ್ಬ ಸದಸ್ಯರು ಮಾತ್ರ',
+    today: 'ಇಂದು', last7: 'ಕಳೆದ 7 ದಿನ', last30: 'ಕಳೆದ 30 ದಿನ', found_one: '1 ನಮೂದು', found_other: '{{count}} ನಮೂದುಗಳು', empty: 'ಈ ದಿನಾಂಕಗಳಲ್ಲಿ ಏನೂ ಇಲ್ಲ.',
+    when: 'ದಿನಾಂಕ ಮತ್ತು ಸಮಯ', what: 'ಚಟುವಟಿಕೆ', member: 'ಸದಸ್ಯ', by: 'ಮಾಡಿದವರು', details: 'ವಿವರ', device: 'IP ಮತ್ತು ಸಾಧನ',
+    export: 'ಡೌನ್‌ಲೋಡ್ (Excel)', checkChain: 'ದಾಖಲೆ ಪರಿಶೀಲಿಸಿ', chainOk_one: 'ದಾಖಲೆ ಸುರಕ್ಷಿತ · 1 ನಮೂದು', chainOk_other: 'ದಾಖಲೆ ಸುರಕ್ಷಿತ · {{count}} ನಮೂದುಗಳು',
+    chainOkHint: 'ಪ್ರತಿ ನಮೂದು ಹಿಂದಿನದರೊಂದಿಗೆ ಮುದ್ರೆ ಹಾಕಲಾಗಿದೆ; ಯಾವುದೇ ನಮೂದು ಬದಲಿಸಿದರೆ ಅಥವಾ ಅಳಿಸಿದರೆ ಮುದ್ರೆ ಮುರಿಯುತ್ತದೆ.',
+    chainBroken: '{{id}} ನೇ ನಮೂದಿನಲ್ಲಿ ದಾಖಲೆ ಬದಲಾಗಿದೆ', chainBrokenTitle: 'ಚಟುವಟಿಕೆ ದಾಖಲೆ ಬದಲಾಗಿದೆ',
+    chainBrokenBody: 'ತಂತ್ರಾಂಶದ ಹೊರಗೆ ನಮೂದನ್ನು ಬದಲಿಸಲಾಗಿದೆ ಅಥವಾ ಅಳಿಸಲಾಗಿದೆ. ಲೆಕ್ಕ ಪರಿಶೋಧಕರು ಮತ್ತು ಅಧ್ಯಕ್ಷರಿಗೆ ತಿಳಿಸಿ; ಪರಿಶೀಲನೆಯಾಗುವವರೆಗೆ ದಿನ ಮುಕ್ತಾಯಗೊಳಿಸಬೇಡಿ.',
+    unknownUser: 'ಅಪರಿಚಿತ ಬಳಕೆದಾರ', rows_one: '1 ಸಾಲು', rows_other: '{{count}} ಸಾಲುಗಳು', triedUser: 'ಪ್ರಯತ್ನಿಸಿದ ಹೆಸರು: {{name}}',
+    shares_one: '1 ಷೇರು', shares_other: '{{count}} ಷೇರುಗಳು', switchedOn: 'ಬಳಕೆಗೆ ತರಲಾಗಿದೆ', switchedOff: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ',
+    doc: { PHOTO: 'ಫೋಟೋ', SIGNATURE: 'ಸಹಿ', AADHAAR: 'ಆಧಾರ್ ಕಾರ್ಡ್', PAN: 'ಪ್ಯಾನ್ ಕಾರ್ಡ್', VOTER: 'ಮತದಾರರ ಗುರುತು', DL: 'ಚಾಲನಾ ಪರವಾನಗಿ' },
+    actions: {
+      LOGIN: 'ಲಾಗಿನ್ ಆದರು', LOGIN_FAILED: 'ತಪ್ಪು ಪಾಸ್‌ವರ್ಡ್', PASSWORD_CHANGED: 'ಪಾಸ್‌ವರ್ಡ್ ಬದಲಿಸಿದರು', DAY_OPEN: 'ದಿನ ತೆರೆದರು', DAY_CLOSE: 'ದಿನ ಮುಕ್ತಾಯಗೊಳಿಸಿದರು',
+      SETTING_CHANGED: 'ಸಂಯೋಜನೆ ಬದಲಿಸಿದರು', MEMBERS_EXPORTED: 'ಸದಸ್ಯರ ಪಟ್ಟಿ ಡೌನ್‌ಲೋಡ್', AUDIT_EXPORTED: 'ಚಟುವಟಿಕೆ ದಾಖಲೆ ಡೌನ್‌ಲೋಡ್', RECEIPT_PRINTED: 'ರಸೀದಿ ಮುದ್ರಿಸಿದರು',
+    },
   },
   receipt: {
     kind: { receipt: 'ರಸೀದಿ', payment: 'ಪಾವತಿ ಓಚರ್', transfer: 'ವರ್ಗಾವಣೆ ಓಚರ್' },
