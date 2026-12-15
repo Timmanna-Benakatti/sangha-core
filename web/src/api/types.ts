@@ -225,3 +225,18 @@ export interface SanghaProfile {
   registeredOn: string | null; addressEn: string | null; addressKn: string | null; pinCode: string | null; phone: string | null
   email: string | null; pan: string | null; tan: string | null; hasLogo: boolean; version: number; branches: BranchProfile[]
 }
+
+export interface OpeningHead {
+  code: string; parentCode: string; groupEn: string; groupKn: string; nameEn: string; nameKn: string
+  accountType: string; normalBalance: 'D' | 'C'; isControl: boolean; editable: boolean; debit: Money; credit: Money; note: string | null
+}
+export interface OpeningCheck { code: 'AS_OF' | 'NOT_STARTED' | 'HAS_LINES' | 'BALANCED' | 'NOT_POSTED'; ok: boolean; detail: string | null }
+export interface Opening {
+  branchId: number; branchCode: string; status: 'NONE' | 'DRAFT' | 'POSTED'; asOf: string | null; branchStarted: boolean; canPost: boolean
+  voucherId: number | null; voucherNo: string | null; postedAt: string | null; postedBy: string | null
+  totalDebit: Money; totalCredit: Money
+  members: { members: number; shareAccounts: number; shares: Money; savingsAccounts: number; savings: Money }
+  heads: OpeningHead[]; checks: OpeningCheck[]
+}
+export interface ImportProblem { row: number; field: string; message: string }
+export interface ImportResult { imported: boolean; rows: number; errors: number; shares: Money; savings: Money; problems: ImportProblem[] }

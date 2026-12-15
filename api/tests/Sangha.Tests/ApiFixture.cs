@@ -139,3 +139,8 @@ public sealed class ProfileFixture : ApiFixture
 {
     protected override string Code => "test-profile";
 }
+
+public sealed class OpeningFixture : ApiFixture
+{
+    protected override string Code => "test-opening";
+}

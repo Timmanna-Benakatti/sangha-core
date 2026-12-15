@@ -1,4 +1,4 @@
-import { DeleteOutlined, EditOutlined, LockOutlined, UploadOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined, LockOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Card, DatePicker, Form, Input, Modal, Radio, Skeleton, Space } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -30,6 +30,8 @@ export default function SanghaProfilePage() {
   const [form] = Form.useForm<ProfileFields>()
   const [branchForm] = Form.useForm<BranchFields>()
   const [editingBranch, setEditingBranch] = useState<BranchProfile | null>(null)
+  const [addingBranch, setAddingBranch] = useState(false)
+  const [newBranchForm] = Form.useForm<BranchFields & { code: string }>()
   const fileInput = useRef<HTMLInputElement>(null)
   const p = profile.data
 
@@ -50,6 +52,11 @@ export default function SanghaProfilePage() {
   const saveBranch = useMutation({
     mutationFn: (f: BranchFields) => api<SanghaProfile>(`/settings/branches/${editingBranch!.id}`, { method: 'PUT', body: f }),
     onSuccess: next => { refresh(next); setEditingBranch(null); message.success(t('profile.saved')) },
+    onError,
+  })
+  const addBranch = useMutation({
+    mutationFn: (f: BranchFields & { code: string }) => api<SanghaProfile>('/settings/branches', { body: f }),
+    onSuccess: next => { refresh(next); setAddingBranch(false); message.success(t('profile.branchAdded')) },
     onError,
   })
   const setLogo = useMutation({
@@ -149,7 +156,9 @@ export default function SanghaProfilePage() {
         </div>
       </Card>
 
-      <Card title={t('profile.branches')}>
+      <Card title={t('profile.branches')} extra={isAdmin && (
+        <Button size="small" icon={<PlusOutlined />} onClick={() => { newBranchForm.resetFields(); setAddingBranch(true) }}>{t('profile.addBranch')}</Button>
+      )}>
         <div className="branch-list">
           {p.branches.map(b => (
             <div key={b.id} className="branch-item">
@@ -167,6 +176,24 @@ export default function SanghaProfilePage() {
           ))}
         </div>
       </Card>
+
+      <Modal open={addingBranch} onCancel={() => setAddingBranch(false)} onOk={() => newBranchForm.submit()} okText={t('profile.addBranch')}
+        confirmLoading={addBranch.isPending} title={t('profile.addBranch')} destroyOnHidden>
+        <Form form={newBranchForm} layout="vertical" requiredMark={false} onFinish={f => addBranch.mutate(f)}>
+          <Form.Item name="code" label={t('profile.branchCode')} extra={t('profile.branchCodeHelp')} normalize={(v?: string) => v?.toUpperCase().replace(/[^A-Z0-9]/g, '')}
+            rules={[{ required: true }, { pattern: /^[A-Z0-9]{2,10}$/, message: t('profile.branchCodeHelp') }]}><Input maxLength={10} style={{ maxWidth: 160 }} /></Form.Item>
+          <div className="form-row">
+            <Form.Item name="nameKn" label={t('profile.branchNameKn')} rules={[{ required: true }]}><Input lang="kn" /></Form.Item>
+            <Form.Item name="nameEn" label={t('profile.branchNameEn')} rules={[{ required: true, min: 3 }]}><Input /></Form.Item>
+          </div>
+          <Form.Item name="addressKn" label={t('profile.addressKn')}><Input.TextArea rows={2} lang="kn" /></Form.Item>
+          <div className="form-row">
+            <Form.Item name="pinCode" label={t('profile.pin')} rules={[{ pattern: /^[1-9]\d{5}$/, message: t('profile.pinHelp') }]}><Input inputMode="numeric" maxLength={6} /></Form.Item>
+            <Form.Item name="phone" label={t('profile.phone')}><Input inputMode="tel" /></Form.Item>
+          </div>
+          <p className="muted small">{t('profile.branchNext')}</p>
+        </Form>
+      </Modal>
 
       <Modal open={editingBranch !== null} onCancel={() => setEditingBranch(null)} onOk={() => branchForm.submit()} okText={t('common.save')}
         confirmLoading={saveBranch.isPending} title={editingBranch ? name(editingBranch.nameEn, editingBranch.nameKn) : ''} destroyOnHidden>

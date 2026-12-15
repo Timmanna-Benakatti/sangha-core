@@ -737,6 +737,54 @@ components:
     delete:
       summary: "Remove the logo"
       responses: { '200': { description: Profile } }
+  /settings/branches:
+    post:
+      summary: "Add a branch (administrator); every administrator gets the administrator role there"
+      responses:
+        '200': { description: Profile }
+        '409': { description: BRANCH_EXISTS }
+  /opening:
+    get:
+      summary: "Opening balances of the current branch: date, status, heads with debit/credit, member totals, checks"
+      responses: { '200': { description: Opening } }
+    put:
+      summary: "Save the draft: opening date and typed head balances (control heads come from members). Refused once posted or after the branch's first day"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [asOf]
+              properties:
+                asOf: { type: string, format: date }
+                heads: { type: array, items: { type: object, properties: { glCode: { type: string }, debit: { type: string }, credit: { type: string }, note: { type: string } } } }
+      responses:
+        '200': { description: Opening }
+        '409': { description: "OPENING_POSTED or BRANCH_STARTED" }
+  /opening/members:
+    post:
+      summary: "Check (dryRun) or bring in members from the old register with shares and savings; all rows or none"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [rows], properties: { rows: { type: array, items: { type: object } }, dryRun: { type: boolean } } }
+      responses: { '200': { description: "imported, totals and row-by-row problems" } }
+    delete:
+      summary: "Remove the imported members and their accounts (before posting only)"
+      responses: { '200': { description: Opening } }
+  /opening/post:
+    post:
+      summary: "Post the opening balances once, as one OPENING voucher on the opening date (administrator; confirm must be POST)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [confirm], properties: { confirm: { type: string } } }
+      responses:
+        '200': { description: Opening }
+        '409': { description: OPENING_NOT_READY }
   /vouchers/options:
     get:
       summary: "Account heads and funds (own cash drawer; managers also the main safe and other drawers; bank accounts) for a new voucher"

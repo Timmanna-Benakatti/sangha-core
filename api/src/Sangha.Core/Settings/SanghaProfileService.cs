@@ -21,6 +21,9 @@ public sealed record BranchUpdate(string NameEn, string NameKn, string? AddressE
 
 public sealed record LogoInput(string ContentType, string Base64);
 
+public sealed record NewBranch(string Code, string NameEn, string NameKn, DateOnly? OpenedOn, string? AddressEn, string? AddressKn,
+    string? PinCode, string? Phone);
+
 /// <summary>
 /// The sangha's letterhead details: who it is, where, how to reach it. Contact details are kept by managers;
 /// the legal identity (name, Act, registration) only by an administrator.
@@ -151,6 +154,41 @@ public static partial class SanghaProfileService
         return await GetAsync(conn, ctx);
     }
 
+    /// <summary>A new branch; every administrator gets the administrator role there so it can be set up.</summary>
+    public static async Task<SanghaProfileDto> AddBranchAsync(NpgsqlConnection conn, RequestContext ctx, NewBranch req)
+    {
+        if (!ctx.Can("*")) throw DomainException.Forbidden("Only an administrator can add a branch");
+        var errors = new List<string>();
+        var code = (req.Code ?? "").Trim().ToUpperInvariant();
+        if (!BranchCodeRx().IsMatch(code)) errors.Add("branch code must be 2 to 10 capital letters or digits");
+        var nameEn = Text(req.NameEn, 3, 120, "branch name in English", errors);
+        var nameKn = Text(req.NameKn, 2, 200, "branch name in Kannada", errors);
+        var addrEn = Text(req.AddressEn, 0, 400, "address", errors);
+        var addrKn = Text(req.AddressKn, 0, 600, "address in Kannada", errors);
+        var pin = Pin(req.PinCode, errors);
+        var phone = Phone(req.Phone, errors);
+        if (errors.Count > 0) throw new DomainException("VALIDATION", string.Join("; ", errors));
+        await conn.InTransactionAsync(async tx =>
+        {
+            if (await conn.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM branch WHERE code = @code)", new { code }, tx))
+                throw DomainException.Conflict("BRANCH_EXISTS", "A branch with this code already exists");
+            var id = await conn.ExecuteScalarAsync<short>(
+                """
+                INSERT INTO branch (code, name_en, name_kn, opened_on, address_en, address_kn, pin_code, phone)
+                VALUES (@code, @nameEn, @nameKn, @openedOn, @addrEn, @addrKn, @pin, @phone) RETURNING id
+                """, new { code, nameEn, nameKn, openedOn = req.OpenedOn ?? DateOnly.FromDateTime(DateTime.Today), addrEn, addrKn, pin, phone }, tx);
+            await conn.ExecuteAsync(
+                """
+                INSERT INTO user_branch_role (user_id, branch_id, role_code)
+                SELECT DISTINCT r.user_id, @id, 'ADMIN' FROM user_branch_role r JOIN app_user u ON u.id = r.user_id
+                 WHERE r.role_code = 'ADMIN' AND u.status = 'ACTIVE'
+                """, new { id }, tx);
+            await Audit.WriteAsync(conn, tx, ctx, "BRANCH_ADDED", "branch", code, new { target = $"{nameEn} ({code})" });
+            return 0;
+        });
+        return await GetAsync(conn, ctx);
+    }
+
     public static async Task<(byte[] Bytes, string Mime)?> LogoAsync(NpgsqlConnection conn)
     {
         var row = await conn.QuerySingleAsync<(byte[]? Logo, string? Mime)>("SELECT logo, logo_mime FROM sangha_profile");
@@ -206,6 +244,7 @@ public static partial class SanghaProfileService
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
     [GeneratedRegex("^[1-9][0-9]{5}$")] private static partial Regex PinRx();
+    [GeneratedRegex("^[A-Z0-9]{2,10}$")] private static partial Regex BranchCodeRx();
     [GeneratedRegex(@"^\+?[0-9][0-9 \-/,]{4,30}$")] private static partial Regex PhoneRx();
     [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")] private static partial Regex EmailRx();
     [GeneratedRegex("^[A-Z]{5}[0-9]{4}[A-Z]$")] private static partial Regex PanRx();

@@ -344,6 +344,39 @@ public static class Endpoints
             return Results.Ok(await SanghaProfileService.SetLogoAsync(conn, rc, null));
         });
 
+        secured.MapPost("/settings/branches", async (NewBranch req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await SanghaProfileService.AddBranchAsync(conn, rc, req));
+        });
+
+        // ---------------- Opening balances ----------------
+        secured.MapGet("/opening", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await OpeningBalances.GetAsync(conn, rc));
+        });
+        secured.MapPut("/opening", async (OpeningDraftInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await OpeningBalances.SaveDraftAsync(conn, rc, req));
+        });
+        secured.MapPost("/opening/members", async (ImportInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await OpeningBalances.ImportMembersAsync(conn, rc, req));
+        });
+        secured.MapDelete("/opening/members", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await OpeningBalances.ClearImportAsync(conn, rc));
+        });
+        secured.MapPost("/opening/post", async (PostOpeningInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await OpeningBalances.PostAsync(conn, rc, req));
+        });
+
         // ---------------- Manual vouchers and account heads ----------------
         secured.MapGet("/vouchers/options", async (ApiContext ctx) =>
         {

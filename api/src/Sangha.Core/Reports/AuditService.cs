@@ -27,13 +27,13 @@ public static class AuditService
         WITH e AS (
           SELECT a.*,
                  CASE
-                   WHEN a.action IN ('SB_DEPOSIT_CASH','SB_WITHDRAWAL_CASH','VOUCHER_REVERSED','MEMBER_CLOSED','VOUCHER_POSTED') THEN 'MONEY'
+                   WHEN a.action IN ('SB_DEPOSIT_CASH','SB_WITHDRAWAL_CASH','VOUCHER_REVERSED','MEMBER_CLOSED','VOUCHER_POSTED','OPENING_POSTED') THEN 'MONEY'
                    WHEN a.action IN ('MEMBER_ADMITTED','MEMBER_UPDATED','MEMBER_NOTE','DOCUMENT_ADDED','DOCUMENT_REPLACED','CLOSURE_REQUESTED') THEN 'MEMBER'
                    WHEN a.action LIKE 'APPROVAL_%' THEN 'APPROVAL'
                    WHEN a.action IN ('DAY_OPEN','DAY_CLOSE') THEN 'DAY'
                    WHEN a.action IN ('LOGIN','LOGIN_FAILED','PASSWORD_CHANGED') THEN 'SECURITY'
                    WHEN a.action LIKE 'USER_%' OR a.action IN ('PASSWORD_RESET','DRAWER_OPENED') THEN 'USERS'
-                   WHEN a.action IN ('SETTING_CHANGED','MEMBERS_EXPORTED','AUDIT_EXPORTED','HEAD_ADDED','HEAD_UPDATED') THEN 'SETTINGS'
+                   WHEN a.action IN ('SETTING_CHANGED','MEMBERS_EXPORTED','AUDIT_EXPORTED','HEAD_ADDED','HEAD_UPDATED','BRANCH_ADDED','OPENING_SAVED','MEMBERS_IMPORTED','MEMBERS_IMPORT_CLEARED') THEN 'SETTINGS'
                    WHEN a.action = 'RECEIPT_PRINTED' THEN 'PRINT'
                    ELSE 'OTHER' END AS category,
                  v.id AS voucher_id, v.voucher_no AS v_no,
