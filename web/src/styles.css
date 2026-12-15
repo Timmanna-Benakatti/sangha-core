@@ -82,3 +82,30 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
 }
 .ant-app { min-height: 100%; height: 100%; }
 .day-strip { line-height: 1.4; }
+
+/* Admission wizard */
+.wizard { max-width: 1040px; padding-bottom: 120px; }
+.wizard-steps { margin: 4px 0 20px; }
+.wizard-card { border-radius: 10px; }
+.wizard-progress { font-size: 13px; margin-bottom: 6px; }
+.wizard-footer { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-top: 16px; padding: 14px 0; background: var(--paper); border-top: 1px solid var(--rule); }
+.wizard-saved { font-size: 13px; }
+.req { color: var(--debit); }
+.doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.doc-slot { border: 1px solid var(--rule); border-radius: 10px; padding: 12px; background: #fff; }
+.doc-slot-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.doc-slot-frame { height: 140px; border: 1px dashed var(--rule); border-radius: 8px; display: grid; place-items: center;
+  background: #FAFBF9; overflow: hidden; font-size: 13px; }
+.doc-slot-frame img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.cash-summary { background: var(--paper); border-radius: 10px; padding: 18px; }
+.cash-summary .ant-row { padding: 3px 0; }
+.cash-total { font-size: 20px; font-weight: 600; }
+.review-thumb { height: 72px; border-radius: 6px; border: 1px solid var(--rule); }
+.family-row .ant-card-head { min-height: 36px; }
+@media (max-width: 760px) { .wizard-saved { display: none; } }
+
+/* Wide pages (review step, tables) must scroll inside the content area, never squeeze the menu */
+.ant-layout-sider { flex-shrink: 0 !important; }
+.ant-layout-content, .ant-layout { min-width: 0; }
+.wizard .ant-descriptions-item-content { word-break: break-word; }

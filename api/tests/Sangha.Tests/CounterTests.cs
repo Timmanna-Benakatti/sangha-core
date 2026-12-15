@@ -104,43 +104,6 @@ public sealed class CounterTests(CounterFixture api) : IClassFixture<CounterFixt
     }
 
     [Fact]
-    public async Task Admission_opens_share_and_savings_accounts_in_one_voucher()
-    {
-        var clerk = await api.LoginAsync("clerk1");
-        var res = await clerk.PostAsJsonAsync("/api/members", new
-        {
-            nameEn = "Shivappa",
-            nameKn = "ಶಿವಪ್ಪ",
-            gender = "M",
-            phone = "9876543210",
-            joinedOn = "2026-10-30",
-            nominee = new { name = "Gowramma", relationship = "Wife" },
-            shares = 12,
-            savingsOpeningDeposit = "1500.00",
-            idempotencyKey = Json.Key()
-        });
-        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
-        var member = await res.BodyAsync();
-        var accounts = member.GetProperty("accounts").EnumerateArray().ToList();
-        Assert.Equal(1200m, accounts.Single(a => a.GetProperty("productKind").GetString() == "SHARE").Money("balance"));
-        Assert.Equal(1500m, accounts.Single(a => a.GetProperty("productKind").GetString() == "SAVINGS").Money("balance"));
-
-        var tb = await (await clerk.GetAsync("/api/reports/trial-balance")).BodyAsync();
-        Assert.Equal(tb.Money("totalDebit"), tb.Money("totalCredit"));
-    }
-
-    [Fact]
-    public async Task Admission_validates_phone_and_share_count()
-    {
-        var clerk = await api.LoginAsync("clerk1");
-        var badPhone = await clerk.PostAsJsonAsync("/api/members", new { nameEn = "Test", phone = "12345", joinedOn = "2026-10-30", shares = 10, idempotencyKey = Json.Key() });
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, badPhone.StatusCode);
-
-        var tooFew = await clerk.PostAsJsonAsync("/api/members", new { nameEn = "Test", joinedOn = "2026-10-30", shares = 2, idempotencyKey = Json.Key() });
-        Assert.Equal("SHARES_OUT_OF_RANGE", (await tooFew.BodyAsync()).GetProperty("code").GetString());
-    }
-
-    [Fact]
     public async Task Member_search_finds_by_name_and_account_number()
     {
         var clerk = await api.LoginAsync("clerk1");

@@ -114,6 +114,20 @@ public static class Endpoints
             return Results.Created($"/api/members/{member.Id}", member);
         });
 
+        secured.MapGet("/members/duplicates", async (string? phone, DateOnly? dateOfBirth, string? aadhaarLast4, string? name, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.DuplicatesAsync(conn, rc, phone, dateOfBirth, aadhaarLast4, name));
+        });
+
+        secured.MapGet("/members/{memberId:long}/documents/{kind}", async (long memberId, string kind, ApiContext ctx, HttpResponse response) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            var (content, contentType) = await MemberService.DocumentAsync(conn, rc, memberId, kind);
+            response.Headers.CacheControl = "private, no-store";
+            return Results.File(content, contentType);
+        });
+
         secured.MapGet("/members/{memberId:long}", async (long memberId, ApiContext ctx) =>
         {
             var (conn, rc) = await ctx.ForBranchAsync();

@@ -34,7 +34,7 @@ export function useErrorText() {
   return (err: unknown) => {
     if (err instanceof ApiError) {
       const key = `errors.${err.code}`
-      return inst.exists(key) ? t(key) : err.message
+      return inst.exists(key) ? t(key, { detail: err.message }) : err.message
     }
     return err instanceof Error ? err.message : String(err)
   }

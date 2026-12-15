@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Dapper;
@@ -12,15 +13,12 @@ namespace Sangha.Core.Members;
 public sealed record MemberSummary(long Id, string MemberNo, string NameEn, string? NameKn, string? Phone, string Status);
 
 public sealed record MemberDetail(long Id, string MemberNo, string NameEn, string? NameKn, string? Phone, string Status,
-    string? FatherOrSpouse, string? Gender, DateOnly? DateOfBirth, string? AddressEn, string? AddressKn,
-    string? AadhaarLast4, DateOnly JoinedOn, string HomeBranchCode, IReadOnlyList<AccountDto> Accounts);
-
-public sealed record Nominee(string Name, string Relationship);
-
-public sealed record AdmitMember(
-    string NameEn, string? NameKn, string? FatherOrSpouse, string? Gender, DateOnly? DateOfBirth, string? Phone,
-    string? AddressEn, string? AddressKn, string? AadhaarLast4, string? Pan, DateOnly JoinedOn, Nominee? Nominee,
-    int Shares, decimal? SavingsOpeningDeposit, string IdempotencyKey);
+    string? FatherOrSpouse, string? MotherName, string? Gender, DateOnly? DateOfBirth, string? MaritalStatus,
+    string? Occupation, decimal? MonthlyIncome, string? Whatsapp, string? Email, string? AddressEn, string? AddressKn,
+    string? AadhaarLast4, string? Pan, string? VoterId, string? OldAccountNo, string? ReferrerMemberNo,
+    DateOnly JoinedOn, string HomeBranchCode,
+    IReadOnlyList<AddressDto> Addresses, IReadOnlyList<FamilyDto> Family, IReadOnlyList<ReferenceDto> References,
+    BankDto? Bank, IReadOnlyList<string> Documents, int ProfilePercent, IReadOnlyList<AccountDto> Accounts);
 
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Total);
 
@@ -55,30 +53,114 @@ public static partial class MemberService
     public static async Task<MemberDetail> GetAsync(NpgsqlConnection conn, RequestContext ctx, long memberId)
     {
         ctx.Require("member.view");
-        var row = await conn.QuerySingleOrDefaultAsync<MemberRow>(
+        var m = await conn.QuerySingleOrDefaultAsync<MemberRow>(
             """
             SELECT m.id AS "Id", m.member_no AS "MemberNo", m.name_en AS "NameEn", m.name_kn AS "NameKn",
                    m.phone AS "Phone", m.status AS "Status", m.father_or_spouse AS "FatherOrSpouse",
-                   m.gender::text AS "Gender", m.date_of_birth AS "DateOfBirth", m.address_en AS "AddressEn",
-                   m.address_kn AS "AddressKn", m.aadhaar_last4::text AS "AadhaarLast4", m.joined_on AS "JoinedOn",
-                   b.code AS "HomeBranchCode"
-              FROM member m JOIN branch b ON b.id = m.home_branch_id
+                   m.mother_name AS "MotherName", m.gender::text AS "Gender", m.date_of_birth AS "DateOfBirth",
+                   m.marital_status AS "MaritalStatus", m.occupation AS "Occupation", m.monthly_income AS "MonthlyIncome",
+                   m.whatsapp AS "Whatsapp", m.email AS "Email", m.address_en AS "AddressEn", m.address_kn AS "AddressKn",
+                   m.aadhaar_last4::text AS "AadhaarLast4", m.pan::text AS "Pan", m.voter_id AS "VoterId",
+                   m.old_account_no AS "OldAccountNo", r.member_no AS "ReferrerMemberNo",
+                   m.joined_on AS "JoinedOn", b.code AS "HomeBranchCode"
+              FROM member m
+              JOIN branch b      ON b.id = m.home_branch_id
+              LEFT JOIN member r ON r.id = m.referrer_member_id
              WHERE m.id = @memberId
             """, new { memberId }) ?? throw DomainException.NotFound("Member");
+
+        var addresses = (await conn.QueryAsync<AddressDto>(
+            """
+            SELECT kind AS "Kind", same_as_current AS "SameAsCurrent", line AS "Line", village_city AS "VillageCity",
+                   taluk AS "Taluk", district AS "District", state AS "State", pin::text AS "Pin", landmark AS "Landmark",
+                   residence_type AS "ResidenceType"
+              FROM member_address WHERE member_id = @memberId ORDER BY kind
+            """, new { memberId })).ToList();
+        var family = (await conn.QueryAsync<FamilyDto>(
+            """
+            SELECT f.seq AS "Seq", f.name AS "Name", f.relationship AS "Relationship", f.age AS "Age", f.phone AS "Phone",
+                   f.is_dependent AS "IsDependent", f.is_nominee AS "IsNominee", f.nominee_percent AS "NomineePercent",
+                   l.member_no AS "LinkedMemberNo"
+              FROM member_family f LEFT JOIN member l ON l.id = f.linked_member_id
+             WHERE f.member_id = @memberId ORDER BY f.seq
+            """, new { memberId })).ToList();
+        var references = (await conn.QueryAsync<ReferenceDto>(
+            """
+            SELECT r.seq AS "Seq", r.name AS "Name", r.phone AS "Phone", r.relationship AS "Relationship", l.member_no AS "LinkedMemberNo"
+              FROM member_reference r LEFT JOIN member l ON l.id = r.linked_member_id
+             WHERE r.member_id = @memberId ORDER BY r.seq
+            """, new { memberId })).ToList();
+        var bank = await conn.QuerySingleOrDefaultAsync<BankDto>(
+            """
+            SELECT bank_name AS "BankName", holder_name AS "HolderName",
+                   'XXXX' || right(account_no, 4) AS "AccountNoMasked", ifsc::text AS "Ifsc"
+              FROM member_bank WHERE member_id = @memberId
+            """, new { memberId });
+        var documents = (await conn.QueryAsync<string>(
+            "SELECT kind FROM member_document WHERE member_id = @memberId ORDER BY kind", new { memberId })).ToList();
         var accounts = await AccountService.ForMemberAsync(conn, memberId);
-        return new MemberDetail(row.Id, row.MemberNo, row.NameEn, row.NameKn, row.Phone, row.Status, row.FatherOrSpouse,
-            row.Gender, row.DateOfBirth, row.AddressEn, row.AddressKn, row.AadhaarLast4, row.JoinedOn, row.HomeBranchCode, accounts);
+
+        // Profile completeness: the optional parts staff can fill in after admission
+        var checks = new[]
+        {
+            m.NameKn is not null, m.MotherName is not null, m.MaritalStatus is not null, m.Occupation is not null,
+            addresses.Any(a => a.Kind == "CURRENT"), addresses.Any(a => a.Kind == "PERMANENT"),
+            family.Any(f => f.IsNominee), documents.Contains("PHOTO"), documents.Contains("SIGNATURE"),
+            documents.Contains("AADHAAR"), m.Pan is not null || m.VoterId is not null,
+            references.Count > 0, bank is not null
+        };
+        var percent = (int)Math.Round(100.0 * checks.Count(c => c) / checks.Length);
+
+        return new MemberDetail(m.Id, m.MemberNo, m.NameEn, m.NameKn, m.Phone, m.Status, m.FatherOrSpouse, m.MotherName,
+            m.Gender, m.DateOfBirth, m.MaritalStatus, m.Occupation, m.MonthlyIncome, m.Whatsapp, m.Email, m.AddressEn,
+            m.AddressKn, m.AadhaarLast4, m.Pan, m.VoterId, m.OldAccountNo, m.ReferrerMemberNo, m.JoinedOn, m.HomeBranchCode,
+            addresses, family, references, bank, documents, percent, accounts);
+    }
+
+    /// <summary>Members who may be the same person: same mobile, same date of birth and Aadhaar last 4, or same name and date of birth.</summary>
+    public static async Task<IReadOnlyList<DuplicateMatch>> DuplicatesAsync(NpgsqlConnection conn, RequestContext ctx,
+        string? phone, DateOnly? dateOfBirth, string? aadhaarLast4, string? name)
+    {
+        ctx.Require("member.view");
+        phone = Clean(phone);
+        aadhaarLast4 = Clean(aadhaarLast4);
+        name = Clean(name);
+        if (phone is null && dateOfBirth is null) return [];
+        return (await conn.QueryAsync<DuplicateMatch>(
+            """
+            SELECT id AS "Id", member_no AS "MemberNo", name_en AS "NameEn", phone AS "Phone", date_of_birth AS "DateOfBirth",
+                   CASE WHEN @phone::text IS NOT NULL AND phone = @phone::text THEN 'PHONE'
+                        WHEN @aadhaarLast4::text IS NOT NULL AND aadhaar_last4 = @aadhaarLast4::text THEN 'DOB_AADHAAR'
+                        ELSE 'NAME_DOB' END AS "Reason"
+              FROM member
+             WHERE status <> 'CLOSED'
+               AND ((@phone::text IS NOT NULL AND phone = @phone::text)
+                 OR (@dob::date IS NOT NULL AND date_of_birth = @dob::date AND (
+                        (@aadhaarLast4::text IS NOT NULL AND aadhaar_last4 = @aadhaarLast4::text)
+                     OR (@name::text IS NOT NULL AND lower(name_en) = lower(@name::text)))))
+             ORDER BY id
+             LIMIT 10
+            """, new { phone, dob = dateOfBirth, aadhaarLast4, name })).ToList();
+    }
+
+    public static async Task<(byte[] Content, string ContentType)> DocumentAsync(NpgsqlConnection conn, RequestContext ctx, long memberId, string kind)
+    {
+        ctx.Require("member.view");
+        var doc = await conn.QuerySingleOrDefaultAsync<(byte[] Content, string ContentType)>(
+            "SELECT content, content_type FROM member_document WHERE member_id = @memberId AND kind = @kind",
+            new { memberId, kind = kind.ToUpperInvariant() });
+        return doc.Content is null ? throw DomainException.NotFound("Document") : doc;
     }
 
     /// <summary>
-    /// Admission in one step: member record, share account, savings account (optional) and one
-    /// cash receipt voucher for shares + admission fee + opening deposit.
+    /// Admission in one step: the full profile, a share account, a savings account (optional) and one
+    /// cash receipt voucher for shares + admission fee + opening deposit. All or nothing.
     /// </summary>
     public static async Task<MemberDetail> AdmitAsync(NpgsqlConnection conn, RequestContext ctx, AdmitMember req)
     {
         ctx.Require("member.create");
         ctx.Require("txn.post");
-        Validate(req);
+        var documents = Validate(req);
 
         var memberId = await conn.InTransactionAsync(async tx =>
         {
@@ -110,29 +192,32 @@ public static partial class MemberService
                     throw new DomainException("MIN_OPENING", $"Savings opening deposit must be at least {rules.MinOpening:0.00}");
             }
 
+            var referrerId = await MemberIdAsync(conn, tx, req.ReferrerMemberNo, "Referrer");
             var id = await conn.ExecuteScalarAsync<long>(
                 """
-                INSERT INTO member (member_no, home_branch_id, name_en, name_kn, father_or_spouse, gender, date_of_birth, phone,
-                                    address_en, address_kn, aadhaar_last4, pan, joined_on, created_by)
-                VALUES (next_member_no(@branchId), @branchId, @NameEn, @NameKn, @FatherOrSpouse, @Gender, @DateOfBirth, @Phone,
-                        @AddressEn, @AddressKn, @AadhaarLast4, @Pan, @JoinedOn, @userId)
+                INSERT INTO member (member_no, home_branch_id, name_en, name_kn, father_or_spouse, mother_name, gender,
+                                    date_of_birth, marital_status, occupation, monthly_income, phone, whatsapp, email,
+                                    address_en, aadhaar_last4, pan, voter_id, old_account_no, referrer_member_id,
+                                    joined_on, created_by)
+                VALUES (next_member_no(@branchId), @branchId, @NameEn, @NameKn, @FatherOrSpouse, @MotherName, @Gender,
+                        @DateOfBirth, @MaritalStatus, @Occupation, @MonthlyIncome, @Phone, @Whatsapp, @Email,
+                        @AddressEn, @AadhaarLast4, @Pan, @VoterId, @OldAccountNo, @referrerId,
+                        @JoinedOn, @userId)
                 RETURNING id
                 """,
                 new
                 {
-                    branchId = ctx.BranchId, userId = ctx.UserId,
+                    branchId = ctx.BranchId, userId = ctx.UserId, referrerId,
                     NameEn = req.NameEn.Trim(), NameKn = Clean(req.NameKn), FatherOrSpouse = Clean(req.FatherOrSpouse),
-                    Gender = Clean(req.Gender), req.DateOfBirth, Phone = Clean(req.Phone), AddressEn = Clean(req.AddressEn),
-                    AddressKn = Clean(req.AddressKn), AadhaarLast4 = Clean(req.AadhaarLast4), Pan = Clean(req.Pan)?.ToUpperInvariant(),
-                    req.JoinedOn
+                    MotherName = Clean(req.MotherName), Gender = Clean(req.Gender), req.DateOfBirth,
+                    MaritalStatus = Clean(req.MaritalStatus), Occupation = Clean(req.Occupation), req.MonthlyIncome,
+                    Phone = Clean(req.Phone), Whatsapp = Clean(req.Whatsapp), Email = Clean(req.Email)?.ToLowerInvariant(),
+                    AddressEn = FormatAddress(req.CurrentAddress), AadhaarLast4 = Clean(req.AadhaarLast4),
+                    Pan = Clean(req.Pan)?.ToUpperInvariant(), VoterId = Clean(req.VoterId)?.ToUpperInvariant(),
+                    OldAccountNo = Clean(req.OldAccountNo), req.JoinedOn
                 }, tx);
 
-            if (req.Nominee is { } nominee && !string.IsNullOrWhiteSpace(nominee.Name))
-            {
-                await conn.ExecuteAsync(
-                    "INSERT INTO member_nominee (member_id, name, relationship) VALUES (@id, @name, @relationship)",
-                    new { id, name = nominee.Name.Trim(), relationship = nominee.Relationship.Trim() }, tx);
-            }
+            await SaveProfileAsync(conn, tx, ctx, id, req, documents);
 
             var shareAccount = await OpenAccountAsync(conn, tx, ctx, id, req.NameEn.Trim(), share, day);
             var shareAmount = faceValue * req.Shares;
@@ -154,16 +239,95 @@ public static partial class MemberService
                 $"Admission: {req.NameEn.Trim()}, {req.Shares} shares", req.IdempotencyKey, ctx.UserId, lines);
 
             await Audit.WriteAsync(conn, tx, ctx, "MEMBER_ADMITTED", "member", id.ToString(),
-                new { idempotencyKey = req.IdempotencyKey, voucher.VoucherNo, req.Shares, total });
+                new { idempotencyKey = req.IdempotencyKey, voucher.VoucherNo, req.Shares, total, documents = documents.Select(d => d.Kind) });
             return id;
         });
 
         return await GetAsync(conn, ctx, memberId);
     }
 
+    private sealed record ParsedDocument(string Kind, string ContentType, byte[] Content);
+
+    private static async Task SaveProfileAsync(NpgsqlConnection conn, NpgsqlTransaction tx, RequestContext ctx,
+        long id, AdmitMember req, IReadOnlyList<ParsedDocument> documents)
+    {
+        const string insertAddress =
+            """
+            INSERT INTO member_address (member_id, kind, same_as_current, line, village_city, taluk, district, state, pin, landmark, residence_type)
+            VALUES (@id, @kind, @same, @Line, @VillageCity, @Taluk, @District, coalesce(@State, 'Karnataka'), @Pin, @Landmark, @ResidenceType)
+            """;
+        if (req.CurrentAddress is { } cur)
+            await conn.ExecuteAsync(insertAddress, AddressArgs(id, "CURRENT", false, cur), tx);
+        if (req.PermanentSameAsCurrent)
+            await conn.ExecuteAsync(insertAddress, AddressArgs(id, "PERMANENT", true, new AddressInput(null, null, null, null, null, null, null, null)), tx);
+        else if (req.PermanentAddress is { } perm && !string.IsNullOrWhiteSpace(perm.Line))
+            await conn.ExecuteAsync(insertAddress, AddressArgs(id, "PERMANENT", false, perm), tx);
+
+        short seq = 0;
+        foreach (var f in req.Family ?? [])
+        {
+            var linked = await MemberIdAsync(conn, tx, f.LinkedMemberNo, "Family member");
+            await conn.ExecuteAsync(
+                """
+                INSERT INTO member_family (member_id, seq, name, relationship, age, phone, is_dependent, is_nominee, nominee_percent, linked_member_id)
+                VALUES (@id, @seq, @name, @relationship, @age, @phone, @dependent, @nominee, @percent, @linked)
+                """,
+                new
+                {
+                    id, seq = ++seq, name = f.Name.Trim(), relationship = f.Relationship.Trim(), age = (short?)f.Age,
+                    phone = Clean(f.Phone), dependent = f.IsDependent, nominee = f.IsNominee,
+                    percent = f.IsNominee ? f.NomineePercent : null, linked
+                }, tx);
+        }
+
+        seq = 0;
+        foreach (var r in req.References ?? [])
+        {
+            var linked = await MemberIdAsync(conn, tx, r.LinkedMemberNo, "Reference");
+            await conn.ExecuteAsync(
+                "INSERT INTO member_reference (member_id, seq, name, phone, relationship, linked_member_id) VALUES (@id, @seq, @name, @phone, @relationship, @linked)",
+                new { id, seq = ++seq, name = r.Name.Trim(), phone = Clean(r.Phone), relationship = Clean(r.Relationship), linked }, tx);
+        }
+
+        if (req.Bank is { } bank)
+        {
+            await conn.ExecuteAsync(
+                "INSERT INTO member_bank (member_id, bank_name, holder_name, account_no, ifsc) VALUES (@id, @bankName, @holder, @account, @ifsc)",
+                new { id, bankName = bank.BankName.Trim(), holder = bank.HolderName.Trim(), account = bank.AccountNo.Trim(), ifsc = bank.Ifsc.Trim().ToUpperInvariant() }, tx);
+        }
+
+        foreach (var d in documents)
+        {
+            await conn.ExecuteAsync(
+                "INSERT INTO member_document (member_id, kind, content_type, content, uploaded_by) VALUES (@id, @Kind, @ContentType, @Content, @userId)",
+                new { id, d.Kind, d.ContentType, d.Content, userId = ctx.UserId }, tx);
+        }
+    }
+
+    private static object AddressArgs(long id, string kind, bool same, AddressInput a) => new
+    {
+        id, kind, same, Line = Clean(a.Line), VillageCity = Clean(a.VillageCity), Taluk = Clean(a.Taluk),
+        District = Clean(a.District), State = Clean(a.State), Pin = Clean(a.Pin), Landmark = Clean(a.Landmark),
+        ResidenceType = Clean(a.ResidenceType)
+    };
+
+    private static string? FormatAddress(AddressInput? a) =>
+        a is null ? null : string.Join(", ", new[] { a.Line, a.VillageCity, a.Taluk, a.District, a.Pin }
+            .Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));
+
+    private static async Task<long?> MemberIdAsync(NpgsqlConnection conn, NpgsqlTransaction tx, string? memberNo, string what)
+    {
+        if (string.IsNullOrWhiteSpace(memberNo)) return null;
+        return await conn.QuerySingleOrDefaultAsync<long?>(
+                   "SELECT id FROM member WHERE member_no = @no", new { no = memberNo.Trim().ToUpperInvariant() }, tx)
+               ?? throw new DomainException("MEMBER_NOT_FOUND", $"{what}: member {memberNo.Trim()} not found");
+    }
+
     private sealed record MemberRow(long Id, string MemberNo, string NameEn, string? NameKn, string? Phone, string Status,
-        string? FatherOrSpouse, string? Gender, DateOnly? DateOfBirth, string? AddressEn, string? AddressKn,
-        string? AadhaarLast4, DateOnly JoinedOn, string HomeBranchCode);
+        string? FatherOrSpouse, string? MotherName, string? Gender, DateOnly? DateOfBirth, string? MaritalStatus,
+        string? Occupation, decimal? MonthlyIncome, string? Whatsapp, string? Email, string? AddressEn, string? AddressKn,
+        string? AadhaarLast4, string? Pan, string? VoterId, string? OldAccountNo, string? ReferrerMemberNo,
+        DateOnly JoinedOn, string HomeBranchCode);
 
     private sealed record ProductRow(short Id, string Code, string ControlGl, string AccountPrefix, string Rules);
 
@@ -186,23 +350,102 @@ public static partial class MemberService
             new { prefix = product.AccountPrefix, branchId = ctx.BranchId, memberId, productId = product.Id, ownerName, gl = product.ControlGl, day },
             tx)!;
 
-    private static void Validate(AdmitMember req)
+    private static readonly string[] MaritalStatuses = ["SINGLE", "MARRIED", "WIDOWED", "SEPARATED"];
+    private static readonly string[] ResidenceTypes = ["OWN", "RENTED", "FAMILY", "OTHER"];
+    private static readonly string[] DocumentKinds = ["PHOTO", "SIGNATURE", "AADHAAR", "PAN", "VOTER", "DL"];
+    private const int MaxDocumentBytes = 1_048_576;
+
+    /// <summary>Checks the whole request and decodes the documents; every problem is reported at once.</summary>
+    private static List<ParsedDocument> Validate(AdmitMember req)
     {
         var errors = new List<string>();
         if (string.IsNullOrWhiteSpace(req.NameEn) || req.NameEn.Trim().Length < 2) errors.Add("name is required");
-        if (!string.IsNullOrWhiteSpace(req.Phone) && !PhoneRx().IsMatch(req.Phone.Trim())) errors.Add("phone must be a 10-digit Indian mobile number");
+        if (string.IsNullOrWhiteSpace(req.FatherOrSpouse)) errors.Add("father or spouse name is required");
+        if (req.Gender is not ("M" or "F" or "O")) errors.Add("gender is required (M, F or O)");
+        if (req.DateOfBirth is null) errors.Add("date of birth is required");
+        else if (req.DateOfBirth > req.JoinedOn.AddYears(-18)) errors.Add("member must be 18 or older");
+        if (string.IsNullOrWhiteSpace(req.Phone)) errors.Add("mobile number is required");
+        else if (!PhoneRx().IsMatch(req.Phone.Trim())) errors.Add("mobile must be a 10-digit Indian number");
+        if (!string.IsNullOrWhiteSpace(req.Whatsapp) && !PhoneRx().IsMatch(req.Whatsapp.Trim())) errors.Add("WhatsApp number is invalid");
+        if (!string.IsNullOrWhiteSpace(req.Email) && !EmailRx().IsMatch(req.Email.Trim())) errors.Add("email is invalid");
+        if (req.MaritalStatus is not null && !MaritalStatuses.Contains(req.MaritalStatus)) errors.Add("marital status is invalid");
+        if (req.MonthlyIncome is < 0) errors.Add("monthly income cannot be negative");
+
+        if (req.CurrentAddress is not { } cur || string.IsNullOrWhiteSpace(cur.Line) || string.IsNullOrWhiteSpace(cur.VillageCity))
+            errors.Add("current address needs house/street and village or city");
+        CheckAddress(req.CurrentAddress, "current", errors);
+        if (!req.PermanentSameAsCurrent) CheckAddress(req.PermanentAddress, "permanent", errors);
+
+        var family = req.Family ?? [];
+        foreach (var f in family)
+        {
+            if (string.IsNullOrWhiteSpace(f.Name) || string.IsNullOrWhiteSpace(f.Relationship)) errors.Add("each family member needs a name and relationship");
+            if (f.Age is < 0 or > 120) errors.Add($"age of {f.Name} is invalid");
+            if (!string.IsNullOrWhiteSpace(f.Phone) && !PhoneRx().IsMatch(f.Phone.Trim())) errors.Add($"mobile of {f.Name} is invalid");
+        }
+        var nominees = family.Where(f => f.IsNominee).ToList();
+        if (nominees.Count > 0 && nominees.Sum(f => f.NomineePercent ?? 0) != 100) errors.Add("nominee shares must add up to 100%");
+
         if (!string.IsNullOrWhiteSpace(req.AadhaarLast4) && !Last4Rx().IsMatch(req.AadhaarLast4.Trim())) errors.Add("Aadhaar: enter only the last 4 digits");
         if (!string.IsNullOrWhiteSpace(req.Pan) && !PanRx().IsMatch(req.Pan.Trim().ToUpperInvariant())) errors.Add("PAN format is invalid");
-        if (req.Gender is not null and not ("M" or "F" or "O")) errors.Add("gender must be M, F or O");
-        if (req.DateOfBirth is { } dob && dob > req.JoinedOn.AddYears(-18)) errors.Add("member must be 18 or older");
+
+        foreach (var r in req.References ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(r.Name)) errors.Add("each reference needs a name");
+            if (!string.IsNullOrWhiteSpace(r.Phone) && !PhoneRx().IsMatch(r.Phone.Trim())) errors.Add($"mobile of reference {r.Name} is invalid");
+        }
+        if (req.Bank is { } bank)
+        {
+            if (string.IsNullOrWhiteSpace(bank.BankName) || string.IsNullOrWhiteSpace(bank.HolderName)) errors.Add("bank name and account holder are required");
+            if (!AccountRx().IsMatch(bank.AccountNo?.Trim() ?? "")) errors.Add("bank account number must be 6 to 20 digits");
+            if (!IfscRx().IsMatch(bank.Ifsc?.Trim().ToUpperInvariant() ?? "")) errors.Add("IFSC must look like SBIN0001234");
+        }
+
         if (string.IsNullOrWhiteSpace(req.IdempotencyKey) || req.IdempotencyKey.Length < 8) errors.Add("idempotency key is required");
         if (req.SavingsOpeningDeposit is { } dep && (dep < 0 || decimal.Round(dep, 2) != dep)) errors.Add("opening deposit is invalid");
-        if (errors.Count > 0) throw new DomainException("VALIDATION", string.Join("; ", errors));
+
+        var parsed = new List<ParsedDocument>();
+        foreach (var d in req.Documents ?? [])
+        {
+            var kind = d.Kind?.ToUpperInvariant() ?? "";
+            if (!DocumentKinds.Contains(kind)) { errors.Add($"unknown document type {d.Kind}"); continue; }
+            if (parsed.Any(p => p.Kind == kind)) { errors.Add($"{kind} sent twice"); continue; }
+            if (kind == "AADHAAR" && !d.AadhaarMasked) { errors.Add("Aadhaar image must have the first 8 digits covered"); continue; }
+            byte[] bytes;
+            try { bytes = Convert.FromBase64String(d.Base64 ?? ""); }
+            catch (FormatException) { errors.Add($"{kind} image could not be read"); continue; }
+            if (bytes.Length == 0 || bytes.Length > MaxDocumentBytes) { errors.Add($"{kind} image must be under 1 MB"); continue; }
+            if (!LooksLike(bytes, d.ContentType)) { errors.Add($"{kind} must be a JPG, PNG or WEBP image"); continue; }
+            parsed.Add(new ParsedDocument(kind, d.ContentType, bytes));
+        }
+
+        if (errors.Count > 0) throw new DomainException("VALIDATION", string.Join("; ", errors.Distinct()));
+        return parsed;
     }
+
+    private static void CheckAddress(AddressInput? a, string which, List<string> errors)
+    {
+        if (a is null) return;
+        if (!string.IsNullOrWhiteSpace(a.Pin) && !PinRx().IsMatch(a.Pin.Trim())) errors.Add($"{which} address PIN must be 6 digits");
+        if (a.ResidenceType is not null && !ResidenceTypes.Contains(a.ResidenceType)) errors.Add($"{which} address residence type is invalid");
+    }
+
+    /// <summary>Checks the file's first bytes, so a renamed file of another type is refused.</summary>
+    private static bool LooksLike(byte[] b, string contentType) => contentType switch
+    {
+        "image/jpeg" => b.Length > 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF,
+        "image/png" => b.Length > 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47,
+        "image/webp" => b.Length > 12 && Encoding.ASCII.GetString(b, 0, 4) == "RIFF" && Encoding.ASCII.GetString(b, 8, 4) == "WEBP",
+        _ => false
+    };
 
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
     [GeneratedRegex("^[6-9][0-9]{9}$")] private static partial Regex PhoneRx();
     [GeneratedRegex("^[0-9]{4}$")] private static partial Regex Last4Rx();
     [GeneratedRegex("^[A-Z]{5}[0-9]{4}[A-Z]$")] private static partial Regex PanRx();
+    [GeneratedRegex("^[1-9][0-9]{5}$")] private static partial Regex PinRx();
+    [GeneratedRegex("^[0-9]{6,20}$")] private static partial Regex AccountRx();
+    [GeneratedRegex("^[A-Z]{4}0[A-Z0-9]{6}$")] private static partial Regex IfscRx();
+    [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")] private static partial Regex EmailRx();
 }

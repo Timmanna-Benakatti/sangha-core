@@ -24,10 +24,28 @@ export interface Account {
   productNameEn: string; productNameKn: string; memberId: number | null; ownerName: string
   status: 'ACTIVE' | 'FROZEN' | 'CLOSED'; balance: Money; availableBalance: Money; branchCode: string
 }
+export interface AddressDto {
+  kind: 'CURRENT' | 'PERMANENT'; sameAsCurrent: boolean; line: string | null; villageCity: string | null
+  taluk: string | null; district: string | null; state: string | null; pin: string | null; landmark: string | null
+  residenceType: string | null
+}
+export interface FamilyDto {
+  seq: number; name: string; relationship: string; age: number | null; phone: string | null
+  isDependent: boolean; isNominee: boolean; nomineePercent: string | null; linkedMemberNo: string | null
+}
+export interface ReferenceDto { seq: number; name: string; phone: string | null; relationship: string | null; linkedMemberNo: string | null }
 export interface MemberDetail extends MemberSummary {
-  fatherOrSpouse: string | null; gender: string | null; dateOfBirth: string | null
-  addressEn: string | null; addressKn: string | null; aadhaarLast4: string | null
-  joinedOn: string; homeBranchCode: string; accounts: Account[]
+  fatherOrSpouse: string | null; motherName: string | null; gender: string | null; dateOfBirth: string | null
+  maritalStatus: string | null; occupation: string | null; monthlyIncome: string | null; whatsapp: string | null
+  email: string | null; addressEn: string | null; addressKn: string | null; aadhaarLast4: string | null
+  pan: string | null; voterId: string | null; oldAccountNo: string | null; referrerMemberNo: string | null
+  joinedOn: string; homeBranchCode: string; addresses: AddressDto[]; family: FamilyDto[]; references: ReferenceDto[]
+  bank: { bankName: string; holderName: string; accountNoMasked: string; ifsc: string } | null
+  documents: string[]; profilePercent: number; accounts: Account[]
+}
+export interface DuplicateMatch {
+  id: number; memberNo: string; nameEn: string; phone: string | null; dateOfBirth: string | null
+  reason: 'PHONE' | 'DOB_AADHAAR' | 'NAME_DOB'
 }
 export interface Paged<T> { items: T[]; total: number }
 export interface StatementLine {
@@ -51,10 +69,20 @@ export interface Voucher {
   narration: string | null; makerName: string; checkerName: string | null; reversesVoucherNo: string | null
   lines: { glCode: string; glNameEn: string; glNameKn: string; accountNo: string | null; debit: Money; credit: Money }[]
 }
+export interface AddressInput {
+  line?: string; villageCity?: string; taluk?: string; district?: string; state?: string; pin?: string
+  landmark?: string; residenceType?: 'OWN' | 'RENTED' | 'FAMILY' | 'OTHER'
+}
 export interface AdmitMemberRequest {
-  nameEn: string; nameKn?: string; fatherOrSpouse?: string; gender?: 'M' | 'F' | 'O'
-  dateOfBirth?: string; phone?: string; addressEn?: string; addressKn?: string
-  aadhaarLast4?: string; pan?: string; joinedOn: string
-  nominee?: { name: string; relationship: string }
-  shares: number; savingsOpeningDeposit?: Money; idempotencyKey: string
+  nameEn: string; nameKn?: string; fatherOrSpouse: string; motherName?: string; gender: 'M' | 'F' | 'O'
+  dateOfBirth: string; maritalStatus?: string; occupation?: string; monthlyIncome?: Money; phone: string
+  whatsapp?: string; email?: string; oldAccountNo?: string
+  currentAddress: AddressInput; permanentSameAsCurrent: boolean; permanentAddress?: AddressInput
+  family: { name: string; relationship: string; age?: number; phone?: string; isDependent: boolean; isNominee: boolean; nomineePercent?: number; linkedMemberNo?: string }[]
+  aadhaarLast4?: string; pan?: string; voterId?: string
+  documents: { kind: string; contentType: string; base64: string; aadhaarMasked?: boolean }[]
+  references: { name: string; phone?: string; relationship?: string; linkedMemberNo?: string }[]
+  bank?: { bankName: string; holderName: string; accountNo: string; ifsc: string }
+  referrerMemberNo?: string
+  joinedOn: string; shares: number; savingsOpeningDeposit?: Money; idempotencyKey: string
 }

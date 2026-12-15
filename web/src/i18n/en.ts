@@ -39,7 +39,7 @@ const en = {
   members: {
     title: 'Members', searchPlaceholder: 'Name, member number, phone or account number', memberNo: 'Member no.',
     name: 'Name', phone: 'Phone', joined: 'Joined', accounts: 'Accounts', empty: 'No member matches. Check the spelling or admit a new member.',
-    homeBranch: 'Home branch', aadhaar: 'Aadhaar (last 4)', fatherOrSpouse: 'Father or spouse',
+    homeBranch: 'Home branch', profile: 'Profile complete', aadhaar: 'Aadhaar (last 4)', fatherOrSpouse: 'Father or spouse',
   },
   admit: {
     title: 'Admit a member', person: 'Member details', nameEn: 'Name in English', nameKn: 'Name in Kannada',
@@ -51,6 +51,75 @@ const en = {
     submit: 'Admit and collect cash', done: '{{name}} is now member {{no}}',
     phoneRule: 'Ten digits starting with 6, 7, 8 or 9', aadhaarRule: 'Only the last 4 digits', panRule: 'Like ABCDE1234F',
     joinedOn: 'Joining date',
+  },
+  wizard: {
+    steps: {
+      member: 'Member', address: 'Address', family: 'Family', documents: 'Photo & KYC',
+      references: 'References', membership: 'Shares & cash', review: 'Review',
+    },
+    stepOf: 'Step {{n}} of {{total}}',
+    next: 'Next', back: 'Back', saveAndNext: 'Next', draftRestored: 'Your unfinished admission was restored.',
+    startOver: 'Start over', draftSaved: 'Saved on this computer',
+    required: 'Needed', optionalLater: 'Can be added later',
+    member: {
+      intro: 'Only the six marked fields are needed now. Everything else can be added later.',
+      nameEn: 'Full name in English', nameKn: 'Full name in Kannada', fatherOrSpouse: 'Father or husband name',
+      motherName: 'Mother name', gender: 'Gender', dob: 'Date of birth', age: 'Age {{age}}',
+      marital: 'Marital status', single: 'Single', married: 'Married', widowed: 'Widowed', separated: 'Separated',
+      occupation: 'Occupation', income: 'Monthly income', mobile: 'Mobile number', whatsapp: 'WhatsApp number',
+      whatsappSame: 'Same as mobile', email: 'Email',
+      occupations: {
+        farmer: 'Farmer', labourer: 'Agricultural labourer', trader: 'Business or trader', salaried: 'Private job',
+        government: 'Government job', selfEmployed: 'Self-employed', homemaker: 'Homemaker', retired: 'Retired', student: 'Student',
+      },
+      duplicateTitle: 'This may be an existing member',
+      duplicateBody: 'Check before admitting the same person twice.',
+      duplicateReason: { PHONE: 'same mobile', DOB_AADHAAR: 'same date of birth and Aadhaar', NAME_DOB: 'same name and date of birth' },
+      continueAnyway: 'It is a different person, continue',
+    },
+    address: {
+      current: 'Current address', permanent: 'Permanent address', same: 'Permanent address is the same',
+      line: 'House number and street', village: 'Village or town', taluk: 'Taluk', district: 'District', state: 'State',
+      pin: 'PIN code', landmark: 'Landmark', residence: 'House is', own: 'Own', rented: 'Rented', familyHouse: 'Family house', other: 'Other',
+      pinRule: '6 digits',
+    },
+    family: {
+      intro: 'Add family members. Mark at least one nominee: the person who receives the member’s money if the member dies.',
+      add: 'Add family member', name: 'Name', relation: 'Relationship', age: 'Age', mobile: 'Mobile',
+      dependent: 'Depends on member', nominee: 'Nominee', share: 'Nominee share %', memberNo: 'Member no. (if a member)',
+      noNominee: 'No nominee yet. The bylaws usually require one.', sumRule: 'Nominee shares must add up to 100%. Now: {{sum}}%.',
+      relations: { wife: 'Wife', husband: 'Husband', son: 'Son', daughter: 'Daughter', father: 'Father', mother: 'Mother', brother: 'Brother', sister: 'Sister' },
+      remove: 'Remove',
+    },
+    docs: {
+      intro: 'Take pictures with the camera or upload them. Large photos are made smaller automatically.',
+      photo: 'Member photo', signature: 'Signature or thumb impression', aadhaar: 'Aadhaar card', pan: 'PAN card', voter: 'Voter ID', dl: 'Driving licence',
+      aadhaarLast4: 'Aadhaar, last 4 digits', panNo: 'PAN number', voterNo: 'Voter ID number',
+      upload: 'Upload', camera: 'Camera', remove: 'Remove', none: 'No picture yet', covered: 'Digits covered',
+      takePhoto: 'Take a picture', capture: 'Take picture', cameraError: 'The camera could not be opened. Allow camera access in the browser, or upload a file.',
+      notImage: 'That file is not a picture. Choose a JPG or PNG.',
+      maskTitle: 'Cover the first 8 Aadhaar digits', maskHelp: 'Drag a box over the first 8 digits of the Aadhaar number. Only the last 4 may stay readable.',
+      maskUndo: 'Clear boxes', maskDone: 'Use this picture',
+      photoHint: 'Face, plain background', aadhaarHint: 'Front side',
+    },
+    refs: {
+      intro: 'People who know the member. Useful later for loans.', add: 'Add reference', name: 'Name', mobile: 'Mobile',
+      relation: 'How they know the member', memberNo: 'Member no. (if a member)',
+      bank: 'Member’s bank account', bankIntro: 'For sending money to the member later. Fill all four or leave all empty.',
+      bankName: 'Bank and branch', holder: 'Account holder name', account: 'Account number', ifsc: 'IFSC', ifscRule: 'Like SBIN0001234',
+      bankAllOrNone: 'Fill all four bank fields, or clear them.',
+      referrer: 'Referred by (member no.)',
+    },
+    money: {
+      branch: 'Branch', joined: 'Joining date', oldAccount: 'Old account number (from earlier books)',
+    },
+    review: {
+      intro: 'Check everything with the member before collecting cash.', edit: 'Edit', nothing: 'Not given',
+      nominees: 'Nominees', documents: 'Documents', submit: 'Admit and collect {{amount}}',
+    },
+    done: {
+      title: '{{name}} is now a member', memberNo: 'Member number', voucher: 'Receipt voucher', view: 'Open member', another: 'Admit another member',
+    },
   },
   approvals: {
     title: 'Approvals', empty: 'Nothing is waiting for approval.', approve: 'Approve and post', reject: 'Reject',
@@ -68,6 +137,8 @@ const en = {
     MEMBER_ADMISSION: 'Admission', REVERSAL: 'Reversal',
   },
   errors: {
+    VALIDATION: 'Some details are missing or wrong: {{detail}}',
+    MEMBER_NOT_FOUND: 'No member has that member number.',
     NETWORK: 'The server could not be reached. Check the connection and try again.',
     INVALID_LOGIN: 'Wrong sangha, username or password.',
     ACCOUNT_LOCKED: 'Too many wrong passwords. Ask the administrator to unlock your account.',

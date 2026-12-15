@@ -43,3 +43,15 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   }
   return data as T
 }
+
+/** Fetches a protected file (a member photo or document) and returns an object URL for <img>. */
+export async function apiBlobUrl(path: string): Promise<string> {
+  const res = await fetch(`/api${path}`, {
+    headers: {
+      ...(auth.token ? { Authorization: `Bearer ${auth.token}` } : {}),
+      ...(auth.branchId ? { 'X-Branch-Id': String(auth.branchId) } : {}),
+    },
+  })
+  if (!res.ok) throw new ApiError(res.status, `HTTP_${res.status}`, res.statusText)
+  return URL.createObjectURL(await res.blob())
+}

@@ -10,7 +10,7 @@ import Today from './pages/Today'
 const Counter = lazy(() => import('./pages/Counter'))
 const Members = lazy(() => import('./pages/Members'))
 const MemberDetail = lazy(() => import('./pages/MemberDetail'))
-const AdmitMember = lazy(() => import('./pages/AdmitMember'))
+const AdmitMember = lazy(() => import('./pages/admit/AdmitWizard'))
 const Approvals = lazy(() => import('./pages/Approvals'))
 const TrialBalance = lazy(() => import('./pages/Reports').then(m => ({ default: m.TrialBalance })))
 const DayBook = lazy(() => import('./pages/Reports').then(m => ({ default: m.DayBook })))

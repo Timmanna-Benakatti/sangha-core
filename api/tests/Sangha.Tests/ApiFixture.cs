@@ -84,3 +84,8 @@ public static class Json
 
     public static string Key() => "t-" + Guid.NewGuid().ToString("N");
 }
+
+public sealed class AdmissionFixture : ApiFixture
+{
+    protected override string Code => "test-admission";
+}
