@@ -58,7 +58,22 @@ public static class Setup
         var name = builder.Database!;
         builder.Database = "postgres";
         await using var conn = new NpgsqlConnection(builder.ConnectionString);
-        await conn.OpenAsync();
+        // The database may still be starting (first Docker run, PC just booted): wait up to a minute.
+        for (var attempt = 1; ; attempt++)
+        {
+            try { await conn.OpenAsync(); break; }
+            catch (Exception ex) when (attempt >= 30 && ex is NpgsqlException or System.Net.Sockets.SocketException)
+            {
+                throw new InvalidOperationException(
+                    $"Cannot reach the database at {builder.Host}:{builder.Port} after one minute. " +
+                    "Check that PostgreSQL (or Docker Desktop) is running and that Database:Catalog in appsettings is right.", ex);
+            }
+            catch (Exception ex) when (ex is NpgsqlException or System.Net.Sockets.SocketException)
+            {
+                log.LogWarning("Database not ready yet ({Message}); retrying in 2 seconds", ex.Message);
+                await Task.Delay(TimeSpan.FromSeconds(2));
+            }
+        }
         var exists = await conn.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = @name)", new { name });
         if (!exists)
         {

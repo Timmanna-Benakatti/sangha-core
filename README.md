@@ -29,6 +29,13 @@ Open http://localhost:8080 and sign in to sangha `sadguru-sai` with one of the d
 The demo opens 30 Oct 2026 with three members. Withdrawals above ₹50,000 wait for a
 manager's approval; savings keep a ₹500 minimum balance. `docker compose down -v` resets everything.
 
+## If something goes wrong
+
+- **`database "sangha" does not exist` in the db logs:** an old health check caused this (fixed). Run `git pull`, then `docker compose up -d --build`. Your data is kept.
+- **Check the whole stack:** after `docker compose up -d --build`, run `sh scripts/smoke-test.sh` (Git Bash on Windows). It checks the app, the demo login and the database logs, and ends with `PASS`.
+- **App says it cannot reach the database:** start Docker Desktop and wait until it says "Engine running", then run `docker compose up -d` again. The app waits up to a minute for the database by itself.
+- **Start completely fresh (deletes all data):** `docker compose down -v`, then `docker compose up -d --build`.
+
 ## Develop
 
 Needs .NET 10 SDK, Node 22 and PostgreSQL 16 (or `docker compose up -d db`).

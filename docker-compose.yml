@@ -10,19 +10,23 @@ services:
       POSTGRES_USER: sangha
       POSTGRES_PASSWORD: ${DB_PASSWORD:-sangha_local_dev}
       POSTGRES_DB: postgres
+      # Tools inside this container (pg_isready, psql) connect to "postgres" by default.
+      # Without this they try a database named after the user ("sangha"), which does not exist.
+      PGDATABASE: postgres
       TZ: Asia/Kolkata
     ports:
       - "${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sangha"]
+      test: ["CMD-SHELL", "pg_isready -U sangha -d postgres"]
       interval: 5s
       timeout: 5s
       retries: 20
 
   app:
     build: .
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
