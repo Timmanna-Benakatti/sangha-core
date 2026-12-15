@@ -195,7 +195,7 @@ const kn: Messages = {
   roles: { ADMIN: 'ನಿರ್ವಾಹಕ', MANAGER: 'ವ್ಯವಸ್ಥಾಪಕ', CLERK: 'ಗುಮಾಸ್ತ', CASHIER: 'ಕ್ಯಾಷಿಯರ್', AUDITOR: 'ಲೆಕ್ಕ ಪರಿಶೋಧಕ' },
   receipt: {
     kind: { receipt: 'ರಸೀದಿ', payment: 'ಪಾವತಿ ಓಚರ್', transfer: 'ವರ್ಗಾವಣೆ ಓಚರ್' },
-    voucherNo: 'ಓಚರ್ ಸಂಖ್ಯೆ', no: 'ರಸೀದಿ ಸಂಖ್ಯೆ', date: 'ದಿನಾಂಕ', member: 'ಸದಸ್ಯ', particulars: 'ವಿವರ', balanceAfter: 'ನಂತರದ ಶಿಲ್ಕು',
+    officeFoot: 'ಕಚೇರಿ ಪ್ರತಿ: ನಗದಿನೊಂದಿಗೆ ದಿನದ ಕಡತದಲ್ಲಿ ಇಡಿ.', voucherNo: 'ಓಚರ್ ಸಂಖ್ಯೆ', no: 'ರಸೀದಿ ಸಂಖ್ಯೆ', date: 'ದಿನಾಂಕ', member: 'ಸದಸ್ಯ', particulars: 'ವಿವರ', balanceAfter: 'ನಂತರದ ಶಿಲ್ಕು',
     mode: 'ಪಾವತಿ ವಿಧಾನ', regNo: 'ನೋಂ. ಸಂ.', original: 'ಮೂಲ ಪ್ರತಿ', duplicate: 'ನಕಲು ಪ್ರತಿ',
     officeCopy: 'ಕಚೇರಿ ಪ್ರತಿ', memberCopy: 'ಸದಸ್ಯರ ಪ್ರತಿ', cancelled: 'ರದ್ದಾಗಿದೆ',
     memberSign: 'ಸದಸ್ಯರ ಸಹಿ', receivedBy: 'ಹಣ ಪಡೆದವರು (ಸದಸ್ಯ)', cashier: 'ಕ್ಯಾಷಿಯರ್', approvedBy: 'ಅನುಮೋದಿಸಿದವರು',

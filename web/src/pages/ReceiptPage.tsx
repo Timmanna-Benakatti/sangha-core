@@ -15,12 +15,12 @@ import { amountInWords, toPaise } from '../lib/money'
 type Copies = 'SINGLE' | 'OFFICE_AND_MEMBER'
 interface PrintJob { copies: Copies; original: boolean }
 
-/** Paper size for the next print: one receipt on A5, or office + member copies on one A4 with a cut line. */
+/** Paper size for the next print: one receipt on A5, or member + office copies side by side on A4 landscape. */
 function usePageSize(copies: Copies | null) {
   useEffect(() => {
     if (!copies) return
     const el = document.createElement('style')
-    el.textContent = copies === 'SINGLE' ? '@page { size: A5 portrait; margin: 8mm; }' : '@page { size: A4 portrait; margin: 8mm; }'
+    el.textContent = copies === 'SINGLE' ? '@page { size: A5 portrait; margin: 8mm; }' : '@page { size: A4 landscape; margin: 7mm; }'
     document.head.appendChild(el)
     return () => el.remove()
   }, [copies])
@@ -95,11 +95,11 @@ export default function ReceiptPage() {
           )}
           {job?.copies === 'OFFICE_AND_MEMBER'
             ? <>
-                <ReceiptSheet r={r} showBalance={showBalance} copy={t('receipt.officeCopy')} original={job.original} />
+                <ReceiptSheet r={r} showBalance={showBalance} copy="MEMBER" original={job.original} />
                 <div className="cut-line" aria-hidden><span>✂</span></div>
-                <ReceiptSheet r={r} showBalance={showBalance} copy={t('receipt.memberCopy')} original={job.original} />
+                <ReceiptSheet r={r} showBalance={showBalance} copy="OFFICE" original={job.original} />
               </>
-            : <ReceiptSheet r={r} showBalance={showBalance} copy={job ? t('receipt.memberCopy') : null} original={job?.original ?? r.printCount === 0} />}
+            : <ReceiptSheet r={r} showBalance={showBalance} copy={job ? 'MEMBER' : null} original={job?.original ?? r.printCount === 0} />}
         </div>
 
         <aside className="receipt-actions no-print">
@@ -145,7 +145,7 @@ export default function ReceiptPage() {
   )
 }
 
-function ReceiptSheet({ r, showBalance, copy, original }: { r: Receipt; showBalance: boolean; copy: string | null; original: boolean }) {
+function ReceiptSheet({ r, showBalance, copy, original }: { r: Receipt; showBalance: boolean; copy: 'MEMBER' | 'OFFICE' | null; original: boolean }) {
   const { t } = useTranslation()
   const name = useLocalName()
   const kind = r.voucherType === 'RECEIPT' ? 'receipt' : r.voucherType === 'PAYMENT' ? 'payment' : 'transfer'
@@ -165,8 +165,16 @@ function ReceiptSheet({ r, showBalance, copy, original }: { r: Receipt; showBala
         </div>
       </header>
 
+      {copy && (
+        // Both languages, and a different look per copy, so the two can be told apart at a glance even on a black-and-white printer
+        <div className={`copy-banner copy-${copy.toLowerCase()}`}>
+          <span lang="kn">{copy === 'MEMBER' ? 'ಸದಸ್ಯರ ಪ್ರತಿ' : 'ಕಚೇರಿ ಪ್ರತಿ'}</span>
+          <span className="copy-banner-dot" aria-hidden>·</span>
+          <span>{copy === 'MEMBER' ? 'MEMBER COPY' : 'OFFICE COPY'}</span>
+        </div>
+      )}
+
       <div className="receipt-title-row">
-        <span className="receipt-copy">{copy}</span>
         <h1 className="receipt-title">{t(`receipt.kind.${kind}`)}</h1>
         <span className={`receipt-original${original ? '' : ' dup'}`}>{original ? t('receipt.original') : t('receipt.duplicate')}</span>
       </div>
@@ -229,7 +237,7 @@ function ReceiptSheet({ r, showBalance, copy, original }: { r: Receipt; showBala
           {r.checkerName && <div className="small">{t('receipt.approvedBy')}: {r.checkerName}</div>}
         </div>
       </footer>
-      <div className="receipt-foot muted small">{t('receipt.computerMade')}</div>
+      <div className="receipt-foot muted small">{copy === 'OFFICE' ? t('receipt.officeFoot') : t('receipt.computerMade')}</div>
     </article>
   )
 }

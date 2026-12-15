@@ -191,7 +191,7 @@ const en = {
   roles: { ADMIN: 'Admin', MANAGER: 'Manager', CLERK: 'Clerk', CASHIER: 'Cashier', AUDITOR: 'Auditor' },
   receipt: {
     kind: { receipt: 'Receipt', payment: 'Payment voucher', transfer: 'Transfer voucher' },
-    voucherNo: 'Voucher no.', no: 'Receipt no.', date: 'Date', member: 'Member', particulars: 'Particulars', balanceAfter: 'Balance after',
+    officeFoot: 'Office copy: keep in the day file with the cash.', voucherNo: 'Voucher no.', no: 'Receipt no.', date: 'Date', member: 'Member', particulars: 'Particulars', balanceAfter: 'Balance after',
     mode: 'Paid by', regNo: 'Reg. no.', original: 'Original', duplicate: 'Duplicate',
     officeCopy: 'Office copy', memberCopy: 'Member copy', cancelled: 'Cancelled',
     memberSign: "Member's signature", receivedBy: 'Received the amount (member)', cashier: 'Cashier', approvedBy: 'Approved by',
