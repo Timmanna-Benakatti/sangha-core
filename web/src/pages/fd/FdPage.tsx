@@ -4,7 +4,7 @@ import { Alert, App, Button, Card, InputNumber, Modal, Radio, Select, Skeleton, 
 import dayjs from 'dayjs'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../../api/client'
 import { useBranchSession, useDrawer, useFdSchemes } from '../../api/queries'
 import type { FdCloseResult, FdClosureQuote, FdView } from '../../api/types'
@@ -28,7 +28,8 @@ export default function FdPage() {
   const today = session.data?.day?.businessDate
   const schemes = useFdSchemes()
   const fd = useQuery({ queryKey: ['fd', accountNo], queryFn: () => api<FdView>(`/fd/${accountNo}`) })
-  const [closing, setClosing] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const [closing, setClosing] = useState(params.get('close') === '1')
   const [to, setTo] = useState<'SB' | 'CASH' | 'RENEW'>('SB')
   const [renewCode, setRenewCode] = useState<string | null>(null)
   const [renewMonths, setRenewMonths] = useState<number | null>(12)
@@ -125,7 +126,7 @@ export default function FdPage() {
         </Card>
       )}
 
-      <Modal open={closing} onCancel={() => setClosing(false)} title={t('fd.closeTitle', { no: f.accountNo })} width={560}
+      <Modal open={closing && f.status === 'ACTIVE'} onCancel={() => { setClosing(false); if (params.has('close')) setParams({}, { replace: true }) }} title={t('fd.closeTitle', { no: f.accountNo })} width={560}
         okText={to === 'RENEW' ? t('fd.renew') : t('fd.closeAndPay')} okButtonProps={{ danger: q?.type === 'PREMATURE', disabled: !q?.allowed, loading: close.isPending }}
         onOk={() => close.mutate()}>
         {quote.isLoading && <Skeleton active />}

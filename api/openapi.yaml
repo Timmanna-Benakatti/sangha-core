@@ -808,8 +808,22 @@ components:
       responses: { '200': { description: Quote } }
   /fd:
     get:
-      summary: "FDs of the branch (view ACTIVE, SOON, MATURED, CLOSED, ALL; search), with counts and interest payments due"
-      responses: { '200': { description: List } }
+      summary: "FD registers, with filters, totals of what is listed, counts and interest payments due"
+      description: |
+        view: ACTIVE (all running), RUNNING (not yet matured; can be closed early), SOON (maturing within `days`),
+        MATURED (matured, not yet paid), CLOSED, PREMATURE (closed early), PAID (closed or renewed at maturity), ALL.
+        from/to filter the opening date, or the closing date for CLOSED, PREMATURE and PAID.
+      parameters:
+        - { name: view, in: query, schema: { type: string, enum: [ACTIVE, RUNNING, SOON, MATURED, CLOSED, PREMATURE, PAID, ALL] } }
+        - { name: q, in: query, schema: { type: string }, description: "FD no., member no., name, phone or old number" }
+        - { name: memberId, in: query, schema: { type: integer } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: scheme, in: query, schema: { type: string } }
+        - { name: mode, in: query, schema: { type: string, enum: [CUMULATIVE, MONTHLY, QUARTERLY] } }
+        - { name: openedBy, in: query, schema: { type: integer }, description: "user who opened the FD" }
+        - { name: days, in: query, schema: { type: integer, default: 30, minimum: 1, maximum: 365 }, description: "window for SOON" }
+      responses: { '200': { description: "items, count, totalPrincipal, totalMaturity, businessDate, counts, payoutsDue, makers" } }
     post:
       summary: "Open an FD from cash (cashier's drawer) or the member's savings"
       requestBody:
@@ -842,6 +856,15 @@ components:
     get:
       summary: "Monthly and quarterly interest that has fallen due"
       responses: { '200': { description: Due list } }
+  /fd/payouts/log:
+    get:
+      summary: "Every FD interest payment read from the vouchers: periodic payouts and interest settled at closure or renewal"
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date }, description: "default: first of the business month" }
+        - { name: to, in: query, schema: { type: string, format: date }, description: "default: the business date" }
+        - { name: kind, in: query, schema: { type: string, enum: [PERIODIC, MATURITY, RENEWAL, PREMATURE] } }
+        - { name: q, in: query, schema: { type: string } }
+      responses: { '200': { description: "items, from, to, count, total (reversed vouchers excluded from the total)" }, '422': { description: VALIDATION } }
   /fd/payouts/run:
     post:
       summary: "Pay all due monthly/quarterly interest into members' savings, one voucher per FD (txn.approve)"

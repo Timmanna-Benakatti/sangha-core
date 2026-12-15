@@ -3,15 +3,19 @@ import {
   SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, SafetyCertificateOutlined, UserOutlined, DownOutlined,
 } from '@ant-design/icons'
 import { App, Badge, Button, Dropdown, Grid, Layout, Menu, Segmented, Select, Space } from 'antd'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { api } from '../api/client'
 import { useApprovals, useBranchSession } from '../api/queries'
+import type { FdList } from '../api/types'
 import { useSession } from '../auth/session'
 import { setLanguage, useLocalName } from '../i18n'
 
 const { Sider, Header, Content } = Layout
+type MenuItem = { key: string; icon?: React.ReactNode; label: React.ReactNode; children?: MenuItem[] }
 
 export function DayStrip() {
   const { t } = useTranslation()
@@ -50,8 +54,21 @@ export default function AppShell() {
   const name = useLocalName()
   const { auth, branch, selectBranch, signOut, can } = useSession()
   const approvals = useApprovals()
+  // FDs that mature within a week, or have matured and wait to be paid, show as a count on "Near maturity"
+  const fdAlerts = useQuery({
+    queryKey: ['fd', 'alerts', branch?.id],
+    queryFn: async () => { const l = await api<FdList>('/fd?view=SOON&days=7'); return l.count + l.matured },
+    enabled: !!branch && can('member.view'), staleTime: 5 * 60_000,
+  })
   const nav = useNavigate()
   const location = useLocation()
+  const [openKeys, setOpenKeys] = useState<string[]>(() => location.pathname.startsWith('/fd') ? ['fd-menu'] : [])
+  // Arriving on an FD screen (from a link or after sign-in) opens the FD menu
+  const [seenPath, setSeenPath] = useState(location.pathname)
+  if (seenPath !== location.pathname) {
+    setSeenPath(location.pathname)
+    if (location.pathname.startsWith('/fd') && !openKeys.includes('fd-menu')) setOpenKeys([...openKeys, 'fd-menu'])
+  }
   const screens = Grid.useBreakpoint()
   const { modal } = App.useApp()
   const idleNotice = useCallback(
@@ -68,7 +85,21 @@ export default function AppShell() {
       key: '/approvals', icon: <CheckSquareOutlined />,
       label: <Space>{t('nav.approvals')}<Badge count={pendingCount} size="small" color="#F4C04E" style={{ color: '#18211F' }} /></Space>,
     },
-    can('member.view') && { key: '/fd', icon: <SafetyCertificateOutlined />, label: t('nav.fd') },
+    can('member.view') && {
+      key: 'fd-menu', icon: <SafetyCertificateOutlined />, label: t('nav.fd'),
+      children: [
+        can('txn.post') && { key: '/fd/new', label: t('nav.fdMenu.new') },
+        { key: '/fd', label: t('nav.fdMenu.active') },
+        { key: '/fd/payouts', label: t('nav.fdMenu.payouts') },
+        { key: '/fd/payout-log', label: t('nav.fdMenu.log') },
+        { key: '/fd/premature', label: t('nav.fdMenu.premature') },
+        { key: '/fd/matured', label: t('nav.fdMenu.matured') },
+        {
+          key: '/fd/near-maturity',
+          label: <Space>{t('nav.fdMenu.soon')}{(fdAlerts.data ?? 0) > 0 && <Badge count={fdAlerts.data} size="small" color="#F4C04E" style={{ color: '#18211F' }} />}</Space>,
+        },
+      ].filter(Boolean) as MenuItem[],
+    },
     can('txn.post') && { key: '/books/new', icon: <FileTextOutlined />, label: t('nav.vouchers') },
     can('report.view') && { key: '/books/heads', icon: <PartitionOutlined />, label: t('nav.heads') },
     can('report.view') && { key: '/reports/trial-balance', icon: <AuditOutlined />, label: t('nav.trialBalance') },
@@ -76,24 +107,29 @@ export default function AppShell() {
     can('audit.view') && { key: '/activity', icon: <HistoryOutlined />, label: t('nav.activity') },
     can('user.manage') && { key: '/settings/users', icon: <IdcardOutlined />, label: t('nav.users') },
     can('settings.edit') && { key: '/settings', icon: <SettingOutlined />, label: t('nav.settings') },
-  ].filter(Boolean) as { key: string; icon: React.ReactNode; label: React.ReactNode }[]
+  ].filter(Boolean) as MenuItem[]
 
   // Receipts are opened from a member's passbook, so keep Members highlighted there
   const path = location.pathname.startsWith('/vouchers') ? '/members'
     : location.pathname.startsWith('/books/ledger') || location.pathname.startsWith('/books/vouchers') ? '/books/heads' : location.pathname
   const selected = items
-    .map(i => i.key)
+    .flatMap(i => i.children ? i.children.map(c => c.key) : [i.key])
     .filter(k => k === '/' ? path === '/' : path.startsWith(k))
     .sort((a, b) => b.length - a.length)[0] ?? '/'
 
   return (
     <Layout style={{ minHeight: '100%' }}>
-      <Sider width={236} breakpoint="lg" collapsedWidth={screens.xs ? 0 : 72}>
+      <Sider width={236} breakpoint="lg" collapsedWidth={screens.xs ? 0 : 72}
+        onCollapse={collapsed => {
+          // A collapsed menu forgets its open sections; on expanding, open the FD section again when on an FD screen
+          if (!collapsed && location.pathname.startsWith('/fd')) setOpenKeys(k => k.includes('fd-menu') ? k : [...k, 'fd-menu'])
+        }}>
         <div className="brand">
           <div className="brand-name">{name(auth?.sangha.nameEn, auth?.sangha.nameKn)}</div>
           <div className="brand-sub">{t('app.tagline')}</div>
         </div>
-        <Menu theme="dark" mode="inline" selectedKeys={[selected]} items={items} onClick={e => nav(e.key)} />
+        <Menu theme="dark" mode="inline" selectedKeys={[selected]} items={items} onClick={e => nav(e.key)}
+          openKeys={openKeys} onOpenChange={setOpenKeys} />
       </Sider>
       <Layout>
         <Header style={{ display: 'flex', alignItems: 'center', gap: screens.sm ? 16 : 6, borderBottom: '1px solid #D7DDD6' }}>

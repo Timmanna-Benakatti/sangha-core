@@ -25,19 +25,32 @@ public sealed record FdView(string AccountNo, long MemberId, string MemberNo, st
     long? OpenVoucherId, string? OpenVoucherNo, long? CloseVoucherId, string? CloseVoucherNo, string BranchCode, decimal Balance,
     IReadOnlyList<PayoutPeriod> Schedule);
 
-public sealed record FdListItem(string AccountNo, long MemberId, string MemberNo, string MemberName, string SchemeCode, string SchemeNameEn,
-    string SchemeNameKn, decimal Principal, decimal Rate, string InterestMode, DateOnly OpenedOn, DateOnly MaturityDate,
-    decimal MaturityAmount, string Status, DateOnly? ClosedOn);
+public sealed record FdListItem(string AccountNo, long MemberId, string MemberNo, string MemberName, string? MemberNameKn, string SchemeCode,
+    string SchemeNameEn, string SchemeNameKn, decimal Principal, decimal Rate, string InterestMode, DateOnly OpenedOn, int TenureDays,
+    DateOnly MaturityDate, decimal MaturityAmount, decimal InterestPaid, string Status, DateOnly? ClosedOn, string? ClosureType, string? OpenedBy);
 
-public sealed record FdListResult(IReadOnlyList<FdListItem> Items, int Active, int MaturingSoon, int Matured, int Closed,
-    decimal ActivePrincipal, int PayoutsDue, decimal PayoutsDueAmount);
+/// <summary>Filters for the FD registers. From/To are the opening date, or the closing date for the closed views.</summary>
+public sealed record FdListQuery(string? View = null, string? Q = null, long? MemberId = null, DateOnly? From = null, DateOnly? To = null,
+    string? Scheme = null, string? Mode = null, long? OpenedBy = null, int? Days = null);
+
+public sealed record FdMaker(long Id, string Name);
+
+public sealed record FdListResult(IReadOnlyList<FdListItem> Items, int Count, decimal TotalPrincipal, decimal TotalMaturity, DateOnly BusinessDate,
+    int Days, int Active, int MaturingSoon, int Matured, int Closed, decimal ActivePrincipal, int PayoutsDue, decimal PayoutsDueAmount,
+    IReadOnlyList<FdMaker> Makers);
+
+public sealed record FdPayoutLogItem(long VoucherId, string VoucherNo, DateOnly PaidOn, string Kind, string AccountNo, string MemberNo,
+    string MemberName, string? MemberNameKn, decimal Amount, string? PaidTo, string PaidVia, string? Narration, string PaidBy, bool Reversed);
+
+public sealed record FdPayoutLog(IReadOnlyList<FdPayoutLogItem> Items, DateOnly From, DateOnly To, int Count, decimal Total);
 
 public sealed record FdClosureQuote(string AccountNo, string Type, DateOnly ClosingOn, int DaysHeld, decimal Principal, decimal RateApplied,
     string RateBasis, decimal InterestEarned, decimal InterestPaid, decimal InterestNow, decimal Payable, bool Allowed, string? Blocker);
 
 public sealed record FdCloseInput(string To, string? RenewSchemeCode, int? RenewMonths, int? RenewDays, string IdempotencyKey);
 public sealed record FdCloseResult(string AccountNo, long VoucherId, string VoucherNo, decimal Payable, string? NewAccountNo);
-public sealed record FdPayoutDue(string AccountNo, string MemberName, string PayoutAccountNo, int Periods, decimal Amount);
+public sealed record FdPayoutDue(string AccountNo, string MemberNo, string MemberName, string InterestMode, string PayoutAccountNo, int Periods,
+    DateOnly PeriodFrom, DateOnly PeriodTo, decimal Amount);
 public sealed record FdPayoutRunResult(int Deposits, decimal Amount, IReadOnlyList<string> VoucherNos);
 
 /// <summary>
@@ -236,34 +249,62 @@ public static class FdService
             r.OpenVoucherId, r.OpenVoucherNo, r.CloseVoucherId, r.CloseVoucherNo, r.BranchCode, r.Balance, schedule);
     }
 
-    public static async Task<FdListResult> ListAsync(NpgsqlConnection conn, RequestContext ctx, string? view, string? q, long? memberId)
+    /// <summary>Views of the FD register.</summary>
+    public static readonly string[] Views = ["ACTIVE", "RUNNING", "SOON", "MATURED", "CLOSED", "PREMATURE", "PAID", "ALL"];
+
+    public static async Task<FdListResult> ListAsync(NpgsqlConnection conn, RequestContext ctx, FdListQuery query)
     {
         ctx.Require("member.view");
         var day = await DayAsync(conn, null, ctx);
-        var soon = day.AddDays(30);
-        var filter = (view ?? "ACTIVE").ToUpperInvariant() switch
+        var days = Math.Clamp(query.Days ?? 30, 1, 365);
+        var soon = day.AddDays(days);
+        var view = (query.View ?? "ACTIVE").ToUpperInvariant();
+        var closedView = view is "CLOSED" or "PREMATURE" or "PAID";
+        var filter = view switch
         {
+            "RUNNING" => "f.status = 'ACTIVE' AND f.maturity_date > @day",              // still running: can be closed early
             "SOON" => "f.status = 'ACTIVE' AND f.maturity_date > @day AND f.maturity_date <= @soon",
-            "MATURED" => "f.status = 'ACTIVE' AND f.maturity_date <= @day",
+            "MATURED" => "f.status = 'ACTIVE' AND f.maturity_date <= @day",             // matured, waiting to be paid
             "CLOSED" => "f.status = 'CLOSED'",
+            "PREMATURE" => "f.status = 'CLOSED' AND f.closure_type = 'PREMATURE'",
+            "PAID" => "f.status = 'CLOSED' AND f.closure_type = 'MATURITY'",            // paid or renewed at maturity
             "ALL" => "true",
             _ => "f.status = 'ACTIVE'",
         };
-        var term = (q ?? "").Trim();
+        var dateCol = closedView ? "f.closed_on" : "f.opened_on";
+        var order = view switch
+        {
+            "SOON" or "MATURED" => "f.maturity_date, s.account_no",
+            "CLOSED" or "PREMATURE" or "PAID" => "f.closed_on DESC, s.account_no DESC",
+            _ => "f.opened_on DESC, s.account_no DESC",
+        };
+        var term = (query.Q ?? "").Trim();
         var items = (await conn.QueryAsync<FdListItem>(
             $"""
-            SELECT s.account_no AS "AccountNo", m.id AS "MemberId", m.member_no AS "MemberNo", m.name_en AS "MemberName",
+            SELECT s.account_no AS "AccountNo", m.id AS "MemberId", m.member_no AS "MemberNo", m.name_en AS "MemberName", m.name_kn AS "MemberNameKn",
                    f.scheme_code AS "SchemeCode", sc.name_en AS "SchemeNameEn", sc.name_kn AS "SchemeNameKn", f.principal AS "Principal",
-                   f.rate AS "Rate", f.interest_mode AS "InterestMode", f.opened_on AS "OpenedOn", f.maturity_date AS "MaturityDate",
-                   f.maturity_amount AS "MaturityAmount", f.status AS "Status", f.closed_on AS "ClosedOn"
+                   f.rate AS "Rate", f.interest_mode AS "InterestMode", f.opened_on AS "OpenedOn", f.tenure_days AS "TenureDays",
+                   f.maturity_date AS "MaturityDate", f.maturity_amount AS "MaturityAmount", f.interest_paid AS "InterestPaid",
+                   f.status AS "Status", f.closed_on AS "ClosedOn", f.closure_type AS "ClosureType", u.full_name AS "OpenedBy"
               FROM fd_account f JOIN sub_account s ON s.id = f.sub_account_id JOIN member m ON m.id = f.member_id
               JOIN fd_scheme sc ON sc.code = f.scheme_code
+              LEFT JOIN voucher ov ON ov.id = f.open_voucher_id LEFT JOIN app_user u ON u.id = ov.maker_id
              WHERE s.branch_id = @b AND {filter}
                AND (@memberId::bigint IS NULL OR f.member_id = @memberId::bigint)
-               AND (@term = '' OR s.account_no ILIKE @like OR m.member_no ILIKE @like OR m.name_en ILIKE @like OR m.old_account_no = @term)
-             ORDER BY CASE WHEN f.status = 'ACTIVE' THEN f.maturity_date END, f.closed_on DESC NULLS LAST, s.account_no
-             LIMIT 1000
-            """, new { b = ctx.BranchId, day, soon, memberId, term, like = $"%{term}%" })).ToList();
+               AND (@from::date IS NULL OR {dateCol} >= @from::date)
+               AND (@to::date IS NULL OR {dateCol} <= @to::date)
+               AND (@scheme::text IS NULL OR f.scheme_code = @scheme::text)
+               AND (@mode::text IS NULL OR f.interest_mode = @mode::text)
+               AND (@openedBy::bigint IS NULL OR ov.maker_id = @openedBy::bigint)
+               AND (@term = '' OR s.account_no ILIKE @like OR m.member_no ILIKE @like OR m.name_en ILIKE @like
+                    OR coalesce(m.name_kn, '') ILIKE @like OR m.phone = @term OR m.old_account_no = @term)
+             ORDER BY {order}
+             LIMIT 5000
+            """, new
+            {
+                b = ctx.BranchId, day, soon, memberId = query.MemberId, from = query.From, to = query.To,
+                scheme = Blank(query.Scheme), mode = Blank(query.Mode), openedBy = query.OpenedBy, term, like = $"%{term}%",
+            })).ToList();
         var counts = await conn.QuerySingleAsync<(int Active, int Soon, int Matured, int Closed, decimal Principal)>(
             """
             SELECT count(*) FILTER (WHERE f.status = 'ACTIVE')::int,
@@ -273,8 +314,66 @@ public static class FdService
                    coalesce(sum(f.principal) FILTER (WHERE f.status = 'ACTIVE'), 0)
               FROM fd_account f JOIN sub_account s ON s.id = f.sub_account_id WHERE s.branch_id = @b
             """, new { b = ctx.BranchId, day, soon });
+        var makers = (await conn.QueryAsync<FdMaker>(
+            """
+            SELECT DISTINCT u.id AS "Id", u.full_name AS "Name"
+              FROM fd_account f JOIN sub_account s ON s.id = f.sub_account_id
+              JOIN voucher v ON v.id = f.open_voucher_id JOIN app_user u ON u.id = v.maker_id
+             WHERE s.branch_id = @b ORDER BY 2
+            """, new { b = ctx.BranchId })).ToList();
         var due = await DuePayoutsAsync(conn, null, ctx.BranchId, day);
-        return new FdListResult(items, counts.Active, counts.Soon, counts.Matured, counts.Closed, counts.Principal, due.Count, due.Sum(d => d.Amount));
+        return new FdListResult(items, items.Count, items.Sum(i => i.Principal), items.Sum(i => i.MaturityAmount), day, days,
+            counts.Active, counts.Soon, counts.Matured, counts.Closed, counts.Principal, due.Count, due.Sum(d => d.Amount), makers);
+    }
+
+    private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim().ToUpperInvariant();
+
+    /// <summary>
+    /// Every FD interest payment: the monthly/quarterly payouts into savings, and the interest settled when an FD
+    /// was closed (at maturity, early, or renewed). Read from the vouchers, so it always matches the books.
+    /// </summary>
+    public static async Task<FdPayoutLog> PayoutLogAsync(NpgsqlConnection conn, RequestContext ctx, DateOnly? from, DateOnly? to, string? kind, string? q)
+    {
+        ctx.Require("member.view");
+        var day = await DayAsync(conn, null, ctx);
+        var t = to ?? day;
+        var f = from ?? new DateOnly(t.Year, t.Month, 1);
+        if (f > t) throw new DomainException("VALIDATION", "the from date is after the to date");
+        var term = (q ?? "").Trim();
+        var items = (await conn.QueryAsync<FdPayoutLogItem>(
+            """
+            WITH v AS (
+                SELECT v.id, v.voucher_no, v.business_date, v.event_code, v.narration, v.maker_id,
+                       CASE WHEN v.event_code = 'FD_INTEREST' THEN regexp_replace(v.idempotency_key, '^FDINT-(.*)-[0-9]{8}$', '\1') END AS fd_no
+                  FROM voucher v
+                 WHERE v.branch_id = @b AND v.business_date BETWEEN @f AND @t AND v.event_code IN ('FD_INTEREST', 'FD_CLOSE', 'FD_RENEW')
+            ), rows AS (
+                SELECT v.id AS "VoucherId", v.voucher_no AS "VoucherNo", v.business_date AS "PaidOn",
+                       CASE WHEN v.event_code = 'FD_INTEREST' THEN 'PERIODIC' WHEN v.event_code = 'FD_RENEW' THEN 'RENEWAL' ELSE fa.closure_type END AS "Kind",
+                       s.account_no AS "AccountNo", m.member_no AS "MemberNo", m.name_en AS "MemberName", m.name_kn AS "MemberNameKn",
+                       (SELECT coalesce(sum(l.debit - l.credit), 0) FROM voucher_line l WHERE l.voucher_id = v.id AND l.gl_code = @gl) AS "Amount",
+                       pt.account_no AS "PaidTo",
+                       CASE pt.control_gl_code WHEN @cash THEN 'CASH' WHEN @fdGl THEN 'FD' ELSE 'SB' END AS "PaidVia",
+                       v.narration AS "Narration", u.full_name AS "PaidBy",
+                       EXISTS (SELECT 1 FROM voucher r WHERE r.reverses_voucher_id = v.id) AS "Reversed"
+                  FROM v
+                  LEFT JOIN sub_account fx ON fx.account_no = v.fd_no
+                  JOIN fd_account fa ON fa.sub_account_id = coalesce(fx.id, (SELECT c.sub_account_id FROM fd_account c WHERE c.close_voucher_id = v.id))
+                  JOIN sub_account s ON s.id = fa.sub_account_id
+                  JOIN member m ON m.id = fa.member_id
+                  JOIN app_user u ON u.id = v.maker_id
+                  LEFT JOIN LATERAL (
+                      SELECT ps.account_no, ps.control_gl_code FROM voucher_line l JOIN sub_account ps ON ps.id = l.sub_account_id
+                       WHERE l.voucher_id = v.id AND l.credit > 0 AND l.gl_code <> @gl ORDER BY l.line_no LIMIT 1) pt ON true
+            )
+            SELECT * FROM rows
+             WHERE "Amount" <> 0
+               AND (@kind::text IS NULL OR "Kind" = @kind::text)
+               AND (@term = '' OR "AccountNo" ILIKE @like OR "MemberNo" ILIKE @like OR "MemberName" ILIKE @like OR "VoucherNo" ILIKE @like)
+             ORDER BY "PaidOn" DESC, "VoucherId" DESC
+             LIMIT 5000
+            """, new { b = ctx.BranchId, f, t, gl = InterestGl, cash = CashGl, fdGl = FdGl, kind = Blank(kind), term, like = $"%{term}%" })).ToList();
+        return new FdPayoutLog(items, f, t, items.Count, items.Where(i => !i.Reversed).Sum(i => i.Amount));
     }
 
     // ------------------------------------------------------------------ interest payouts
@@ -294,7 +393,8 @@ public static class FdService
         {
             var periods = FdMath.PayoutSchedule(r.Principal, r.Rate, r.InterestMode, r.OpenedOn, r.MaturityDate)
                 .Where(p => p.To > r.PaidTill && p.To <= day && p.To < r.MaturityDate).ToList(); // the last period is paid at closure
-            if (periods.Count > 0) due.Add(new FdPayoutDue(r.AccountNo, r.MemberName, r.PayoutAccountNo!, periods.Count, periods.Sum(p => p.Interest)));
+            if (periods.Count > 0) due.Add(new FdPayoutDue(r.AccountNo, r.MemberNo, r.MemberName, r.InterestMode, r.PayoutAccountNo!, periods.Count,
+                periods[0].From, periods.Max(p => p.To), periods.Sum(p => p.Interest)));
         }
         return due;
     }

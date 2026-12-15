@@ -261,10 +261,27 @@ export interface FdView {
   closeVoucherId: number | null; closeVoucherNo: string | null; branchCode: string; balance: Money; schedule: PayoutPeriod[]
 }
 export interface FdListItem {
-  accountNo: string; memberId: number; memberNo: string; memberName: string; schemeCode: string; schemeNameEn: string; schemeNameKn: string
-  principal: Money; rate: Money; interestMode: FdMode; openedOn: string; maturityDate: string; maturityAmount: Money; status: string; closedOn: string | null
+  accountNo: string; memberId: number; memberNo: string; memberName: string; memberNameKn: string | null; schemeCode: string
+  schemeNameEn: string; schemeNameKn: string; principal: Money; rate: Money; interestMode: FdMode; openedOn: string; tenureDays: number
+  maturityDate: string; maturityAmount: Money; interestPaid: Money; status: 'ACTIVE' | 'CLOSED'; closedOn: string | null
+  closureType: 'MATURITY' | 'PREMATURE' | null; openedBy: string | null
 }
-export interface FdList { items: FdListItem[]; active: number; maturingSoon: number; matured: number; closed: number; activePrincipal: Money; payoutsDue: number; payoutsDueAmount: Money }
+export type FdListView = 'ACTIVE' | 'RUNNING' | 'SOON' | 'MATURED' | 'CLOSED' | 'PREMATURE' | 'PAID' | 'ALL'
+export interface FdList {
+  items: FdListItem[]; count: number; totalPrincipal: Money; totalMaturity: Money; businessDate: string; days: number
+  active: number; maturingSoon: number; matured: number; closed: number; activePrincipal: Money; payoutsDue: number; payoutsDueAmount: Money
+  makers: { id: number; name: string }[]
+}
+export interface FdPayoutDue {
+  accountNo: string; memberNo: string; memberName: string; interestMode: FdMode; payoutAccountNo: string; periods: number
+  periodFrom: string; periodTo: string; amount: Money
+}
+export type FdPayoutKind = 'PERIODIC' | 'MATURITY' | 'PREMATURE' | 'RENEWAL'
+export interface FdPayoutLogItem {
+  voucherId: number; voucherNo: string; paidOn: string; kind: FdPayoutKind; accountNo: string; memberNo: string; memberName: string
+  memberNameKn: string | null; amount: Money; paidTo: string | null; paidVia: 'SB' | 'CASH' | 'FD'; narration: string | null; paidBy: string; reversed: boolean
+}
+export interface FdPayoutLog { items: FdPayoutLogItem[]; from: string; to: string; count: number; total: Money }
 export interface FdClosureQuote {
   accountNo: string; type: 'MATURITY' | 'PREMATURE' | 'CLOSED'; closingOn: string; daysHeld: number; principal: Money; rateApplied: Money
   rateBasis: 'CONTRACT' | 'SAVINGS' | 'HELD_PERIOD' | ''; interestEarned: Money; interestPaid: Money; interestNow: Money; payable: Money

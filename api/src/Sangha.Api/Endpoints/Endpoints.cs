@@ -378,10 +378,16 @@ public static class Endpoints
             var (conn, rc) = await ctx.ForBranchAsync();
             return Results.Ok(await FdService.OpenAsync(conn, rc, req));
         });
-        secured.MapGet("/fd", async (string? view, string? q, long? memberId, ApiContext ctx) =>
+        secured.MapGet("/fd", async (string? view, string? q, long? memberId, DateOnly? from, DateOnly? to, string? scheme, string? mode,
+            long? openedBy, int? days, ApiContext ctx) =>
         {
             var (conn, rc) = await ctx.ForBranchAsync();
-            return Results.Ok(await FdService.ListAsync(conn, rc, view, q, memberId));
+            return Results.Ok(await FdService.ListAsync(conn, rc, new FdListQuery(view, q, memberId, from, to, scheme, mode, openedBy, days)));
+        });
+        secured.MapGet("/fd/payouts/log", async (DateOnly? from, DateOnly? to, string? kind, string? q, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FdService.PayoutLogAsync(conn, rc, from, to, kind, q));
         });
         secured.MapGet("/fd/payouts/due", async (ApiContext ctx) =>
         {

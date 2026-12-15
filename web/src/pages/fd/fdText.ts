@@ -13,3 +13,10 @@ export function tenureText(s: Pick<FdScheme, 'minDays' | 'maxDays'>, t: TFunctio
   if (s.maxDays < 365) return t('fd.daysRange', { from: s.minDays, to: s.maxDays })
   return `${one(s.minDays, false)} – ${one(s.maxDays, true)}`
 }
+
+/** An FD's own period: "12 months" when it was opened in months, otherwise "555 days". */
+export function periodText(days: number, t: TFunction): string {
+  const months = Math.round(days / 30.42)
+  if (days >= 365 && Math.abs(months * 30.42 - days) <= 3) return t('fd.months', { count: months })
+  return t('fd.days', { count: days })
+}

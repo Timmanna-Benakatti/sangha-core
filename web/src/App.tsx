@@ -24,7 +24,9 @@ const LedgerPage = lazy(() => import('./pages/books/LedgerPage'))
 const SanghaProfilePage = lazy(() => import('./pages/settings/SanghaProfilePage'))
 const OpeningBalancesPage = lazy(() => import('./pages/settings/OpeningBalancesPage'))
 const FdSchemesPage = lazy(() => import('./pages/settings/FdSchemesPage'))
-const FdList = lazy(() => import('./pages/fd/FdList'))
+const FdRegister = lazy(() => import('./pages/fd/FdRegister'))
+const FdPayouts = lazy(() => import('./pages/fd/FdPayouts'))
+const FdPayoutLog = lazy(() => import('./pages/fd/FdPayoutLog'))
 const FdPage = lazy(() => import('./pages/fd/FdPage'))
 const FdOpen = lazy(() => import('./pages/fd/FdOpen'))
 const AdmissionChargesPage = lazy(() => import('./pages/settings/AdmissionChargesPage'))
@@ -63,7 +65,13 @@ export default function App() {
           <Route path="settings/profile" element={<Guard permission="settings.edit"><SanghaProfilePage /></Guard>} />
           <Route path="settings/opening" element={<Guard permission="settings.edit"><OpeningBalancesPage /></Guard>} />
           <Route path="settings/fd-schemes" element={<Guard permission="settings.edit"><FdSchemesPage /></Guard>} />
-          <Route path="fd" element={<Guard permission="member.view"><FdList /></Guard>} />
+          <Route path="fd" element={<Guard permission="member.view"><FdRegister kind="active" /></Guard>} />
+          <Route path="fd/new" element={<Guard permission="txn.post"><FdOpen /></Guard>} />
+          <Route path="fd/payouts" element={<Guard permission="member.view"><FdPayouts /></Guard>} />
+          <Route path="fd/payout-log" element={<Guard permission="member.view"><FdPayoutLog /></Guard>} />
+          <Route path="fd/premature" element={<Guard permission="member.view"><FdRegister kind="premature" /></Guard>} />
+          <Route path="fd/matured" element={<Guard permission="member.view"><FdRegister kind="matured" /></Guard>} />
+          <Route path="fd/near-maturity" element={<Guard permission="member.view"><FdRegister kind="soon" /></Guard>} />
           <Route path="fd/:accountNo" element={<Guard permission="member.view"><FdPage /></Guard>} />
           <Route path="members/:id/fd/new" element={<Guard permission="txn.post"><FdOpen /></Guard>} />
           <Route path="settings/users" element={<Guard permission="user.manage"><UsersPage /></Guard>} />

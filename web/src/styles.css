@@ -642,3 +642,26 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
   .scheme-card { padding: 10px; }
   .scheme-rate { font-size: 20px; }
 }
+
+/* FD registers: one row of filters, then the total of what is shown */
+.fd-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.fd-total {
+  display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline;
+  padding: 10px 16px; margin-bottom: 12px; border-radius: 8px;
+  background: #1E5B4F; color: #F5F7F4;
+}
+.fd-total strong { color: #fff; font-size: 15px; }
+.fd-total span:first-child { font-weight: 600; margin-right: auto; }
+@media (max-width: 640px) {
+  .fd-filters > * { width: 100% !important; }
+  .fd-total span:first-child { width: 100%; }
+}
+.row-reversed td { color: #8A948F; text-decoration: line-through; }
+/* Sub-menu items sit a little closer to the edge so a count badge fits beside the longer names */
+.ant-menu-inline .ant-menu-sub.ant-menu-inline > .ant-menu-item { padding-left: 40px !important; }
+/* FD registers on a phone: one card per FD instead of a wide table */
+.fd-cards { display: grid; gap: 10px; }
+.fd-card { background: #fff; border: 1px solid #D7DDD6; border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; cursor: pointer; }
+.fd-card-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.fd-card-amounts { display: flex; justify-content: space-between; gap: 8px; }
+.fd-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }

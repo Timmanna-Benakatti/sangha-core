@@ -90,6 +90,37 @@ public sealed class FdTests(FdFixture api) : IClassFixture<FdFixture>
         Assert.Equal(Dec(tb.GetProperty("totalDebit")), Dec(tb.GetProperty("totalCredit")));
         var list = await (await manager.GetAsync("/api/fd?view=ACTIVE")).BodyAsync();
         Assert.Equal(2, list.GetProperty("active").GetInt32());
+
+        // The registers filter and total what they show
+        Assert.Equal(2, list.GetProperty("count").GetInt32());
+        Assert.Equal(20000m + 10000m + interest, Dec(list.GetProperty("totalPrincipal")));
+        string[] Nos(JsonElement l) => l.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("accountNo").GetString()!).ToArray();
+        var bySchemeList = await (await manager.GetAsync("/api/fd?view=ACTIVE&scheme=SS555")).BodyAsync();
+        Assert.Equal([fdNo], Nos(bySchemeList));
+        Assert.False(string.IsNullOrEmpty(bySchemeList.GetProperty("items")[0].GetProperty("openedBy").GetString()));
+        Assert.Equal([newNo], Nos(await (await manager.GetAsync("/api/fd?view=ACTIVE&from=2027-01-01")).BodyAsync()));
+        Assert.Equal([fdNo], Nos(await (await manager.GetAsync("/api/fd?view=RUNNING&mode=CUMULATIVE&q=" + fdNo)).BodyAsync()));
+        Assert.Equal([newNo], Nos(await (await manager.GetAsync("/api/fd?view=SOON&days=365")).BodyAsync()));
+        Assert.Empty(Nos(await (await manager.GetAsync("/api/fd?view=SOON")).BodyAsync()));
+        Assert.Equal([misNo], Nos(await (await manager.GetAsync("/api/fd?view=PREMATURE")).BodyAsync()));
+        Assert.Equal([shortNo], Nos(await (await manager.GetAsync("/api/fd?view=PAID")).BodyAsync()));
+        var cashierId = list.GetProperty("makers").EnumerateArray().Single(m => m.GetProperty("name").GetString() == bySchemeList.GetProperty("items")[0].GetProperty("openedBy").GetString()).GetProperty("id").GetInt64();
+        Assert.Equal(4, (await (await manager.GetAsync($"/api/fd?view=ALL&openedBy={cashierId}")).BodyAsync()).GetProperty("count").GetInt32());
+
+        // The payout log reads every interest payment back from the vouchers
+        var log = await (await manager.GetAsync("/api/fd/payouts/log?from=2026-10-01&to=2027-01-31")).BodyAsync();
+        Assert.Equal(3, log.GetProperty("count").GetInt32());
+        Assert.Equal(earned + interest, Dec(log.GetProperty("total")));
+        var periodic = (await (await manager.GetAsync("/api/fd/payouts/log?from=2026-10-01&to=2027-01-31&kind=PERIODIC")).BodyAsync()).GetProperty("items").EnumerateArray().Single();
+        Assert.Equal(misNo, periodic.GetProperty("accountNo").GetString());
+        Assert.Equal(161.46m, Dec(periodic.GetProperty("amount")));
+        Assert.Equal("SB-KLD-000003", periodic.GetProperty("paidTo").GetString());
+        Assert.Equal("SB", periodic.GetProperty("paidVia").GetString());
+        var renewal = log.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("kind").GetString() == "RENEWAL");
+        Assert.Equal(shortNo, renewal.GetProperty("accountNo").GetString());
+        Assert.Equal("FD", renewal.GetProperty("paidVia").GetString());
+        Assert.Equal(earned - 161.46m, Dec(log.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("kind").GetString() == "PREMATURE").GetProperty("amount")));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await manager.GetAsync("/api/fd/payouts/log?from=2027-02-01&to=2027-01-01")).StatusCode);
     }
 
     [Fact]
