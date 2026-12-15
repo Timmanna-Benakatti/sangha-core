@@ -489,7 +489,7 @@ public static partial class MemberService
     }
 
     /// <summary>Checks the file's first bytes, so a renamed file of another type is refused.</summary>
-    private static bool LooksLike(byte[] b, string contentType) => contentType switch
+    internal static bool LooksLike(byte[] b, string contentType) => contentType switch
     {
         "image/jpeg" => b.Length > 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF,
         "image/png" => b.Length > 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47,

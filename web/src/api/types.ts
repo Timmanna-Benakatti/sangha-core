@@ -120,7 +120,7 @@ export interface Receipt {
   mode: 'CASH' | 'TRANSFER'; reversesVoucherNo: string | null; reversesVoucherId: number | null
   reversedByVoucherNo: string | null; reversedByVoucherId: number | null; reversalReason: string | null
   total: Money; printCount: number
-  sangha: { nameEn: string; nameKn: string; registrationNo: string | null; addressEn: string | null; addressKn: string | null; phone: string | null; branchNameEn: string; branchNameKn: string }
+  sangha: { nameEn: string; nameKn: string; registrationNo: string | null; addressEn: string | null; addressKn: string | null; phone: string | null; branchNameEn: string; branchNameKn: string; branchCode: string }
   member: { id: number; memberNo: string; nameEn: string; nameKn: string | null; fatherOrSpouse: string | null; phone: string | null } | null
   lines: ReceiptLine[]
 }
@@ -215,3 +215,13 @@ export interface Ledger {
   opening: Money; totalDebit: Money; totalCredit: Money; closing: Money; lines: LedgerLine[]; truncated: boolean
 }
 export interface ApprovalLine { glCode: string; nameEn: string; nameKn: string; accountNo: string | null; debit: Money; credit: Money }
+
+export interface BranchProfile {
+  id: number; code: string; nameEn: string; nameKn: string; isHeadOffice: boolean; status: string
+  addressEn: string | null; addressKn: string | null; pinCode: string | null; phone: string | null
+}
+export interface SanghaProfile {
+  code: string; nameEn: string; nameKn: string; registeredAct: 'KCS_1959' | 'SOUHARDA_1997'; registrationNo: string | null
+  registeredOn: string | null; addressEn: string | null; addressKn: string | null; pinCode: string | null; phone: string | null
+  email: string | null; pan: string | null; tan: string | null; hasLogo: boolean; version: number; branches: BranchProfile[]
+}

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '../auth/session'
-import { api } from './client'
-import type { AdmissionCharge, Approval, Session } from './types'
+import { api, apiBlobUrl } from './client'
+import type { AdmissionCharge, Approval, SanghaProfile, Session } from './types'
 
 /** Session info for the selected branch, including the business day. */
 export function useBranchSession() {
@@ -37,4 +37,25 @@ export function useApprovals() {
 /** Charges a new member pays besides shares (admission fee, funds), as set by the sangha. */
 export function useAdmissionCharges() {
   return useQuery({ queryKey: ['admission-charges'], queryFn: () => api<AdmissionCharge[]>('/settings/admission-charges'), staleTime: 60_000 })
+}
+
+/** The sangha's letterhead details; changes rarely, so cached for the session. */
+export function useSanghaProfile() {
+  const { branch } = useSession()
+  return useQuery({
+    queryKey: ['sangha-profile'],
+    queryFn: () => api<SanghaProfile>('/settings/profile'),
+    enabled: !!branch,
+    staleTime: 10 * 60_000,
+  })
+}
+
+/** An object URL for the logo, refetched whenever the profile changes. */
+export function useLogoUrl(profile: SanghaProfile | undefined) {
+  return useQuery({
+    queryKey: ['sangha-logo', profile?.version],
+    queryFn: () => apiBlobUrl('/settings/profile/logo'),
+    enabled: !!profile?.hasLogo,
+    staleTime: Infinity,
+  })
 }

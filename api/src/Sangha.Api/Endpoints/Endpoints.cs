@@ -309,6 +309,41 @@ public static class Endpoints
             return Results.NoContent();
         });
 
+        // ---------------- Sangha profile ----------------
+        secured.MapGet("/settings/profile", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await SanghaProfileService.GetAsync(conn, rc));
+        });
+        secured.MapPut("/settings/profile", async (ProfileUpdate req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await SanghaProfileService.UpdateAsync(conn, rc, req));
+        });
+        secured.MapPut("/settings/branches/{id:long}", async (long id, BranchUpdate req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await SanghaProfileService.UpdateBranchAsync(conn, rc, id, req));
+        });
+        secured.MapGet("/settings/profile/logo", async (ApiContext ctx, HttpResponse response) =>
+        {
+            var (conn, _) = await ctx.ForBranchAsync();
+            var logo = await SanghaProfileService.LogoAsync(conn);
+            if (logo is null) return Results.NotFound();
+            response.Headers.CacheControl = "private, max-age=86400";
+            return Results.File(logo.Value.Bytes, logo.Value.Mime);
+        });
+        secured.MapPut("/settings/profile/logo", async (LogoInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await SanghaProfileService.SetLogoAsync(conn, rc, req));
+        });
+        secured.MapDelete("/settings/profile/logo", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await SanghaProfileService.SetLogoAsync(conn, rc, null));
+        });
+
         // ---------------- Manual vouchers and account heads ----------------
         secured.MapGet("/vouchers/options", async (ApiContext ctx) =>
         {

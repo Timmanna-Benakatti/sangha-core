@@ -6,9 +6,9 @@ import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../api/client'
-import { useBranchSession } from '../../api/queries'
-import type { ClosurePreview, MemberDetail, Receipt } from '../../api/types'
+import type { ClosurePreview, MemberDetail } from '../../api/types'
 import { Money } from '../../components/Money'
+import { Letterhead } from '../../components/Letterhead'
 import { useErrorText, useLocalName } from '../../i18n'
 import { amountInWords, toPaise } from '../../lib/money'
 
@@ -23,14 +23,8 @@ export default function ClosureForm() {
   const name = useLocalName()
   const errorText = useErrorText()
   const nav = useNavigate()
-  const session = useBranchSession()
   const member = useQuery({ queryKey: ['member', id], queryFn: () => api<MemberDetail>(`/members/${id}`) })
   const preview = useQuery({ queryKey: ['closure', id], queryFn: () => api<ClosurePreview>(`/members/${id}/closure`) })
-  const letterhead = useQuery({
-    queryKey: ['receipt', String(member.data?.admissionVoucherId)],
-    queryFn: () => api<Receipt>(`/vouchers/${member.data!.admissionVoucherId}/receipt`),
-    enabled: !!member.data?.admissionVoucherId,
-  })
 
   useEffect(() => {
     const el = document.createElement('style')
@@ -44,7 +38,6 @@ export default function ClosureForm() {
   if (member.isLoading || preview.isLoading) return <div className="page"><Skeleton active /></div>
   if (!m || !p) return <div className="page"><Alert type="error" showIcon title={errorText(member.error ?? preview.error)} /></div>
 
-  const sangha = letterhead.data?.sangha ?? (session.data ? { ...session.data.sangha, registrationNo: null, addressEn: null, addressKn: null, phone: null } : undefined)
   const blank = <span className="form-blank" />
   const Field = ({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) => (
     <div className={`form-field${wide ? ' wide' : ''}`}><span className="form-label">{label}</span><span className="form-value">{children ?? blank}</span></div>
@@ -60,14 +53,7 @@ export default function ClosureForm() {
       </Space>
 
       <article className="form-sheet">
-        <header className="receipt-head">
-          <div className="receipt-sangha-kn" lang="kn">{sangha?.nameKn}</div>
-          <div className="receipt-sangha-en">{sangha?.nameEn}</div>
-          <div className="receipt-sangha-meta">
-            {sangha?.registrationNo && <span>{t('receipt.regNo')} {sangha.registrationNo}</span>}
-            <span>{name(m.homeBranchNameEn, m.homeBranchNameKn)}</span>
-          </div>
-        </header>
+        <Letterhead branch={{ nameEn: m.homeBranchNameEn }} />
 
         <h1 className="form-title" style={{ marginTop: 16 }}><span lang="kn">ಸದಸ್ಯತ್ವ ಮುಕ್ತಾಯ ಅರ್ಜಿ</span> · Application for Closure of Membership</h1>
         <p className="form-to">{t('mform.to')}</p>

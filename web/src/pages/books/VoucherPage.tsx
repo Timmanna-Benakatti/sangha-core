@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../api/client'
 import type { TxnResult, VoucherView } from '../../api/types'
 import { useSession } from '../../auth/session'
+import { Letterhead } from '../../components/Letterhead'
 import { useErrorText, useLocalName } from '../../i18n'
 import { amountInWords, formatMoney, toPaise } from '../../lib/money'
 
@@ -22,7 +23,7 @@ export default function VoucherPage() {
   const { message } = App.useApp()
   const nav = useNavigate()
   const qc = useQueryClient()
-  const { auth, can } = useSession()
+  const { can } = useSession()
   const [reverseOpen, setReverseOpen] = useState(false)
   const [reason, setReason] = useState('')
 
@@ -73,13 +74,8 @@ export default function VoucherPage() {
       )}
 
       <article className={`voucher-sheet${v.reversedById ? ' is-reversed' : ''}`}>
-        <header className="voucher-head">
-          <div>
-            <div className="voucher-sangha">{name(auth?.sangha.nameEn, auth?.sangha.nameKn)}</div>
-            <div className="muted small">{name(v.branchNameEn, v.branchNameKn)} ({v.branchCode})</div>
-          </div>
-          <div className="voucher-title">{both(`vouchers.titles.${title}`)}</div>
-        </header>
+        <Letterhead branch={{ code: v.branchCode }} />
+        <div className="voucher-title-row"><div className="voucher-title">{both(`vouchers.titles.${title}`)}</div></div>
 
         <dl className="voucher-meta">
           <div><dt>{t('vouchers.no')}</dt><dd className="num">{v.voucherNo}</dd></div>

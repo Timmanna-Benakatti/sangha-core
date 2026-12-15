@@ -1,0 +1,21 @@
+import { Tabs } from 'antd'
+import { useTranslation } from 'react-i18next'
+import { useLocation, useNavigate } from 'react-router-dom'
+
+/** Tabs across the settings pages. */
+export function SettingsNav() {
+  const { t } = useTranslation()
+  const nav = useNavigate()
+  const { pathname } = useLocation()
+  return (
+    <Tabs
+      className="no-print settings-nav"
+      activeKey={pathname}
+      onChange={k => nav(k)}
+      items={[
+        { key: '/settings/profile', label: t('profile.title') },
+        { key: '/settings/admission-charges', label: t('charges.settingsTitle') },
+      ]}
+    />
+  )
+}

@@ -9,7 +9,7 @@ namespace Sangha.Core.Reports;
 // the cash drawer line is left out; what remains is what was paid in or paid out, and for what.
 
 public sealed record ReceiptSangha(string NameEn, string NameKn, string? RegistrationNo, string? AddressEn, string? AddressKn,
-    string? Phone, string BranchNameEn, string BranchNameKn);
+    string? Phone, string BranchNameEn, string BranchNameKn, string BranchCode = "");
 
 public sealed record ReceiptMember(long Id, string MemberNo, string NameEn, string? NameKn, string? FatherOrSpouse, string? Phone);
 
@@ -33,7 +33,7 @@ public static class ReceiptService
                    coalesce(mk.full_name, mk.username) AS maker_name, ck.full_name AS checker_name,
                    rv.voucher_no AS reverses_no, rv.id AS reverses_id,
                    rb.voucher_no AS reversed_by_no, rb.id AS reversed_by_id, rb.narration AS reversal_reason,
-                   b.name_en AS branch_en, b.name_kn AS branch_kn
+                   b.name_en AS branch_en, b.name_kn AS branch_kn, b.code AS branch_code
               FROM voucher v
               JOIN branch b         ON b.id = v.branch_id
               JOIN app_user mk      ON mk.id = v.maker_id
@@ -83,7 +83,7 @@ public static class ReceiptService
         return new Receipt(v.Id, v.VoucherNo, v.VoucherType, v.EventCode, v.BusinessDate, v.PostedAt, v.Narration, v.MakerName, v.CheckerName,
             cashSide.Count > 0 ? "CASH" : "TRANSFER",
             v.ReversesNo, v.ReversesId, v.ReversedByNo, v.ReversedById, v.ReversalReason, total,
-            new ReceiptSangha(sangha.NameEn, sangha.NameKn, sangha.Reg, sangha.AddrEn, sangha.AddrKn, sangha.Phone, v.BranchEn, v.BranchKn),
+            new ReceiptSangha(sangha.NameEn, sangha.NameKn, sangha.Reg, sangha.AddrEn, sangha.AddrKn, sangha.Phone, v.BranchEn, v.BranchKn, v.BranchCode),
             member, lines, printCount);
     }
 
@@ -100,7 +100,7 @@ public static class ReceiptService
 
     private sealed record Head(long Id, string VoucherNo, string VoucherType, string EventCode, DateOnly BusinessDate, DateTime PostedAt,
         string? Narration, string MakerName, string? CheckerName, string? ReversesNo, long? ReversesId,
-        string? ReversedByNo, long? ReversedById, string? ReversalReason, string BranchEn, string BranchKn);
+        string? ReversedByNo, long? ReversedById, string? ReversalReason, string BranchEn, string BranchKn, string BranchCode);
 
     private sealed record LineRow(short LineNo, string GlCode, string GlEn, string GlKn, decimal Debit, decimal Credit,
         string? AccountNo, string? OwnerType, long? MemberId, string? Kind, string? ProductEn, string? ProductKn, decimal? RunningBalance);

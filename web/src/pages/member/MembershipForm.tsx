@@ -6,9 +6,9 @@ import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../api/client'
-import { useBranchSession } from '../../api/queries'
 import type { AddressDto, MemberDetail, Receipt } from '../../api/types'
 import { Money } from '../../components/Money'
+import { Letterhead } from '../../components/Letterhead'
 import { useErrorText, useLocalName } from '../../i18n'
 import { amountInWords, toPaise } from '../../lib/money'
 import { useDocUrl } from './shared'
@@ -30,7 +30,6 @@ export default function MembershipForm() {
     queryFn: () => api<Receipt>(`/vouchers/${m!.admissionVoucherId}/receipt`),
     enabled: !!m?.admissionVoucherId,
   })
-  const session = useBranchSession()
   const photo = useDocUrl(id, 'PHOTO', !!m?.documents.includes('PHOTO'))
   const signature = useDocUrl(id, 'SIGNATURE', !!m?.documents.includes('SIGNATURE'))
 
@@ -44,8 +43,6 @@ export default function MembershipForm() {
   if (member.isLoading) return <div className="page"><Skeleton active /></div>
   if (member.isError || !m) return <div className="page"><Alert type="error" showIcon title={errorText(member.error)} /></div>
 
-  // The letterhead comes with the admission receipt; members brought over from old books have none, so fall back to the session
-  const sangha = admission.data?.sangha ?? (session.data ? { ...session.data.sangha, registrationNo: null, addressEn: null, addressKn: null, phone: null } : undefined)
   const blank = <span className="form-blank" />
   const v = (x: ReactNode) => (x === null || x === undefined || x === '' ? blank : x)
   const addr = (a?: AddressDto) => a && (a.line || a.villageCity)
@@ -69,16 +66,7 @@ export default function MembershipForm() {
       </Space>
 
       <article className="form-sheet">
-        <header className="receipt-head">
-          <div className="receipt-sangha-kn" lang="kn">{sangha?.nameKn}</div>
-          <div className="receipt-sangha-en">{sangha?.nameEn}</div>
-          <div className="receipt-sangha-meta">
-            {sangha?.registrationNo && <span>{t('receipt.regNo')} {sangha.registrationNo}</span>}
-            <span>{name(m.homeBranchNameEn, m.homeBranchNameKn)}</span>
-            {sangha && (sangha.addressEn || sangha.addressKn) && <span>{name(sangha.addressEn ?? '', sangha.addressKn ?? '')}</span>}
-            {sangha?.phone && <span>☎ {sangha.phone}</span>}
-          </div>
-        </header>
+        <Letterhead branch={{ nameEn: m.homeBranchNameEn }} />
 
         <div className="form-title-row">
           <div>

@@ -33,11 +33,12 @@ export function activityDetails(action: string, detailsJson: string | null, t: T
     return (
       <>
         {target && <div><strong>{target}</strong></div>}
-        {section && section !== 'USER' && <div>{t(`member.edit.logged.${section}`, { defaultValue: section })}</div>}
+        {section && section !== 'USER' && <div>{t(section === 'PROFILE' || section === 'BRANCH' ? `profile.logged.${section}` : `member.edit.logged.${section}`, { defaultValue: section })}</div>}
         <ul className="activity-changes">
           {changes.filter(c => get(c, 'from') || get(c, 'to')).map((c, i) => {
             const field = String(get(c, 'field'))
-            return <li key={i}><span className="muted">{t(`member.fields.${field}`, { defaultValue: field })}:</span>{' '}
+            const label = section === 'PROFILE' || section === 'BRANCH' ? t(`profile.fields.${field}`, { defaultValue: field }) : t(`member.fields.${field}`, { defaultValue: field })
+            return <li key={i}><span className="muted">{label}:</span>{' '}
               <s>{showValue(field, get(c, 'from'))}</s> → <strong>{showValue(field, get(c, 'to'))}</strong></li>
           })}
         </ul>

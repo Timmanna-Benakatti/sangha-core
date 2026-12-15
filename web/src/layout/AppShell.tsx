@@ -74,7 +74,7 @@ export default function AppShell() {
     can('report.view') && { key: '/reports/day-book', icon: <BookOutlined />, label: t('nav.dayBook') },
     can('audit.view') && { key: '/activity', icon: <HistoryOutlined />, label: t('nav.activity') },
     can('user.manage') && { key: '/settings/users', icon: <IdcardOutlined />, label: t('nav.users') },
-    can('settings.edit') && { key: '/settings/admission-charges', icon: <SettingOutlined />, label: t('nav.settings') },
+    can('settings.edit') && { key: '/settings', icon: <SettingOutlined />, label: t('nav.settings') },
   ].filter(Boolean) as { key: string; icon: React.ReactNode; label: React.ReactNode }[]
 
   // Receipts are opened from a member's passbook, so keep Members highlighted there

@@ -8,6 +8,7 @@ import type { AdmissionCharge } from '../../api/types'
 import { useSession } from '../../auth/session'
 import { useErrorText, useLocalName } from '../../i18n'
 import { fromPaise, toPaise } from '../../lib/money'
+import { SettingsNav } from './SettingsNav'
 
 type Draft = { amount: string; isActive: boolean; defaultOn: boolean }
 
@@ -46,7 +47,8 @@ export default function AdmissionChargesPage() {
 
   return (
     <div className="page">
-      <h1 className="page-title">{t('charges.settingsTitle')}</h1>
+      <h1 className="page-title">{t('nav.settings')}</h1>
+      <SettingsNav />
       <p className="muted" style={{ maxWidth: '72ch' }}>{t('charges.settingsIntro')}</p>
       {charges.isError && <Alert type="error" showIcon title={errorText(charges.error)} />}
       {charges.isLoading ? <Skeleton active /> : (

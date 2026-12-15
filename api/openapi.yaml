@@ -708,6 +708,35 @@ components:
     get:
       summary: "Staff for the activity log filter"
       responses: { '200': { description: Staff } }
+  /settings/profile:
+    get:
+      summary: "Sangha letterhead details: names, Act, registration, address, contacts, PAN/TAN, logo flag, branches"
+      responses: { '200': { description: Profile } }
+    put:
+      summary: "Update the profile (settings.edit); name, Act and registration only by an administrator"
+      responses:
+        '200': { description: Profile }
+        '403': { description: "Legal identity changed by a non-administrator" }
+  /settings/branches/{id}:
+    put:
+      summary: "Branch address, PIN and phone (own branch for managers); names only by an administrator"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Profile } }
+  /settings/profile/logo:
+    get:
+      summary: "The logo image"
+      responses: { '200': { description: Image }, '404': { description: No logo } }
+    put:
+      summary: "Set the logo: PNG, JPG or WEBP under 300 KB, base64"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [contentType, base64], properties: { contentType: { type: string }, base64: { type: string } } }
+      responses: { '200': { description: Profile } }
+    delete:
+      summary: "Remove the logo"
+      responses: { '200': { description: Profile } }
   /vouchers/options:
     get:
       summary: "Account heads and funds (own cash drawer; managers also the main safe and other drawers; bank accounts) for a new voucher"

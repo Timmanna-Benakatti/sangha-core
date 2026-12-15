@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Receipt } from '../api/types'
 import { useSession } from '../auth/session'
+import { Letterhead } from '../components/Letterhead'
 import { Money } from '../components/Money'
 import { useErrorText, useLocalName } from '../i18n'
 import { amountInWords, toPaise } from '../lib/money'
@@ -154,16 +155,7 @@ function ReceiptSheet({ r, showBalance, copy, original }: { r: Receipt; showBala
   return (
     <article className={`receipt-sheet${cancelled ? ' is-cancelled' : ''}`}>
       {cancelled && <div className="receipt-stamp" aria-hidden>{t('receipt.cancelled')}</div>}
-      <header className="receipt-head">
-        <div className="receipt-sangha-kn" lang="kn">{r.sangha.nameKn}</div>
-        <div className="receipt-sangha-en">{r.sangha.nameEn}</div>
-        <div className="receipt-sangha-meta">
-          {r.sangha.registrationNo && <span>{t('receipt.regNo')} {r.sangha.registrationNo}</span>}
-          <span>{name(r.sangha.branchNameEn, r.sangha.branchNameKn)}</span>
-          {(r.sangha.addressEn || r.sangha.addressKn) && <span>{name(r.sangha.addressEn ?? '', r.sangha.addressKn ?? '')}</span>}
-          {r.sangha.phone && <span>☎ {r.sangha.phone}</span>}
-        </div>
-      </header>
+      <Letterhead branch={{ code: r.sangha.branchCode }} />
 
       {copy && (
         // Both languages, and a different look per copy, so the two can be told apart at a glance even on a black-and-white printer
