@@ -708,3 +708,67 @@ components:
     get:
       summary: "Staff for the activity log filter"
       responses: { '200': { description: Staff } }
+  /users:
+    get:
+      summary: "Staff users with roles per branch, status, last sign-in and cash drawers (user.manage)"
+      responses: { '200': { description: Users } }
+    post:
+      summary: "Add a staff user; the one-time temporary password is returned once and must be changed at first sign-in"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, fullName, roles]
+              properties:
+                username: { type: string, pattern: '^[a-z0-9._-]{3,60}$' }
+                fullName: { type: string }
+                phone: { type: string }
+                preferredLang: { type: string, enum: [kn, en] }
+                roles: { type: array, items: { type: object, properties: { branchId: { type: integer }, role: { type: string } } } }
+      responses:
+        '200': { description: "User and temporaryPassword" }
+        '403': { description: "Managers cannot give the ADMIN role or roles at branches they do not manage" }
+        '409': { description: USERNAME_TAKEN }
+  /users/options:
+    get:
+      summary: "Roles and branches the caller may assign"
+      responses: { '200': { description: Options } }
+  /users/{id}:
+    put:
+      summary: "Change name, mobile, language and roles (roles only at branches the caller manages; never one's own)"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: User }
+        '409': { description: "OWN_ROLES or LAST_ADMIN" }
+  /users/{id}/reset-password:
+    post:
+      summary: "New one-time password; the old one stops working and the user must choose a new one"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: "User and temporaryPassword" } }
+  /users/{id}/{action}:
+    post:
+      summary: "lock, unlock, disable (reason required; refused with DRAWER_NOT_EMPTY while the drawer holds cash) or enable"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: action, in: path, required: true, schema: { type: string, enum: [lock, unlock, disable, enable] } }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { reason: { type: string } } }
+      responses:
+        '200': { description: User }
+        '409': { description: "OWN_ACCOUNT, LAST_ADMIN, DRAWER_NOT_EMPTY, NOT_ACTIVE, NOT_LOCKED or NOT_DISABLED" }
+  /users/{id}/drawers:
+    post:
+      summary: "Give the user a cash drawer at a branch where their role handles cash"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [branchId], properties: { branchId: { type: integer } } }
+      responses:
+        '200': { description: User }
+        '409': { description: DRAWER_EXISTS }

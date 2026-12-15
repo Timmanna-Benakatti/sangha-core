@@ -13,6 +13,7 @@ interface SessionValue {
   branch: BranchAccess | null
   signIn: (res: LoginResponse) => void
   signOut: () => void
+  passwordChanged: () => void
   selectBranch: (id: number) => void
   can: (permission: string) => boolean
 }
@@ -61,6 +62,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setBranchId(res.branches[0]?.id ?? 0)
     },
     signOut,
+    passwordChanged: () => {
+      setAuth(prev => {
+        if (!prev) return prev
+        const next = { ...prev, user: { ...prev.user, mustChangePassword: false } }
+        sessionStorage.setItem(KEY, JSON.stringify(next))
+        return next
+      })
+    },
     selectBranch: id => {
       sessionStorage.setItem(BRANCH_KEY, String(id))
       setBranchId(id)

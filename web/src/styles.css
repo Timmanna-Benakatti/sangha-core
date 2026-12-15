@@ -451,3 +451,31 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
 .activity-tag { white-space: normal; line-height: 1.35; }
 .activity-details { font-size: 13px; overflow-wrap: anywhere; }
 .activity-title-row { display: flex; justify-content: space-between; align-items: baseline; }
+
+/* ---------- Staff users ---------- */
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.row-muted td { color: #8A948F; }
+.field-heading { color: #4A5551; margin-bottom: 8px; }
+.role-list > div { display: flex; align-items: center; gap: 4px; line-height: 1.9; }
+.role-help { margin-top: 16px; padding: 12px 14px; background: #F5F7F4; border-radius: 8px; font-size: 13px; color: #4A5551; display: grid; gap: 6px; }
+.temp-password { display: grid; gap: 10px; padding: 16px; border: 1px dashed #1E5B4F; border-radius: 8px; background: #F5F7F4; }
+.temp-password > div { display: flex; justify-content: space-between; gap: 12px; }
+.temp-password strong { font-size: 20px; letter-spacing: 0.06em; }
+.temp-password .ant-btn { justify-self: start; }
+.cash-held { color: #B3261E; font-weight: 600; }
+.password-forced { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #F5F7F4; }
+.password-card { width: 100%; max-width: 440px; }
+.page > .password-card { margin-top: 8px; }
+.user-menu-who { color: #18211F; cursor: default; min-width: 180px; }
+.user-cards { display: grid; gap: 10px; }
+.user-card-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.user-card-meta { display: grid; gap: 4px; margin-top: 8px; font-size: 13px; }
+.user-card-meta > div { display: flex; justify-content: space-between; gap: 8px; }
+.user-card-actions { margin-top: 10px; display: flex; justify-content: flex-end; }
+@media (max-width: 575px) {
+  .day-strip .day-word { display: none; }
+  .ant-layout-header { padding-inline: 8px 4px !important; }
+}
+@media (max-width: 575px) {
+  .ant-layout-header { padding-inline-start: 56px !important; }
+}

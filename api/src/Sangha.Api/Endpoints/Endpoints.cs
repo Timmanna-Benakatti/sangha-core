@@ -1,4 +1,5 @@
 using Sangha.Api.Infrastructure;
+using Sangha.Api.Users;
 using Sangha.Core.Accounts;
 using Sangha.Core.Common;
 using Sangha.Core.Data;
@@ -62,7 +63,7 @@ public static class Endpoints
                 token,
                 expiresAt,
                 sangha = new { code = sangha.Code, profile.NameEn, profile.NameKn },
-                user = new { user.Id, user.Username, user.FullName, user.PreferredLang },
+                user = new { user.Id, user.Username, user.FullName, user.PreferredLang, user.MustChangePassword },
                 branches
             });
         }).AllowAnonymous().RequireRateLimiting("login");
@@ -73,9 +74,11 @@ public static class Endpoints
         {
             var conn = await ctx.ConnectionAsync();
             var user = await IdentityStore.GetUserAsync(conn, ctx.UserId) ?? throw DomainException.Forbidden();
+            if (user.Status != "ACTIVE") throw DomainException.Forbidden("Your account is not active");
             if (!Passwords.Verify(user.PasswordHash, req.CurrentPassword))
                 throw new DomainException("INVALID_LOGIN", "Current password is wrong", 400);
-            Passwords.EnsureStrong(req.NewPassword);
+            Passwords.EnsureStrong(req.NewPassword, user.Username);
+            if (req.NewPassword == req.CurrentPassword) throw new DomainException("WEAK_PASSWORD", "Choose a password different from the current one");
             await IdentityStore.SetPasswordHashAsync(conn, user.Id, Passwords.Hash(req.NewPassword));
             await Audit.WriteAsync(conn, null, user.Id, null, "PASSWORD_CHANGED");
             return Results.NoContent();
@@ -357,6 +360,43 @@ public static class Endpoints
         {
             var (conn, rc) = await ctx.ForBranchAsync();
             return Results.Ok(await AuditService.StaffAsync(conn, rc));
+        });
+
+        // ---------------- Users ----------------
+        secured.MapGet("/users", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await UserAdmin.ListAsync(conn, rc));
+        });
+        secured.MapGet("/users/options", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await UserAdmin.OptionsAsync(conn, rc));
+        });
+        secured.MapPost("/users", async (CreateUser req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await UserAdmin.CreateAsync(conn, rc, req));
+        });
+        secured.MapPut("/users/{id:long}", async (long id, UpdateUser req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await UserAdmin.UpdateAsync(conn, rc, id, req));
+        });
+        secured.MapPost("/users/{id:long}/reset-password", async (long id, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await UserAdmin.ResetPasswordAsync(conn, rc, id));
+        });
+        secured.MapPost("/users/{id:long}/{action:regex(^(lock|unlock|disable|enable)$)}", async (long id, string action, StatusInput? req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await UserAdmin.SetStatusAsync(conn, rc, id, action, req ?? new StatusInput(null)));
+        });
+        secured.MapPost("/users/{id:long}/drawers", async (long id, DrawerInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await UserAdmin.OpenDrawerAsync(conn, rc, id, req));
         });
 
         secured.MapGet("/reports/trial-balance", async (bool? consolidated, ApiContext ctx) =>

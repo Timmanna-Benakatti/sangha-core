@@ -38,7 +38,8 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   const text = await res.text()
   const data = text ? JSON.parse(text) : undefined
   if (!res.ok) {
-    if (res.status === 401 && auth.token) auth.onUnauthorized()
+    // Signed out, or the password was reset by the administrator: back to the sign-in screen
+    if (auth.token && (res.status === 401 || data?.code === 'PASSWORD_CHANGE_REQUIRED')) auth.onUnauthorized()
     throw new ApiError(res.status, data?.code ?? `HTTP_${res.status}`, data?.detail ?? res.statusText)
   }
   return data as T

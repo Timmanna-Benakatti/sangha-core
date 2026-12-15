@@ -4,7 +4,7 @@ export type Lang = 'kn' | 'en'
 export type Role = 'ADMIN' | 'MANAGER' | 'CLERK' | 'CASHIER' | 'AUDITOR'
 
 export interface SanghaInfo { code: string; nameEn: string; nameKn: string }
-export interface UserInfo { id: number; username: string; fullName: string; preferredLang: Lang }
+export interface UserInfo { id: number; username: string; fullName: string; preferredLang: Lang; mustChangePassword?: boolean }
 export interface BranchAccess {
   id: number; code: string; nameEn: string; nameKn: string; role: Role; permissions: string[]
 }
@@ -163,10 +163,23 @@ export interface Dashboard {
 }
 
 // ---------- Activity log ----------
-export type AuditCategory = 'MONEY' | 'MEMBER' | 'APPROVAL' | 'DAY' | 'SECURITY' | 'SETTINGS' | 'PRINT' | 'OTHER'
+export type AuditCategory = 'MONEY' | 'MEMBER' | 'APPROVAL' | 'DAY' | 'SECURITY' | 'USERS' | 'SETTINGS' | 'PRINT' | 'OTHER'
 export interface AuditEntry {
   id: number; at: string; action: string; category: AuditCategory; userId: number | null; userName: string | null; role: Role | null
   branchNameEn: string | null; branchNameKn: string | null; memberId: number | null; memberNo: string | null; memberName: string | null
   voucherId: number | null; voucherNo: string | null; amount: Money | null; details: string | null; clientIp: string | null; device: string | null
 }
 export interface AuditPage { items: AuditEntry[]; total: number; categoryCounts: Record<AuditCategory, number> }
+
+export type UserStatus = 'ACTIVE' | 'LOCKED' | 'DISABLED'
+export interface StaffRole { branchId: number; branchCode: string; branchNameEn: string; branchNameKn: string; role: Role }
+export interface StaffDrawer { branchId: number; accountNo: string; balance: string; status: string }
+export interface StaffUser {
+  id: number; username: string; fullName: string; phone: string | null; preferredLang: Lang; status: UserStatus
+  statusReason: string | null; mustChangePassword: boolean; failedLogins: number; lastLoginAt: string | null; createdAt: string
+  roles: StaffRole[]; drawers: StaffDrawer[]; manageable: boolean
+}
+export interface RoleOption { code: Role; nameEn: string; nameKn: string; permissions: string[] }
+export interface BranchOption { id: number; code: string; nameEn: string; nameKn: string }
+export interface UserAdminOptions { roles: RoleOption[]; branches: BranchOption[] }
+export interface UserWithPassword { user: StaffUser; temporaryPassword: string }

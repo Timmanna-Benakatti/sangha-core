@@ -26,12 +26,14 @@ export function activityDetails(action: string, detailsJson: string | null, t: T
   let d: unknown = null
   try { d = detailsJson ? JSON.parse(detailsJson) : null } catch { d = null }
 
+  const target = str(get(d, 'target'))
   const changes = get(d, 'changes')
   if (Array.isArray(changes) && changes.length) {
     const section = str(get(d, 'section'))
     return (
       <>
-        {section && <div>{t(`member.edit.logged.${section}`, { defaultValue: section })}</div>}
+        {target && <div><strong>{target}</strong></div>}
+        {section && section !== 'USER' && <div>{t(`member.edit.logged.${section}`, { defaultValue: section })}</div>}
         <ul className="activity-changes">
           {changes.filter(c => get(c, 'from') || get(c, 'to')).map((c, i) => {
             const field = String(get(c, 'field'))
@@ -44,13 +46,16 @@ export function activityDetails(action: string, detailsJson: string | null, t: T
   }
 
   const parts: string[] = []
+  if (target) parts.push(target)
+  const roles = str(get(d, 'roles')); if (roles) parts.push(roles.split(', ').map(r => t(`roles.${r}`, { defaultValue: r })).join(', '))
+  const drawer = str(get(d, 'drawer')); if (drawer) parts.push(t('users.drawerNo', { no: drawer }))
   const text = str(get(d, 'text')); if (text) parts.push(`“${text}”`)
   const reason = str(get(d, 'reason')); if (reason) parts.push(`${t('closure.reason')}: ${reason}`)
   const kind = str(get(d, 'kind')); if (kind && action.startsWith('DOCUMENT')) parts.push(t(`activity.doc.${kind}`, { defaultValue: kind }))
   const account = str(get(d, 'AccountNo')); if (account) parts.push(account)
   const rows = get(d, 'rows'); if (typeof rows === 'number') parts.push(t('activity.rows', { count: rows }))
   const copies = str(get(d, 'copies')); if (copies) parts.push(copies === 'OFFICE_AND_MEMBER' ? t('receipt.printTwo') : t('receipt.print'))
-  const username = str(get(d, 'username')); if (username) parts.push(t('activity.triedUser', { name: username }))
+  const username = str(get(d, 'username')); if (username && action === 'LOGIN_FAILED') parts.push(t('activity.triedUser', { name: username }))
   const shares = get(d, 'Shares'); if (typeof shares === 'number') parts.push(t('activity.shares', { count: shares }))
   const before = get(d, 'before'), after = get(d, 'after')
   if (before && after) {

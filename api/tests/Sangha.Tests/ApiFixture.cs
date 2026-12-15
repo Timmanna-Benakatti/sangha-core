@@ -124,3 +124,8 @@ public sealed class AuditFixture : ApiFixture
 {
     protected override string Code => "test-audit";
 }
+
+public sealed class UsersFixture : ApiFixture
+{
+    protected override string Code => "test-users";
+}

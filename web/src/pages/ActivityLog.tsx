@@ -12,9 +12,9 @@ import { useErrorText, useLocalName } from '../i18n'
 import { activityDetails, shortDevice } from '../lib/activityText'
 import { formatMoney } from '../lib/money'
 
-const CATS: (AuditCategory | 'ALL')[] = ['ALL', 'MONEY', 'MEMBER', 'APPROVAL', 'DAY', 'SECURITY', 'SETTINGS', 'PRINT']
+const CATS: (AuditCategory | 'ALL')[] = ['ALL', 'MONEY', 'MEMBER', 'APPROVAL', 'DAY', 'SECURITY', 'USERS', 'SETTINGS', 'PRINT']
 const TAG: Record<AuditCategory, string> = {
-  MONEY: 'green', MEMBER: 'blue', APPROVAL: 'gold', DAY: 'cyan', SECURITY: 'volcano', SETTINGS: 'purple', PRINT: 'default', OTHER: 'default',
+  MONEY: 'green', MEMBER: 'blue', APPROVAL: 'gold', DAY: 'cyan', SECURITY: 'volcano', USERS: 'magenta', SETTINGS: 'purple', PRINT: 'default', OTHER: 'default',
 }
 const PAGE = 50
 // Routine sign-ins stay grey so the eye goes to failed passwords and to money

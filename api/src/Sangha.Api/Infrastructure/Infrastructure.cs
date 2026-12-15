@@ -79,8 +79,10 @@ public static class Passwords
         return Hasher.VerifyHashedPassword(User, hash, password) != PasswordVerificationResult.Failed;
     }
 
-    public static void EnsureStrong(string password)
+    public static void EnsureStrong(string password, string? username = null)
     {
+        if (username is not null && password.Contains(username, StringComparison.OrdinalIgnoreCase))
+            throw new DomainException("WEAK_PASSWORD", "Password must not contain your username");
         if (password.Length < 8 || !password.Any(char.IsDigit) || !password.Any(char.IsLetter))
             throw new DomainException("WEAK_PASSWORD", "Password needs at least 8 characters with letters and digits");
     }
@@ -125,6 +127,9 @@ public sealed class ApiContext(IHttpContextAccessor http, Db db) : IAsyncDisposa
 
         var user = await IdentityStore.GetUserAsync(conn, UserId);
         if (user is null || user.Status != "ACTIVE") throw DomainException.Forbidden("Your account is not active");
+        // A temporary password opens only the change-password screen
+        if (user.MustChangePassword)
+            throw new DomainException("PASSWORD_CHANGE_REQUIRED", "Choose your own password before you continue", 403);
 
         var access = (await IdentityStore.BranchesAsync(conn, UserId)).FirstOrDefault(b => b.Id == branchId)
                      ?? throw DomainException.Forbidden("You have no role at this branch");

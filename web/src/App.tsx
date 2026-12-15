@@ -15,6 +15,8 @@ const ActivityLog = lazy(() => import('./pages/ActivityLog'))
 const QuickAdmit = lazy(() => import('./pages/admit/QuickAdmit'))
 const MembershipForm = lazy(() => import('./pages/member/MembershipForm'))
 const ClosureForm = lazy(() => import('./pages/member/ClosureForm'))
+const UsersPage = lazy(() => import('./pages/settings/UsersPage'))
+const ChangePassword = lazy(() => import('./pages/account/ChangePassword'))
 const AdmissionChargesPage = lazy(() => import('./pages/settings/AdmissionChargesPage'))
 const AdmitMember = lazy(() => import('./pages/admit/AdmitWizard'))
 const Approvals = lazy(() => import('./pages/Approvals'))
@@ -31,6 +33,7 @@ export default function App() {
   const { auth } = useSession()
   const { t } = useTranslation()
   if (!auth) return <Login />
+  if (auth.user.mustChangePassword) return <Suspense fallback={null}><ChangePassword forced /></Suspense>
 
   return (
     <Suspense fallback={<div className="page muted">{t('common.loading')}</div>}>
@@ -42,6 +45,8 @@ export default function App() {
           <Route path="members/new" element={<Guard permission="member.create"><AdmitMember /></Guard>} />
           <Route path="members/quick" element={<Guard permission="member.create"><QuickAdmit /></Guard>} />
           <Route path="members/:id/closure-form" element={<Guard permission="member.view"><ClosureForm /></Guard>} />
+          <Route path="settings/users" element={<Guard permission="user.manage"><UsersPage /></Guard>} />
+          <Route path="account/password" element={<ChangePassword />} />
           <Route path="settings/admission-charges" element={<Guard permission="member.view"><AdmissionChargesPage /></Guard>} />
           <Route path="members/:id/form" element={<Guard permission="member.view"><MembershipForm /></Guard>} />
           <Route path="members/:id" element={<Guard permission="member.view"><MemberDetail /></Guard>} />

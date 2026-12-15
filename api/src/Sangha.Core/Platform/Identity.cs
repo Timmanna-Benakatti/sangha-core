@@ -3,7 +3,7 @@ using Npgsql;
 
 namespace Sangha.Core.Platform;
 
-public sealed record UserRow(long Id, string Username, string FullName, string PasswordHash, string PreferredLang, string Status, short FailedLogins);
+public sealed record UserRow(long Id, string Username, string FullName, string PasswordHash, string PreferredLang, string Status, short FailedLogins, bool MustChangePassword);
 
 public sealed record BranchAccess(short Id, string Code, string NameEn, string NameKn, string Role, string[] Permissions);
 
@@ -18,7 +18,8 @@ public static class IdentityStore
         conn.QuerySingleOrDefaultAsync<UserRow>(
             """
             SELECT id AS "Id", username AS "Username", full_name AS "FullName", password_hash AS "PasswordHash",
-                   preferred_lang AS "PreferredLang", status AS "Status", failed_logins AS "FailedLogins"
+                   preferred_lang AS "PreferredLang", status AS "Status", failed_logins AS "FailedLogins",
+                   must_change_password AS "MustChangePassword"
               FROM app_user WHERE username = @username
             """, new { username = username.Trim().ToLowerInvariant() });
 
@@ -26,7 +27,8 @@ public static class IdentityStore
         conn.QuerySingleOrDefaultAsync<UserRow>(
             """
             SELECT id AS "Id", username AS "Username", full_name AS "FullName", password_hash AS "PasswordHash",
-                   preferred_lang AS "PreferredLang", status AS "Status", failed_logins AS "FailedLogins"
+                   preferred_lang AS "PreferredLang", status AS "Status", failed_logins AS "FailedLogins",
+                   must_change_password AS "MustChangePassword"
               FROM app_user WHERE id = @id
             """, new { id });
 
@@ -59,10 +61,10 @@ public static class IdentityStore
             """, new { userId, max = MaxFailedLogins });
 
     public static Task RecordSuccessfulLoginAsync(NpgsqlConnection conn, long userId) =>
-        conn.ExecuteAsync("UPDATE app_user SET failed_logins = 0 WHERE id = @userId", new { userId });
+        conn.ExecuteAsync("UPDATE app_user SET failed_logins = 0, last_login_at = now() WHERE id = @userId", new { userId });
 
     public static Task SetPasswordHashAsync(NpgsqlConnection conn, long userId, string hash) =>
-        conn.ExecuteAsync("UPDATE app_user SET password_hash = @hash, failed_logins = 0, status = 'ACTIVE' WHERE id = @userId",
+        conn.ExecuteAsync("UPDATE app_user SET password_hash = @hash, failed_logins = 0, status = CASE WHEN status = 'LOCKED' THEN 'ACTIVE' ELSE status END, must_change_password = false, password_changed_at = now() WHERE id = @userId",
             new { userId, hash });
 
     public static async Task<IReadOnlyList<(long Id, string Username)>> UsersWithoutPasswordAsync(NpgsqlConnection conn) =>

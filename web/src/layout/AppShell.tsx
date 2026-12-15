@@ -1,8 +1,9 @@
 import {
   AuditOutlined, BankOutlined, BookOutlined, CheckSquareOutlined, HomeOutlined, LogoutOutlined,
-  SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined,
+  SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, UserOutlined, DownOutlined,
 } from '@ant-design/icons'
-import { Badge, Button, Grid, Layout, Menu, Segmented, Select, Space, Tooltip } from 'antd'
+import { App, Badge, Button, Dropdown, Grid, Layout, Menu, Segmented, Select, Space } from 'antd'
+import { useCallback, useEffect, useRef } from 'react'
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -21,10 +22,27 @@ export function DayStrip() {
   return (
     <span className={`day-strip ${day.state === 'OPEN' ? 'open' : 'closed'}`} role="status">
       <span className="day-dot" aria-hidden />
-      <span>{day.state === 'OPEN' ? t('day.open') : t('day.closed')}</span>
+      <span className="day-word">{day.state === 'OPEN' ? t('day.open') : t('day.closed')}</span>
       <strong className="num">{date}</strong>
     </span>
   )
+}
+
+// A counter PC is often left signed in; sign out after this long without a key press, click or touch
+const IDLE_MINUTES = 20
+
+function useIdleSignOut(signOut: () => void, notice: () => void) {
+  const last = useRef(0)
+  useEffect(() => {
+    last.current = Date.now()
+    const touch = () => { last.current = Date.now() }
+    const events = ['keydown', 'pointerdown', 'wheel', 'touchstart'] as const
+    events.forEach(e => window.addEventListener(e, touch, { passive: true }))
+    const timer = window.setInterval(() => {
+      if (Date.now() - last.current > IDLE_MINUTES * 60_000) { notice(); signOut() }
+    }, 30_000)
+    return () => { events.forEach(e => window.removeEventListener(e, touch)); window.clearInterval(timer) }
+  }, [signOut, notice])
 }
 
 export default function AppShell() {
@@ -35,6 +53,10 @@ export default function AppShell() {
   const nav = useNavigate()
   const location = useLocation()
   const screens = Grid.useBreakpoint()
+  const { modal } = App.useApp()
+  const idleNotice = useCallback(
+    () => { modal.info({ title: t('nav.idleTitle'), content: t('nav.idleBody', { minutes: IDLE_MINUTES }) }) }, [modal, t])
+  useIdleSignOut(signOut, idleNotice)
 
   const pendingCount = approvals.data?.length ?? 0
   const items = [
@@ -49,6 +71,7 @@ export default function AppShell() {
     can('report.view') && { key: '/reports/trial-balance', icon: <AuditOutlined />, label: t('nav.trialBalance') },
     can('report.view') && { key: '/reports/day-book', icon: <BookOutlined />, label: t('nav.dayBook') },
     can('audit.view') && { key: '/activity', icon: <HistoryOutlined />, label: t('nav.activity') },
+    can('user.manage') && { key: '/settings/users', icon: <IdcardOutlined />, label: t('nav.users') },
     can('settings.edit') && { key: '/settings/admission-charges', icon: <SettingOutlined />, label: t('nav.settings') },
   ].filter(Boolean) as { key: string; icon: React.ReactNode; label: React.ReactNode }[]
 
@@ -69,7 +92,7 @@ export default function AppShell() {
         <Menu theme="dark" mode="inline" selectedKeys={[selected]} items={items} onClick={e => nav(e.key)} />
       </Sider>
       <Layout>
-        <Header style={{ display: 'flex', alignItems: 'center', gap: 16, borderBottom: '1px solid #D7DDD6' }}>
+        <Header style={{ display: 'flex', alignItems: 'center', gap: screens.sm ? 16 : 6, borderBottom: '1px solid #D7DDD6' }}>
           <DayStrip />
           <div style={{ flex: 1 }} />
           {auth && auth.branches.length > 1 ? (
@@ -78,22 +101,37 @@ export default function AppShell() {
               value={branch?.id}
               onChange={selectBranch}
               suffixIcon={<BankOutlined />}
-              style={{ minWidth: 200 }}
+              style={screens.md ? { minWidth: 200 } : { width: 96 }}
               options={auth.branches.map(b => ({ value: b.id, label: `${name(b.nameEn, b.nameKn)} (${b.code})` }))}
             />
           ) : (
             <span className="muted header-wide"><BankOutlined /> {name(branch?.nameEn, branch?.nameKn)}</span>
           )}
-          <Segmented
+          {screens.sm && <Segmented
             aria-label={t('lang.switch')}
             value={i18n.language}
             onChange={v => setLanguage(v as 'kn' | 'en')}
             options={[{ value: 'kn', label: 'ಕ' }, { value: 'en', label: 'En' }]}
-          />
-          <span className="muted header-wide" style={{ whiteSpace: 'nowrap' }}>{auth?.user.fullName}</span>
-          <Tooltip title={t('nav.signOut')}>
-            <Button type="text" icon={<LogoutOutlined />} onClick={signOut} aria-label={t('nav.signOut')} />
-          </Tooltip>
+          />}
+          <Dropdown
+            trigger={['click']}
+            menu={{
+              items: [
+                { key: 'who', disabled: true, label: <div className="user-menu-who"><strong>{auth?.user.fullName}</strong><div className="muted">{auth?.user.username} · {branch ? t(`roles.${branch.role}`) : ''}</div></div> },
+                { type: 'divider' },
+                ...(screens.sm ? [] : [{
+                  key: 'lang', icon: <GlobalOutlined />, label: i18n.language === 'kn' ? 'English' : 'ಕನ್ನಡ',
+                  onClick: () => setLanguage(i18n.language === 'kn' ? 'en' : 'kn'),
+                }]),
+                { key: 'password', icon: <KeyOutlined />, label: t('nav.changePassword'), onClick: () => nav('/account/password') },
+                { key: 'out', icon: <LogoutOutlined />, label: t('nav.signOut'), onClick: signOut },
+              ],
+            }}
+          >
+            <Button type="text" icon={<UserOutlined />} aria-label={t('nav.account')}>
+              <span className="header-wide">{auth?.user.fullName}</span><DownOutlined style={{ fontSize: 10 }} />
+            </Button>
+          </Dropdown>
         </Header>
         <Content>
           <Outlet />

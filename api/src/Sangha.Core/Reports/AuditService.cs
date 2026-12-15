@@ -19,7 +19,7 @@ public sealed record StaffOption(long Id, string Name);
 
 public static class AuditService
 {
-    public static readonly string[] Categories = ["MONEY", "MEMBER", "APPROVAL", "DAY", "SECURITY", "SETTINGS", "PRINT", "OTHER"];
+    public static readonly string[] Categories = ["MONEY", "MEMBER", "APPROVAL", "DAY", "SECURITY", "USERS", "SETTINGS", "PRINT", "OTHER"];
 
     // Everything is derived in one CTE so filters, counts and the page all agree
     private const string Base =
@@ -32,6 +32,7 @@ public static class AuditService
                    WHEN a.action LIKE 'APPROVAL_%' THEN 'APPROVAL'
                    WHEN a.action IN ('DAY_OPEN','DAY_CLOSE') THEN 'DAY'
                    WHEN a.action IN ('LOGIN','LOGIN_FAILED','PASSWORD_CHANGED') THEN 'SECURITY'
+                   WHEN a.action LIKE 'USER_%' OR a.action IN ('PASSWORD_RESET','DRAWER_OPENED') THEN 'USERS'
                    WHEN a.action IN ('SETTING_CHANGED','MEMBERS_EXPORTED','AUDIT_EXPORTED') THEN 'SETTINGS'
                    WHEN a.action = 'RECEIPT_PRINTED' THEN 'PRINT'
                    ELSE 'OTHER' END AS category,
