@@ -11,6 +11,10 @@ const Counter = lazy(() => import('./pages/Counter'))
 const CashPage = lazy(() => import('./pages/cash/CashPage'))
 const RdNew = lazy(() => import('./pages/rd/RdNew'))
 const DlPage = lazy(() => import('./pages/dl/DlPage'))
+const LoanNew = lazy(() => import('./pages/loans/LoanNew'))
+const LoanPage = lazy(() => import('./pages/loans/LoanPage'))
+const LoanRegister = lazy(() => import('./pages/loans/LoanRegister'))
+const LoanSchemesPage = lazy(() => import('./pages/settings/LoanSchemesPage'))
 const DlRegister = lazy(() => import('./pages/dl/DlRegister'))
 const DlSettingsPage = lazy(() => import('./pages/settings/DlSettingsPage'))
 const RdRegister = lazy(() => import('./pages/rd/RdRegister'))
@@ -75,6 +79,10 @@ export default function App() {
           <Route path="rd/new" element={<Guard permission="txn.post"><RdNew /></Guard>} />
           {['dl', 'dl/overdue', 'dl/closed', 'dl/all'].map(p => <Route key={p} path={p} element={<Guard permission="member.view"><DlRegister /></Guard>} />)}
           <Route path="dl/:id" element={<Guard permission="member.view"><DlPage /></Guard>} />
+          <Route path="loans/new" element={<Guard permission="txn.post"><LoanNew /></Guard>} />
+          {['loans', 'loans/pending', 'loans/overdue', 'loans/npa', 'loans/closed', 'loans/all'].map(p => <Route key={p} path={p} element={<Guard permission="member.view"><LoanRegister /></Guard>} />)}
+          <Route path="loans/:id" element={<Guard permission="member.view"><LoanPage /></Guard>} />
+          <Route path="settings/loan-schemes" element={<Guard permission="settings.edit"><LoanSchemesPage /></Guard>} />
           <Route path="settings/deposit-loans" element={<Guard permission="settings.edit"><DlSettingsPage /></Guard>} />
           {['rd', 'rd/due', 'rd/stopped', 'rd/matured', 'rd/closed', 'rd/all'].map(p => <Route key={p} path={p} element={<Guard permission="member.view"><RdRegister /></Guard>} />)}
           <Route path="rd/:accountNo" element={<Guard permission="member.view"><RdPage /></Guard>} />

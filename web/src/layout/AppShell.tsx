@@ -1,5 +1,5 @@
 import {
-  WalletOutlined, PercentageOutlined, CalendarOutlined,
+  WalletOutlined, PercentageOutlined, CalendarOutlined, SolutionOutlined,
   AuditOutlined, BankOutlined, BookOutlined, CheckSquareOutlined, HomeOutlined, LogoutOutlined,
   SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, SafetyCertificateOutlined, UserOutlined, DownOutlined, GoldOutlined,
 } from '@ant-design/icons'
@@ -70,7 +70,7 @@ export default function AppShell() {
   })
   const nav = useNavigate()
   const location = useLocation()
-  const sectionOf = (path: string) => path.startsWith('/dl') ? 'dl-menu' : path.startsWith('/rd') ? 'rd-menu' : path.startsWith('/fd') ? 'fd-menu' : path.startsWith('/gold') || path === '/settings/gold' ? 'gold-menu' : path.startsWith('/activity') ? 'activity-menu' : null
+  const sectionOf = (path: string) => path.startsWith('/loans') ? 'ln-menu' : path.startsWith('/dl') ? 'dl-menu' : path.startsWith('/rd') ? 'rd-menu' : path.startsWith('/fd') ? 'fd-menu' : path.startsWith('/gold') || path === '/settings/gold' ? 'gold-menu' : path.startsWith('/activity') ? 'activity-menu' : null
   const [openKeys, setOpenKeys] = useState<string[]>(() => { const k = sectionOf(location.pathname); return k ? [k] : [] })
   // Arriving on an FD screen (from a link or after sign-in) opens the FD menu
   const [seenPath, setSeenPath] = useState(location.pathname)
@@ -123,6 +123,17 @@ export default function AppShell() {
         { key: '/rd/stopped', label: t('nav.rdMenu.stopped') },
         { key: '/rd/matured', label: t('nav.rdMenu.matured') },
         { key: '/rd/closed', label: t('nav.rdMenu.closed') },
+      ].filter(Boolean) as MenuItem[],
+    },
+    can('member.view') && {
+      key: 'ln-menu', icon: <SolutionOutlined />, label: t('nav.ln'),
+      children: [
+        can('txn.post') && { key: '/loans/new', label: t('nav.lnMenu.new') },
+        { key: '/loans', label: t('nav.lnMenu.active') },
+        { key: '/loans/pending', label: t('nav.lnMenu.pending') },
+        { key: '/loans/overdue', label: t('nav.lnMenu.overdue') },
+        { key: '/loans/npa', label: t('nav.lnMenu.npa') },
+        { key: '/loans/closed', label: t('nav.lnMenu.closed') },
       ].filter(Boolean) as MenuItem[],
     },
     can('member.view') && {

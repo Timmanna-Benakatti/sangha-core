@@ -1015,3 +1015,10 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
 .dl-deposit-link { color: #F4E3B5; text-decoration: underline; }
 .fd-quote dd.debit, .num.debit { color: #B3261E; }
 .num.credit { color: #1F7A4D; }
+
+/* ---- Member loans ---- */
+.ln-sureties { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.ln-surety { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border: 1px solid #E4E9E3; border-radius: 8px; background: #FAFBF9; }
+.ln-surety.is-bad { border-color: #E7A9A3; background: #FDF3F2; }
+.ln-mini-schedule { margin-top: 10px; }
+.scheme-card .muted.small { display: block; }

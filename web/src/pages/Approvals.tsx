@@ -83,6 +83,13 @@ export default function Approvals() {
                       </div>
                     )}
                     {a.kind === 'MEMBER_CLOSURE' && a.reason && <div className="approval-reason">{a.reason}</div>}
+                    {a.kind === 'TERM_LOAN' && (
+                      <div className="approval-reason">
+                        <div><strong>{a.ownerName}</strong></div>
+                        {a.reason && <div>{a.reason}</div>}
+                        {a.termLoanId && <Link to={`/loans/${a.termLoanId}`}>{t('ln.checkLoan')}</Link>}
+                      </div>
+                    )}
                     {a.kind === 'GOLD_LOAN' && (
                       <div className="approval-reason">
                         <div><strong>{a.ownerName}</strong></div>

@@ -60,7 +60,7 @@ export interface TxnResult {
 export interface Approval {
   id: number; kind: string; amount: Money; accountNo: string | null; ownerName: string | null
   makerName: string; reason: string | null; createdAt: string
-  voucherKind?: VoucherKind | null; party?: string | null; lines?: ApprovalLine[] | null; goldLoanId?: number | null
+  voucherKind?: VoucherKind | null; party?: string | null; lines?: ApprovalLine[] | null; goldLoanId?: number | null; termLoanId?: number | null
 }
 export interface TrialBalance {
   asOf: string; totalDebit: Money; totalCredit: Money
@@ -455,3 +455,38 @@ export interface DlListItem {
   closedOn: string | null; closedBy: 'REPAID' | 'DEPOSIT' | null
 }
 export interface DlList { items: DlListItem[]; count: number; totalOutstanding: Money; businessDate: string; active: number; overdue: number; closed: number }
+
+// ---- Member loans with sureties
+export interface LnScheme {
+  code: string; nameEn: string; nameKn: string; productCode: 'SL' | 'VL'; interestGl: string; rate: Money; penalRate: Money; minAmount: Money
+  maxAmount: Money; maxMonths: number; minSureties: number; maxSureties: number; processingPct: Money; processingMin: Money; isActive: boolean; sort: number
+}
+export interface EmiRow { seq: number; dueOn: string; emi: Money; interest: Money; principal: Money; balance: Money }
+export interface LnSuretyCheck { memberId: number; memberNo: string; name: string; nameKn: string | null; phone: string | null; guarantees: number; problem: string | null }
+export interface LnQuote {
+  schemeCode: string; amount: Money; months: number; rate: Money; emi: Money; totalInterest: Money; processingFee: Money; netPayout: Money
+  schedule: EmiRow[]; sureties: LnSuretyCheck[]; minSureties: number; maxSureties: number; problem: string | null
+}
+export interface LnApplyResult { id: number; status: 'ACTIVE' | 'PENDING'; accountNo: string | null; requestId: number | null; voucherNo: string | null }
+export interface TermDues {
+  asOf: string; outstanding: Money; interest: Money; penal: Money; overduePrincipal: Money; emisOverdue: number; daysOverdue: number
+  dueNow: Money; toClose: Money; nextDueOn: string | null; nextEmi: Money
+}
+export type LnRowStatus = 'PLANNED' | 'PAID' | 'PART_PAID' | 'DUE' | 'OVERDUE' | 'PART_OVERDUE' | 'UPCOMING'
+export interface LnScheduleRow { seq: number; dueOn: string; emi: Money; interest: Money; principal: Money; balance: Money; principalPaid: Money; status: LnRowStatus }
+export interface LnTxn { voucherId: number; voucherNo: string; postedAt: string; businessDate: string; kind: string; principal: Money; interest: Money; penal: Money; fees: Money; by: string; reversed: boolean }
+export interface LnView {
+  id: number; accountNo: string | null; status: 'PENDING' | 'ACTIVE' | 'CLOSED' | 'REJECTED'; memberId: number; memberNo: string; memberName: string
+  memberNameKn: string | null; schemeCode: string; schemeNameEn: string; schemeNameKn: string; purpose: string; appliedOn: string; sanctionedOn: string | null
+  amount: Money; months: number; rate: Money; penalRate: Money; emi: Money; processingFee: Money; disburseTo: 'CASH' | 'SB'; firstDue: string | null
+  lastDue: string | null; outstanding: Money; principalRepaid: Money; interestPaid: Money; penalPaid: Money; closedOn: string | null; remarks: string | null
+  requestId: number | null; openVoucherId: number | null; openVoucherNo: string | null; closeVoucherId: number | null; closeVoucherNo: string | null
+  createdBy: string; sanctionedBy: string | null; businessDate: string; dues: TermDues | null; sureties: LnSuretyCheck[]; schedule: LnScheduleRow[]; transactions: LnTxn[]
+}
+export interface LnListItem {
+  id: number; accountNo: string | null; memberId: number; memberNo: string; memberName: string; memberNameKn: string | null; schemeCode: string
+  status: 'PENDING' | 'ACTIVE' | 'CLOSED' | 'REJECTED'; appliedOn: string; sanctionedOn: string | null; amount: Money; months: number; emi: Money
+  outstanding: Money; overduePrincipal: Money; emisOverdue: number; daysOverdue: number; dueNow: Money; lastDue: string | null; sureties: string
+}
+export interface LnList { items: LnListItem[]; count: number; totalOutstanding: Money; totalOverdue: Money; businessDate: string; pending: number; active: number; overdue: number; npa: number; closed: number }
+export interface LnGuarantee { loanId: number; accountNo: string | null; status: string; borrowerName: string; borrowerNo: string; outstanding: Money; daysOverdue: number }

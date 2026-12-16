@@ -18,6 +18,7 @@ export function SettingsNav() {
         { key: '/settings/savings-interest', label: t('sbi.s.tab') },
         { key: '/settings/fd-schemes', label: t('fd.schemes') },
         { key: '/settings/rd-schemes', label: t('rd.s.tab') },
+        { key: '/settings/loan-schemes', label: t('ln.s.tab') },
         { key: '/settings/gold', label: t('gold.s.tab') },
         { key: '/settings/deposit-loans', label: t('dl.s.tab') },
         { key: '/settings/opening', label: t('opening.tab') },

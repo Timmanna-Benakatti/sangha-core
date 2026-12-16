@@ -1015,6 +1015,53 @@ paths:
       summary: Collect everything due and release the deposit
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       responses: { '200': { description: Voucher } }
+  /loans/schemes:
+    get: { tags: [Member loans], summary: Member loan schemes, responses: { '200': { description: Schemes } } }
+    post: { tags: [Member loans], summary: Add a scheme (settings.edit), responses: { '200': { description: Scheme } } }
+  /loans/schemes/{code}:
+    put:
+      tags: [Member loans]
+      summary: Change a scheme (settings.edit)
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Scheme } }
+  /loans/quote:
+    post: { tags: [Member loans], summary: "EMI, schedule, fee and the sureties checked for a proposed loan", responses: { '200': { description: Quote, with a problem text when it cannot be given } } }
+  /loans:
+    get:
+      tags: [Member loans]
+      summary: Member loans
+      parameters:
+        - { name: view, in: query, schema: { type: string, enum: [ACTIVE, PENDING, OVERDUE, NPA, CLOSED, ALL] } }
+        - { name: q, in: query, schema: { type: string } }
+      responses: { '200': { description: Loans with counts per view } }
+    post:
+      tags: [Member loans]
+      summary: Apply for a loan with sureties; sanctioned at once by a manager (loan.sanction), otherwise sent to Approvals as TERM_LOAN
+      responses: { '200': { description: Application or sanctioned loan }, '422': { description: NOT_ELIGIBLE } }
+  /loans/{id}:
+    get:
+      tags: [Member loans]
+      summary: One loan with dues today, sureties, the schedule and its vouchers
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Loan } }
+  /loans/{id}/pay:
+    post:
+      tags: [Member loans]
+      summary: Collect an instalment or any part payment (penal, interest, then principal)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Voucher and split }, '422': { description: USE_CLOSE } }
+  /loans/{id}/close:
+    post:
+      tags: [Member loans]
+      summary: Collect everything due and close the loan
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Voucher } }
+  /members/{memberId}/guarantees:
+    get:
+      tags: [Member loans]
+      summary: Running loans this member stands surety for
+      parameters: [{ name: memberId, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Guarantees } }
 
 components:
   securitySchemes:
