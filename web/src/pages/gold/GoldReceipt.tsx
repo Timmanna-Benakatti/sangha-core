@@ -27,7 +27,7 @@ export default function GoldReceipt() {
   const member = useQuery({ queryKey: ['member', String(l?.memberId)], queryFn: () => api<MemberDetail>(`/members/${l!.memberId}`), enabled: !!l })
   const m = member.data
   // Up to four photos fit on the sheet; the rest stay on the loan page
-  const shown = (l?.photos ?? []).slice(0, 4)
+  const shown = (l?.photos ?? []).filter(p => p.stage === 'PLEDGE').slice(0, 4)
   const urls = useGoldPhotoUrls(l?.id ?? 0, shown)
 
   useEffect(() => {

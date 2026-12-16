@@ -817,7 +817,7 @@ paths:
     post:
       tags: [Gold loans]
       summary: Collect the full dues and return the ornaments
-      description: Within the minimum days, that many days of interest are charged.
+      description: Needs at least one photo of the handover (photos[], PHOTO_REQUIRED); they are kept as RELEASE photos beside the pledge photos. Within the minimum days, that many days of interest are charged.
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
         - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }

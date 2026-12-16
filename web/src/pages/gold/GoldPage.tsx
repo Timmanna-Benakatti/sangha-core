@@ -12,7 +12,8 @@ import { useSession } from '../../auth/session'
 import { MemberSideCard } from '../../components/MemberSideCard'
 import { useErrorText, useLocalName } from '../../i18n'
 import { amountInWords, formatMoney, newKey, toPaise } from '../../lib/money'
-import { GoldPhotoGallery } from './GoldPhotos'
+import { GoldPhotoGallery, GoldPhotoPicker } from './GoldPhotos'
+import type { PreparedImage } from '../../lib/image'
 
 const KIND_COLOR: Record<string, string> = { DISBURSE: 'blue', PAYMENT: 'green', CLOSURE: 'orange', REVERSAL: 'red' }
 
@@ -119,7 +120,14 @@ export default function GoldPage() {
 
           <Card size="small" title={t('gold.p.title')} className="gold-photos-section" style={{ marginBottom: 12 }}
             extra={<span className="muted small">{t('gold.p.count', { count: l.photos.length })}</span>}>
-            <GoldPhotoGallery loanId={l.id} photos={l.photos} canAdd={(l.status === 'ACTIVE' || l.status === 'PENDING') && can('txn.post')} />
+            {l.photos.some(p => p.stage === 'RELEASE') ? (
+              <div className="gold-photo-sets">
+                <section><h4>{t('gold.p.atPledge', { date: date(l.sanctionedOn ?? l.appliedOn) })}</h4>
+                  <GoldPhotoGallery loanId={l.id} photos={l.photos.filter(p => p.stage === 'PLEDGE')} canAdd={false} /></section>
+                <section><h4>{t('gold.p.atRelease', { date: date(l.closedOn), name: l.releasedTo ?? '' })}</h4>
+                  <GoldPhotoGallery loanId={l.id} photos={l.photos.filter(p => p.stage === 'RELEASE')} canAdd={false} /></section>
+              </div>
+            ) : <GoldPhotoGallery loanId={l.id} photos={l.photos} canAdd={(l.status === 'ACTIVE' || l.status === 'PENDING') && can('txn.post')} />}
           </Card>
 
           <Card size="small" title={t('gold.ornaments')} styles={{ body: { padding: 0 } }}>
@@ -229,7 +237,9 @@ function PayModal({ l, open, onClose }: { l: GoldLoanView; open: boolean; onClos
   const drawer = useDrawer()
   const d = l.dues!
   const [amount, setAmount] = useState<number | null>(null)
-  const [via, setVia] = useState<'CASH' | 'SB'>(drawer.data ? 'CASH' : 'SB')
+  // Cash once the drawer is known to be open; until the clerk picks, the choice follows it
+  const [picked, setVia] = useState<'CASH' | 'SB' | null>(null)
+  const via = picked ?? (drawer.data ? 'CASH' : 'SB')
   const [key, setKey] = useState(() => newKey('goldpay'))
   const interestOnly = Number(d.interest) + Number(d.penal)
   const amt = amount ?? interestOnly
@@ -281,22 +291,27 @@ function CloseModal({ l, open, onClose }: { l: GoldLoanView; open: boolean; onCl
   const qc = useQueryClient()
   const drawer = useDrawer()
   const d = l.closingDues!
-  const [via, setVia] = useState<'CASH' | 'SB'>(drawer.data ? 'CASH' : 'SB')
+  // Cash once the drawer is known to be open; until the clerk picks, the choice follows it
+  const [picked, setVia] = useState<'CASH' | 'SB' | null>(null)
+  const via = picked ?? (drawer.data ? 'CASH' : 'SB')
   const [releasedTo, setReleasedTo] = useState('')
   const [checked, setChecked] = useState(false)
+  const [photos, setPhotos] = useState<PreparedImage[]>([])
   const [key, setKey] = useState(() => newKey('goldclose'))
   const close = useMutation({
-    mutationFn: () => api<GoldPayResult>(`/gold/${l.id}/close`, { body: { via, releasedTo: releasedTo || null, idempotencyKey: key } }),
+    mutationFn: () => api<GoldPayResult>(`/gold/${l.id}/close`, {
+      body: { via, releasedTo: releasedTo || null, idempotencyKey: key, photos: photos.map(p => ({ contentType: p.contentType, base64: p.base64, caption: null })) },
+    }),
     onSuccess: () => {
       message.success(t('gold.d.closedOk'))
-      setKey(newKey('goldclose')); onClose()
+      setKey(newKey('goldclose')); setPhotos([]); onClose()
       void qc.invalidateQueries({ queryKey: ['gold'] }); void qc.invalidateQueries({ queryKey: ['member'] })
     },
     onError: e => message.error(errorText(e)),
   })
   return (
-    <Modal open={open} onCancel={onClose} title={t('gold.d.closeTitle', { no: l.accountNo })} width={540}
-      okText={t('gold.d.closeOk', { amount: formatMoney(d.total) })} okButtonProps={{ disabled: !checked, loading: close.isPending }} onOk={() => close.mutate()}>
+    <Modal open={open} onCancel={onClose} title={t('gold.d.closeTitle', { no: l.accountNo })} width={640}
+      okText={t('gold.d.closeOk', { amount: formatMoney(d.total) })} okButtonProps={{ disabled: !checked || photos.length === 0, loading: close.isPending }} onOk={() => close.mutate()}>
       <dl className="fd-quote">
         <div><dt>{t('gold.outstanding')}</dt><dd className="num">₹ {formatMoney(d.principal)}</dd></div>
         <div><dt>{d.minimumApplied ? t('gold.d.interestMinimum', { count: l.minInterestDays }) : t('gold.d.interestDays', { count: d.days })}</dt><dd className="num">₹ {formatMoney(d.interest)}</dd></div>
@@ -309,6 +324,8 @@ function CloseModal({ l, open, onClose }: { l: GoldLoanView; open: boolean; onCl
         options={[{ value: 'CASH', label: t('fd.toCash'), disabled: !drawer.data }, { value: 'SB', label: t('gold.d.fromSavings') }]} />
       <div className="field-heading" style={{ marginTop: 12 }}>{t('gold.d.handedTo')}</div>
       <Input value={releasedTo} onChange={e => setReleasedTo(e.target.value)} placeholder={l.memberName} maxLength={120} />
+      <div className="field-heading" style={{ marginTop: 12 }}>{t('gold.p.releaseTitle')} <span className="req-mark">*</span></div>
+      <GoldPhotoPicker value={photos} onChange={setPhotos} empty={t('gold.p.releaseNone')} hint={t('gold.p.releaseHint')} />
       <label className="gold-check">
         <input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)} />
         <span>{t('gold.d.verifyReturn', { count: l.items.length, grams: Number(l.netWeight).toFixed(3), packet: l.packetNo ?? '—' })}</span>

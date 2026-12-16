@@ -91,7 +91,7 @@ public sealed class GoldLoanTests(GoldFixture api) : IClassFixture<GoldFixture>
         var d2 = await (await manager.GetAsync($"/api/gold/{directId}")).BodyAsync();
         Assert.Equal(0m, Dec(d2.GetProperty("dues").GetProperty("interest")));
         Assert.Equal(94.52m, Dec(d2.GetProperty("closingDues").GetProperty("interest")));
-        var closed2 = await (await manager.PostAsJsonAsync($"/api/gold/{directId}/close", new { via = "SB", releasedTo = (string?)null, idempotencyKey = Json.Key() })).BodyAsync();
+        var closed2 = await (await manager.PostAsJsonAsync($"/api/gold/{directId}/close", new { via = "SB", releasedTo = (string?)null, idempotencyKey = Json.Key(), photos = Photos() })).BodyAsync();
         Assert.True(closed2.GetProperty("closed").GetBoolean());
         Assert.Equal(94.52m, Dec(closed2.GetProperty("interest")));
         var after2 = await (await manager.GetAsync($"/api/gold/{directId}")).BodyAsync();
@@ -123,7 +123,9 @@ public sealed class GoldLoanTests(GoldFixture api) : IClassFixture<GoldFixture>
         Assert.Equal(interest, Dec(late.GetProperty("interest")));
         Assert.Equal(penal, Dec(late.GetProperty("penal")));
         var drawerAtClose = await DrawerAsync(cashier);
-        var closed = await (await cashier.PostAsJsonAsync($"/api/gold/{loanId}/close", new { via = "CASH", releasedTo = "Ravi (in person)", idempotencyKey = Json.Key() })).BodyAsync();
+        // No handover photo, no closing
+        Assert.Equal("PHOTO_REQUIRED", (await (await cashier.PostAsJsonAsync($"/api/gold/{loanId}/close", new { via = "CASH", releasedTo = "Ravi", idempotencyKey = Json.Key() })).BodyAsync()).GetProperty("code").GetString());
+        var closed = await (await cashier.PostAsJsonAsync($"/api/gold/{loanId}/close", new { via = "CASH", releasedTo = "Ravi (in person)", idempotencyKey = Json.Key(), photos = Photos(2) })).BodyAsync();
         Assert.Equal(penal, Dec(closed.GetProperty("penal")));
         Assert.Equal(0m, await BalanceAsync(cashier, loanNo));
         Assert.Equal(drawerAtClose + 96008.22m + interest + penal, await DrawerAsync(cashier));
@@ -200,5 +202,20 @@ public sealed class GoldPhotoTests(GoldPhotoFixture api) : IClassFixture<GoldPho
         Assert.Equal(HttpStatusCode.OK, added.StatusCode);
         Assert.Equal(3, (await added.BodyAsync()).GetArrayLength());
         Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"/api/gold/{id}/photos/9")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_handover_is_photographed_beside_the_pledge()
+    {
+        var manager = await api.LoginAsync("manager1");
+        var id = (await (await manager.PostAsJsonAsync("/api/gold", Loan(1, "10000", Chain(5m), "SB", null, photos: Photos(1)))).BodyAsync()).GetProperty("id").GetInt64();
+        var closed = await manager.PostAsJsonAsync($"/api/gold/{id}/close", new { via = "SB", releasedTo = (string?)null, idempotencyKey = Json.Key(), photos = Photos(2) });
+        Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
+        var loan = await (await manager.GetAsync($"/api/gold/{id}")).BodyAsync();
+        var stages = loan.GetProperty("photos").EnumerateArray().Select(p => p.GetProperty("stage").GetString()).ToList();
+        Assert.Equal(["PLEDGE", "RELEASE", "RELEASE"], stages);
+        Assert.Equal(HttpStatusCode.OK, (await manager.GetAsync($"/api/gold/{id}/photos/3")).StatusCode);
+        // Once the gold has gone back, nothing more is added
+        Assert.Equal(HttpStatusCode.Conflict, (await manager.PostAsJsonAsync($"/api/gold/{id}/photos", new { contentType = "image/jpeg", base64 = Jpeg })).StatusCode);
     }
 }

@@ -944,3 +944,11 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
 .gold-receipt-photos figure { margin: 0; border: 1px solid #C9D2C8; position: relative; }
 .gold-receipt-photos img, .gold-receipt-photos .gold-photo-loading { display: block; width: 100%; height: 34mm; object-fit: cover; }
 .gold-receipt-photos figcaption { position: absolute; left: 4px; top: 4px; background: #fff; font-size: 10px; padding: 0 4px; border-radius: 3px; }
+
+.gold-photo-sets { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.gold-photo-sets h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #1E5B4F; }
+.gold-photo-sets section + section { border-left: 1px solid #E4E9E3; padding-left: 16px; }
+@media screen and (max-width: 760px) {
+  .gold-photo-sets { grid-template-columns: 1fr; }
+  .gold-photo-sets section + section { border-left: 0; padding-left: 0; border-top: 1px solid #E4E9E3; padding-top: 12px; }
+}

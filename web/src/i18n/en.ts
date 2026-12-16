@@ -299,6 +299,7 @@ const en = {
   },
   gold: {
     p: {
+      atPledge: 'When pledged · {{date}}', atRelease: 'When handed back · {{date}} · {{name}}', releaseTitle: 'Photos of the handover', releaseNone: 'No handover photo yet. Photograph the ornaments on the counter with the member, after they have checked them.', releaseHint: 'At least one photo is needed. Take the ornaments together with the member, and the empty packet if you like.', 
       title: 'Photos of the ornaments', take: 'Take photo', upload: 'Upload', remove: 'Remove photo', alt: 'Ornament photo {{n}}',
       none: 'No photo yet. Lay the ornaments on a plain cloth with the packet slip and take a clear photo.',
       noneSaved: 'No photos for this loan.', hint: 'At least one photo is needed, up to {{max}}. Take one of all the ornaments together, then close-ups of hallmarks or marks.',

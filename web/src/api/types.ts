@@ -330,7 +330,7 @@ export interface GoldTxn {
   penal: Money; fees: Money; via: 'CASH' | 'SB' | null; viaAccountNo: string | null; narration: string | null; by: string; reversed: boolean
 }
 export type GoldStatus = 'PENDING' | 'ACTIVE' | 'CLOSED' | 'REJECTED'
-export interface GoldPhoto { seq: number; caption: string | null; takenBy: string; takenAt: string }
+export interface GoldPhoto { seq: number; stage: 'PLEDGE' | 'RELEASE'; caption: string | null; takenBy: string; takenAt: string }
 export interface GoldLoanView {
   id: number; accountNo: string | null; status: GoldStatus; memberId: number; memberNo: string; memberName: string; memberNameKn: string | null
   schemeCode: string; schemeNameEn: string; schemeNameKn: string; appliedOn: string; sanctionedOn: string | null; dueDate: string | null; months: number

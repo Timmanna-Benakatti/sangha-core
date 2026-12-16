@@ -39,12 +39,14 @@ function TakePhotoButtons({ onPhoto, disabled, busy, size = 'middle' }: {
 }
 
 /** Photos taken while entering a new loan, before it is saved. */
-export function GoldPhotoPicker({ value, onChange }: { value: PreparedImage[]; onChange: (v: PreparedImage[]) => void }) {
+export function GoldPhotoPicker({ value, onChange, empty, hint }: {
+  value: PreparedImage[]; onChange: (v: PreparedImage[]) => void; empty?: string; hint?: string
+}) {
   const { t } = useTranslation()
   return (
     <div>
       {value.length === 0
-        ? <div className="gold-photo-empty"><PictureOutlined /><span>{t('gold.p.none')}</span></div>
+        ? <div className="gold-photo-empty"><PictureOutlined /><span>{empty ?? t('gold.p.none')}</span></div>
         : (
           <Image.PreviewGroup>
             <div className="gold-photo-grid">
@@ -62,7 +64,7 @@ export function GoldPhotoPicker({ value, onChange }: { value: PreparedImage[]; o
       <div style={{ marginTop: 10 }}>
         <TakePhotoButtons disabled={value.length >= MAX_GOLD_PHOTOS} onPhoto={img => onChange([...value, img].slice(0, MAX_GOLD_PHOTOS))} />
       </div>
-      <p className="muted small" style={{ margin: '8px 0 0' }}>{t('gold.p.hint', { max: MAX_GOLD_PHOTOS })}</p>
+      <p className="muted small" style={{ margin: '8px 0 0' }}>{hint ?? t('gold.p.hint', { max: MAX_GOLD_PHOTOS })}</p>
     </div>
   )
 }
@@ -106,7 +108,7 @@ export function GoldPhotoGallery({ loanId, photos, canAdd }: { loanId: number; p
 export function ApprovalGoldPhotos({ loanId }: { loanId: number }) {
   const { t } = useTranslation()
   const loan = useQuery({ queryKey: ['gold', String(loanId)], queryFn: () => api<GoldLoanView>(`/gold/${loanId}`) })
-  const photos = loan.data?.photos ?? []
+  const photos = (loan.data?.photos ?? []).filter(p => p.stage === 'PLEDGE')
   const urls = useGoldPhotoUrls(loanId, photos)
   if (photos.length === 0) return null
   return (
