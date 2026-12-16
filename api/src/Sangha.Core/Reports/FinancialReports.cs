@@ -41,6 +41,19 @@ public sealed record BalanceSheet(DateOnly AsOf, DateOnly PrevAsOf, string Finan
     decimal TotalLiabilities, decimal TotalAssets, decimal PrevTotalLiabilities, decimal PrevTotalAssets,
     decimal ProfitThisYear, decimal ProfitEarlierYears);
 
+/// <summary>A ledger head over a period. Balances are signed debit-positive; the screen shows Dr or Cr.</summary>
+public sealed record AccountsRow(string GroupCode, string GroupNameEn, string GroupNameKn, string Statement, string GlCode, string NameEn, string NameKn,
+    decimal Opening, decimal Debit, decimal Credit, decimal Closing);
+
+public sealed record AccountsReport(DateOnly From, DateOnly To, bool AllBranches, IReadOnlyList<AccountsRow> Rows,
+    decimal TotalDebit, decimal TotalCredit);
+
+/// <summary>Cash or one bank account over a period: what it held, what came in, what went out (contra included).</summary>
+public sealed record MoneyRow(string GlCode, string NameEn, string NameKn, bool IsCash, decimal Opening, decimal In, decimal Out, decimal Closing);
+
+public sealed record CashBankPosition(DateOnly From, DateOnly To, bool AllBranches, IReadOnlyList<MoneyRow> Rows,
+    decimal CashClosing, decimal BankClosing, decimal TotalClosing);
+
 public static class FinancialReports
 {
     /// <summary>Ledgers that hold cash (safe, tellers' drawers, agents).</summary>
@@ -253,6 +266,63 @@ public static class FinancialReports
         return new BalanceSheet(asOf, prevAsOf, FyLabel(asOf), allBranches, liab, assets,
             liab.Sum(l => l.Amount), assets.Sum(l => l.Amount), liab.Sum(l => l.Previous), assets.Sum(l => l.Previous),
             pl.ThisYear, pl.Earlier);
+    }
+
+    // -----------------------------------------------------------------------
+    // Accounts report: every head with opening, debits, credits and closing
+    // -----------------------------------------------------------------------
+
+    public static async Task<AccountsReport> AccountsAsync(NpgsqlConnection conn, RequestContext ctx, DateOnly from, DateOnly to, bool allBranches)
+    {
+        Check(ctx, allBranches, from, to);
+        // Income and expense heads start again each financial year; balance-sheet heads carry on
+        var rows = (await conn.QueryAsync<AccountsRow>(
+            """
+            SELECT g.parent_code AS "GroupCode", pg.name_en AS "GroupNameEn", pg.name_kn AS "GroupNameKn", rl.statement AS "Statement",
+                   g.code AS "GlCode", g.name_en AS "NameEn", g.name_kn AS "NameKn",
+                   coalesce(sum(vl.debit - vl.credit) FILTER (WHERE (v.business_date < @from OR (v.event_code = 'OPENING' AND v.business_date <= @to))
+                                                             AND (rl.statement = 'BS' OR v.business_date >= @fyStart)), 0) AS "Opening",
+                   coalesce(sum(vl.debit)  FILTER (WHERE v.business_date BETWEEN @from AND @to AND v.event_code <> 'OPENING'), 0) AS "Debit",
+                   coalesce(sum(vl.credit) FILTER (WHERE v.business_date BETWEEN @from AND @to AND v.event_code <> 'OPENING'), 0) AS "Credit",
+                   0::numeric AS "Closing"
+              FROM gl_account g
+              JOIN gl_account pg ON pg.code = g.parent_code
+              JOIN report_line rl ON rl.code = g.report_line_code
+              JOIN voucher_line vl ON vl.gl_code = g.code
+              JOIN voucher v ON v.id = vl.voucher_id AND (@all OR v.branch_id = @b) AND v.business_date <= @to
+             WHERE g.level = 3
+             GROUP BY g.id, pg.id, rl.statement
+             ORDER BY g.code
+            """, new { all = allBranches, b = ctx.BranchId, from, to, fyStart = FyStart(from) }))
+            .Select(r => r with { Closing = r.Opening + r.Debit - r.Credit })
+            .Where(r => r.Opening != 0 || r.Debit != 0 || r.Credit != 0).ToList();
+        return new AccountsReport(from, to, allBranches, rows, rows.Sum(r => r.Debit), rows.Sum(r => r.Credit));
+    }
+
+    // -----------------------------------------------------------------------
+    // Cash and bank position
+    // -----------------------------------------------------------------------
+
+    public static async Task<CashBankPosition> CashBankAsync(NpgsqlConnection conn, RequestContext ctx, DateOnly from, DateOnly to, bool allBranches)
+    {
+        Check(ctx, allBranches, from, to);
+        var rows = (await conn.QueryAsync<MoneyRow>(
+            $"""
+            SELECT g.code AS "GlCode", g.name_en AS "NameEn", g.name_kn AS "NameKn", g.parent_code = '3100' AS "IsCash",
+                   coalesce(sum(vl.debit - vl.credit) FILTER (WHERE v.business_date < @from OR (v.event_code = 'OPENING' AND v.business_date <= @to)), 0) AS "Opening",
+                   coalesce(sum(vl.debit)  FILTER (WHERE v.business_date BETWEEN @from AND @to AND v.event_code <> 'OPENING'), 0) AS "In",
+                   coalesce(sum(vl.credit) FILTER (WHERE v.business_date BETWEEN @from AND @to AND v.event_code <> 'OPENING'), 0) AS "Out",
+                   0::numeric AS "Closing"
+              FROM gl_account g
+              LEFT JOIN (voucher_line vl JOIN voucher v ON v.id = vl.voucher_id AND (@all OR v.branch_id = @b) AND v.business_date <= @to)
+                     ON vl.gl_code = g.code
+             WHERE g.code IN ({MoneyLedgers}) AND g.is_active
+             GROUP BY g.id
+             ORDER BY g.code
+            """, new { all = allBranches, b = ctx.BranchId, from, to }))
+            .Select(r => r with { Closing = r.Opening + r.In - r.Out }).ToList();
+        decimal cash = rows.Where(r => r.IsCash).Sum(r => r.Closing), bank = rows.Where(r => !r.IsCash).Sum(r => r.Closing);
+        return new CashBankPosition(from, to, allBranches, rows, cash, bank, cash + bank);
     }
 
     // -----------------------------------------------------------------------

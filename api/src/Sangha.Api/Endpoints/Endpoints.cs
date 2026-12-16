@@ -916,6 +916,16 @@ public static class Endpoints
             var (conn, rc) = await ctx.ForBranchAsync();
             return Results.Ok(await FinancialReports.ProfitLossAsync(conn, rc, from, to, allBranches ?? false));
         });
+        secured.MapGet("/reports/accounts", async (DateOnly from, DateOnly to, bool? allBranches, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FinancialReports.AccountsAsync(conn, rc, from, to, allBranches ?? false));
+        });
+        secured.MapGet("/reports/cash-bank", async (DateOnly from, DateOnly to, bool? allBranches, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FinancialReports.CashBankAsync(conn, rc, from, to, allBranches ?? false));
+        });
         secured.MapGet("/reports/loan-dcb", async (DateOnly from, DateOnly to, bool? allBranches, ApiContext ctx) =>
         {
             var (conn, rc) = await ctx.ForBranchAsync();

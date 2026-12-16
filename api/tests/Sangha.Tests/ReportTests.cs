@@ -62,6 +62,17 @@ public sealed class ReportTests(ReportFixture api) : IClassFixture<ReportFixture
         Assert.Equal(Tb("3101", "3102", "3103", "3201", "3202"), Dec(rp.GetProperty("closingTotal")));
         Assert.Contains(rp.GetProperty("receipts").EnumerateArray(), h => h.GetProperty("glCode").GetString() == "4102" && Dec(h.GetProperty("amount")) == 200 - penal);
 
+        // Accounts report: movements balance; balance-sheet heads close at the trial balance figure
+        var ac = await (await manager.GetAsync($"/api/reports/accounts?from={from}&to={asOf}")).BodyAsync();
+        Assert.Equal(Dec(ac.GetProperty("totalDebit")), Dec(ac.GetProperty("totalCredit")));
+        foreach (var r in ac.GetProperty("rows").EnumerateArray().Where(r => r.GetProperty("statement").GetString() == "BS"))
+            Assert.Equal(Tb(r.GetProperty("glCode").GetString()!), Dec(r.GetProperty("closing")));
+
+        // Cash and bank position closes where receipts and payments does
+        var cbp = await (await manager.GetAsync($"/api/reports/cash-bank?from={from}&to={asOf}")).BodyAsync();
+        Assert.Equal(Dec(rp.GetProperty("closingTotal")), Dec(cbp.GetProperty("totalClosing")));
+        Assert.Equal(Tb("3101", "3102", "3103"), Dec(cbp.GetProperty("cashClosing")));
+
         // Profit and loss for the year so far is the balance sheet's profit for the year; the balance sheet balances
         var pl = await (await manager.GetAsync($"/api/reports/profit-loss?from={from}&to={asOf}")).BodyAsync();
         var bs = await (await manager.GetAsync($"/api/reports/balance-sheet?asOf={asOf}")).BodyAsync();
