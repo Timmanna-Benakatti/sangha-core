@@ -9,6 +9,7 @@ import { api } from '../../api/client'
 import { useSession } from '../../auth/session'
 import { useErrorText, useLocalName } from '../../i18n'
 import { formatMoney, newKey } from '../../lib/money'
+import { DepositLienPanel, LienDeduction } from '../dl/DepositLienPanel'
 import type { PgView } from './types'
 
 const rs = (v: string | number) => `₹ ${formatMoney(String(v))}`
@@ -49,6 +50,7 @@ export default function PigmyPage() {
         <div><span>{t('pg.lastCollected')}</span><strong className="num">{v.lastCollectedOn ? d(v.lastCollectedOn) : t('pg.never')}</strong></div>
         {v.status === 'ACTIVE' && <div className="good"><span>{t('pg.interestSoFar')}</span><strong className="num">{rs(v.interestSoFar)}</strong></div>}
       </div>
+      <DepositLienPanel deposit={v.accountNo} active={v.status === 'ACTIVE'} matured={matured} />
       <Card size="small" style={{ marginBottom: 12 }}>
         <Descriptions size="small" column={{ xs: 1, sm: 2, lg: 3 }} items={[
           { key: 's', label: t('pg.scheme'), children: `${name(v.schemeNameEn, v.schemeNameKn)} · ${Number(v.rate).toFixed(2)}%` },
@@ -101,6 +103,7 @@ function CloseModal({ v, onDone }: { v: PgView; onDone: () => void }) {
         <div><dt>{t('rd.interest')}</dt><dd className="num credit">+ {rs(c.interest)}{Number(c.rateApplied) > 0 && <span className="muted small"> ({Number(c.rateApplied).toFixed(2)}%)</span>}</dd></div>
         {Number(c.deduction) > 0 && <div><dt>{t('pg.deduction')}</dt><dd className="num debit">− {rs(c.deduction)}</dd></div>}
         <div className="big"><dt>{t('pg.payable')}</dt><dd className="num">{rs(c.payable)}</dd></div>
+        <LienDeduction deposit={v.accountNo} payable={Number(c.payable)} />
       </dl>
       <p className="muted small">{t(`pg.basis.${c.basis}`)}</p>
       {c.blocker && <Alert type="warning" showIcon title={t('pg.needsManager')} style={{ marginBottom: 12 }} />}

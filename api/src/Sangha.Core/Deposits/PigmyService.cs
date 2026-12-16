@@ -3,6 +3,7 @@ using Npgsql;
 using Sangha.Core.Common;
 using Sangha.Core.Data;
 using Sangha.Core.Ledger;
+using Sangha.Core.Loans;
 
 namespace Sangha.Core.Deposits;
 
@@ -14,7 +15,7 @@ namespace Sangha.Core.Deposits;
 // ---------------------------------------------------------------------------
 
 public sealed record PgScheme(string Code, string NameEn, string NameKn, int Months, decimal Rate, decimal MinDaily,
-    int PrematureMinMonths, decimal PrematureDeduction, decimal PrematureRateCut, bool IsActive, short Sort);
+    int PrematureMinMonths, decimal PrematureDeduction, decimal PrematureRateCut, bool IsActive, short Sort, int CommissionRecoveryMonths = 6);
 
 public sealed record PgAgent(int Id, long UserId, string Username, string FullName, string? Phone, string AccountNo, long? MemberId,
     string? MemberNo, string? MemberName, decimal CommissionPct, decimal SecurityDeposit, string? Area, bool IsActive, DateOnly JoinedOn,
@@ -26,7 +27,8 @@ public sealed record PgAgentCandidate(long UserId, string Username, string FullN
 
 public sealed record PgOpenInput(long MemberId, string SchemeCode, decimal DailyAmount, int AgentId);
 
-public sealed record PgCollectInput(string AccountNo, decimal Amount, string IdempotencyKey);
+/// <summary>TakenAt is set when the agent's phone had no signal and sends the collection later.</summary>
+public sealed record PgCollectInput(string AccountNo, decimal Amount, string IdempotencyKey, DateTimeOffset? TakenAt = null);
 public sealed record PgCollectResult(long VoucherId, string VoucherNo, string AccountNo, decimal Amount, decimal Balance, decimal TodayTotal);
 
 public sealed record PgSheetLine(string AccountNo, decimal Amount);
@@ -67,7 +69,16 @@ public sealed record PgHandoverResult(long VoucherId, string VoucherNo, decimal 
 public sealed record PgDaySheet(int AgentId, string AgentName, string? Area, DateOnly Day, IReadOnlyList<PgDaySheetRow> Rows, decimal Total);
 public sealed record PgDaySheetRow(string AccountNo, string MemberNo, string MemberName, string? MemberNameKn, decimal Amount, string Mode, DateTime EnteredAt, string VoucherNo);
 
-public sealed record PgCommissionRow(int AgentId, string AgentName, DateOnly Month, decimal Collected, decimal Pct, decimal Amount,
+public sealed record PgMoveInput(int ToAgentId, IReadOnlyList<string>? AccountNos);
+public sealed record PgMoveResult(int Moved, string ToAgent);
+public sealed record PgSummaryRow(int AgentId, string AgentName, string? Area, string BranchCode, int DaysWorked, int Collections, int Accounts,
+    decimal Collected, decimal HandedOver, decimal Short, decimal Excess, decimal HeldNow);
+public sealed record PgSummaryDay(DateOnly Day, int Collections, decimal Collected);
+public sealed record PgSummary(DateOnly From, DateOnly To, bool AllBranches, IReadOnlyList<PgSummaryRow> Agents, IReadOnlyList<PgSummaryDay> Days,
+    decimal Collected, decimal HandedOver, decimal Short, decimal Excess, decimal HeldNow);
+
+/// <summary>Gross is the share of the month's collections; Recovery is taken back for accounts closed early; Amount is what is paid.</summary>
+public sealed record PgCommissionRow(int AgentId, string AgentName, DateOnly Month, decimal Collected, decimal Pct, decimal Gross, decimal Recovery, decimal Amount,
     long? Id, string? VoucherNo, DateOnly? PaidOn, string? PaidVia, string? PaidVoucherNo, bool CanPayToSavings);
 public sealed record PgCommissionMonth(DateOnly Month, bool Posted, IReadOnlyList<PgCommissionRow> Rows, decimal Total);
 public sealed record PgCommissionPayInput(string Via, string IdempotencyKey);
@@ -119,7 +130,7 @@ public static class PigmyService
             """
             SELECT code AS "Code", name_en AS "NameEn", name_kn AS "NameKn", months AS "Months", rate AS "Rate", min_daily AS "MinDaily",
                    premature_min_months AS "PrematureMinMonths", premature_deduction AS "PrematureDeduction", premature_rate_cut AS "PrematureRateCut",
-                   is_active AS "IsActive", sort AS "Sort"
+                   is_active AS "IsActive", sort AS "Sort", commission_recovery_months AS "CommissionRecoveryMonths"
               FROM pg_scheme ORDER BY sort, code
             """, transaction: tx)).ToList();
 
@@ -132,14 +143,16 @@ public static class PigmyService
         if (s.Rate is < 0 or >= 20) throw new DomainException("VALIDATION", "rate must be under 20%");
         if (s.MinDaily <= 0) throw new DomainException("VALIDATION", "the smallest daily amount must be more than zero");
         if (s.PrematureDeduction is < 0 or > 10 || s.PrematureRateCut is < 0 or > 10) throw new DomainException("VALIDATION", "early closure charges must be 0 to 10");
+        if (s.CommissionRecoveryMonths is < 0 or > 60) throw new DomainException("VALIDATION", "commission recovery months must be 0 to 60");
         await conn.ExecuteAsync(
             """
-            INSERT INTO pg_scheme (code, name_en, name_kn, months, rate, min_daily, premature_min_months, premature_deduction, premature_rate_cut, is_active, sort)
-            VALUES (@key, @NameEn, @NameKn, @Months, @Rate, @MinDaily, @PrematureMinMonths, @PrematureDeduction, @PrematureRateCut, @IsActive, @Sort)
+            INSERT INTO pg_scheme (code, name_en, name_kn, months, rate, min_daily, premature_min_months, premature_deduction, premature_rate_cut, is_active, sort, commission_recovery_months)
+            VALUES (@key, @NameEn, @NameKn, @Months, @Rate, @MinDaily, @PrematureMinMonths, @PrematureDeduction, @PrematureRateCut, @IsActive, @Sort, @CommissionRecoveryMonths)
             ON CONFLICT (code) DO UPDATE SET name_en = EXCLUDED.name_en, name_kn = EXCLUDED.name_kn, months = EXCLUDED.months, rate = EXCLUDED.rate,
                 min_daily = EXCLUDED.min_daily, premature_min_months = EXCLUDED.premature_min_months, premature_deduction = EXCLUDED.premature_deduction,
-                premature_rate_cut = EXCLUDED.premature_rate_cut, is_active = EXCLUDED.is_active, sort = EXCLUDED.sort
-            """, new { key, s.NameEn, s.NameKn, s.Months, s.Rate, s.MinDaily, s.PrematureMinMonths, s.PrematureDeduction, s.PrematureRateCut, s.IsActive, s.Sort });
+                premature_rate_cut = EXCLUDED.premature_rate_cut, is_active = EXCLUDED.is_active, sort = EXCLUDED.sort,
+                commission_recovery_months = EXCLUDED.commission_recovery_months
+            """, new { key, s.NameEn, s.NameKn, s.Months, s.Rate, s.MinDaily, s.PrematureMinMonths, s.PrematureDeduction, s.PrematureRateCut, s.IsActive, s.Sort, s.CommissionRecoveryMonths });
         await Audit.WriteAsync(conn, null, ctx, code is null ? "PIGMY_SCHEME_ADDED" : "PIGMY_SCHEME_CHANGED", "pg_scheme", key, s);
         return (await SchemesAsync(conn)).First(x => x.Code == key);
     }
@@ -303,6 +316,8 @@ public static class PigmyService
     }
 
     /// <summary>An agent collects from one member in the field (or staff enter it for the agent).</summary>
+    private static readonly TimeZoneInfo Ist = TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata");
+
     public static async Task<PgCollectResult> CollectAsync(NpgsqlConnection conn, RequestContext ctx, PgCollectInput req)
     {
         if (!ctx.Can("pigmy.collect") && !ctx.Can("txn.post")) throw DomainException.Forbidden("You cannot take pigmy collections");
@@ -319,12 +334,14 @@ public static class PigmyService
             if (replay.No is null)
             {
                 CheckAmount(t, req.Amount, day);
+                var takenAt = req.TakenAt is { } ta && ta < DateTimeOffset.UtcNow.AddMinutes(-5) && ta > DateTimeOffset.UtcNow.AddDays(-10) ? ta.ToUniversalTime() : (DateTimeOffset?)null;
+                var when = takenAt is { } w ? $", taken {TimeZoneInfo.ConvertTime(w, Ist):dd-MM HH:mm} without signal" : "";
                 var v = await LedgerService.PostAsync(conn, tx, ctx.BranchId, day, VoucherTypes.Receipt, "PG_COLLECT",
-                    $"Pigmy {t.AccountNo} ({t.MemberName}): ₹{req.Amount:0.00} collected", req.IdempotencyKey, ctx.UserId,
+                    $"Pigmy {t.AccountNo} ({t.MemberName}): ₹{req.Amount:0.00} collected{when}", req.IdempotencyKey, ctx.UserId,
                     [PostingLine.Dr(AgentCashGl, req.Amount, t.AgentAccountNo), PostingLine.Cr(PgGl, req.Amount, t.AccountNo)]);
                 await conn.ExecuteAsync(
-                    "INSERT INTO pg_collection (sub_account_id, agent_id, collected_on, amount, mode, voucher_id, entered_by) VALUES (@s, @a, @day, @amt, 'FIELD', @v, @u)",
-                    new { s = t.SubAccountId, a = t.AgentId, day, amt = req.Amount, v = v.Id, u = ctx.UserId }, tx);
+                    "INSERT INTO pg_collection (sub_account_id, agent_id, collected_on, amount, mode, voucher_id, entered_by, taken_at) VALUES (@s, @a, @day, @amt, 'FIELD', @v, @u, @takenAt)",
+                    new { s = t.SubAccountId, a = t.AgentId, day, amt = req.Amount, v = v.Id, u = ctx.UserId, takenAt }, tx);
                 replay = (v.Id, v.VoucherNo);
             }
             var balance = await conn.ExecuteScalarAsync<decimal>("SELECT coalesce(balance, 0) FROM account_balance WHERE sub_account_id = @s", new { s = t.SubAccountId }, tx);
@@ -437,7 +454,7 @@ public static class PigmyService
         string? MemberNameKn, string? Phone, string SchemeCode, string SchemeNameEn, string SchemeNameKn, decimal DailyAmount, int Months, decimal Rate,
         DateOnly OpenedOn, DateOnly MaturityDate, decimal Balance, int AgentId, string AgentName, DateOnly? ClosedOn, string? ClosureType,
         decimal InterestPaid, decimal Deduction, long? CloseVoucherId, string? CloseVoucherNo, int PrematureMinMonths, decimal PrematureDeduction,
-        decimal PrematureRateCut);
+        decimal PrematureRateCut, int CommissionRecoveryMonths);
 
     private const string Select =
         """
@@ -447,7 +464,8 @@ public static class PigmyService
                p.opened_on AS "OpenedOn", p.maturity_date AS "MaturityDate", coalesce(ab.balance, 0) AS "Balance", p.agent_id AS "AgentId",
                u.full_name AS "AgentName", p.closed_on AS "ClosedOn", p.closure_type AS "ClosureType", p.interest_paid AS "InterestPaid",
                p.deduction AS "Deduction", p.close_voucher_id AS "CloseVoucherId", cv.voucher_no AS "CloseVoucherNo",
-               sc.premature_min_months AS "PrematureMinMonths", sc.premature_deduction AS "PrematureDeduction", sc.premature_rate_cut AS "PrematureRateCut"
+               sc.premature_min_months AS "PrematureMinMonths", sc.premature_deduction AS "PrematureDeduction", sc.premature_rate_cut AS "PrematureRateCut",
+               sc.commission_recovery_months AS "CommissionRecoveryMonths"
           FROM pg_account p
           JOIN sub_account s ON s.id = p.sub_account_id
           JOIN member m ON m.id = p.member_id
@@ -557,14 +575,18 @@ public static class PigmyService
             var lines = new List<PostingLine> { PostingLine.Dr(PgGl, r.Balance, r.AccountNo) };
             if (q.Interest > 0) lines.Add(PostingLine.Dr(InterestGl, q.Interest));
             if (q.Deduction > 0) lines.Add(PostingLine.Cr(DeductionGl, q.Deduction));
-            if (req.To == "CASH") lines.Add(PostingLine.Cr(CashGl, q.Payable, await LedgerService.DrawerAsync(conn, tx, ctx.UserId, ctx.BranchId)));
-            else if (req.To == "SB")
+            if (req.To is not ("CASH" or "SB")) throw new DomainException("VALIDATION", "pay out in cash or to the member's savings account");
+            // A loan against this pigmy is paid from the proceeds first; the member gets the rest
+            var payable = q.Payable;
+            var settle = await DepositLoanService.SettleFromDepositAsync(conn, tx, r.SubAccountId, day, payable);
+            if (settle is not null) { lines.AddRange(settle.Lines); payable -= settle.Total; }
+            if (payable > 0 && req.To == "CASH") lines.Add(PostingLine.Cr(CashGl, payable, await LedgerService.DrawerAsync(conn, tx, ctx.UserId, ctx.BranchId)));
+            else if (payable > 0)
             {
                 var sb = await SavingsOfAsync(conn, tx, r.MemberId) ?? throw new DomainException("VALIDATION", "the member has no active savings account");
-                lines.Add(PostingLine.Cr(sb.Gl, q.Payable, sb.AccountNo));
+                lines.Add(PostingLine.Cr(sb.Gl, payable, sb.AccountNo));
             }
-            else throw new DomainException("VALIDATION", "pay out in cash or to the member's savings account");
-            var voucher = await LedgerService.PostAsync(conn, tx, ctx.BranchId, day, req.To == "CASH" ? VoucherTypes.Payment : VoucherTypes.Transfer,
+            var voucher = await LedgerService.PostAsync(conn, tx, ctx.BranchId, day, req.To == "CASH" && payable > 0 ? VoucherTypes.Payment : VoucherTypes.Transfer,
                 "PG_CLOSE", $"Pigmy {r.AccountNo} closed ({(q.Type == "MATURITY" ? "matured" : "early")}): ₹{r.Balance:0.00}, interest ₹{q.Interest:0.00}, deduction ₹{q.Deduction:0.00}",
                 req.IdempotencyKey, ctx.UserId, lines);
             await conn.ExecuteAsync(
@@ -573,10 +595,110 @@ public static class PigmyService
                  WHERE sub_account_id = @id
                 """, new { day, type = q.Type, interest = q.Interest, deduction = q.Deduction, v = voucher.Id, id = r.SubAccountId }, tx);
             await conn.ExecuteAsync("UPDATE sub_account SET status = 'CLOSED', closed_on = @day WHERE id = @id", new { day, id = r.SubAccountId }, tx);
+            if (settle is not null) await DepositLoanService.SettledAsync(conn, tx, ctx, settle, day, voucher.Id, voucher.VoucherNo);
+            var recovered = await RecoverCommissionAsync(conn, tx, r, q, day);
             await Audit.WriteAsync(conn, tx, ctx, "PIGMY_CLOSED", "voucher", voucher.VoucherNo,
-                new { AccountNo = r.AccountNo, type = q.Type, deposited = r.Balance, interest = q.Interest, deduction = q.Deduction, payable = q.Payable, to = req.To });
-            return new PgCloseResult(voucher.Id, voucher.VoucherNo, q.Payable);
+                new { AccountNo = r.AccountNo, type = q.Type, deposited = r.Balance, interest = q.Interest, deduction = q.Deduction, payable, to = req.To,
+                      loanSettled = settle?.Total, commissionRecovered = recovered });
+            return new PgCloseResult(voucher.Id, voucher.VoucherNo, payable);
         });
+    }
+
+    /// <summary>
+    /// An account closed early, within the scheme's recovery months: the commission each agent earned on its
+    /// collections is taken back from that agent's next commission.
+    /// </summary>
+    private static async Task<decimal> RecoverCommissionAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Row r, PgClosureQuote q, DateOnly day)
+    {
+        if (q.Type != "PREMATURE" || q.MonthsHeld >= r.CommissionRecoveryMonths) return 0;
+        var perAgent = (await conn.QueryAsync<(int AgentId, decimal Collected, decimal Pct)>(
+            """
+            SELECT c.agent_id, sum(c.amount), a.commission_pct
+              FROM pg_collection c JOIN pg_agent a ON a.id = c.agent_id
+             WHERE c.sub_account_id = @s AND NOT EXISTS (SELECT 1 FROM voucher x WHERE x.reverses_voucher_id = c.voucher_id)
+             GROUP BY c.agent_id, a.commission_pct
+            """, new { s = r.SubAccountId }, tx)).ToList();
+        decimal total = 0;
+        foreach (var (agentId, collected, pct) in perAgent)
+        {
+            var amount = PigmyMath.Round(collected * pct / 100m);
+            if (amount <= 0) continue;
+            await conn.ExecuteAsync(
+                """
+                INSERT INTO pg_commission_recovery (agent_id, sub_account_id, collected, pct, amount, created_on, note)
+                VALUES (@agentId, @s, @collected, @pct, @amount, @day, @note)
+                """, new { agentId, s = r.SubAccountId, collected, pct, amount, day, note = $"{r.AccountNo} closed after {q.MonthsHeld} months" }, tx);
+            total += amount;
+        }
+        return total;
+    }
+
+    // ---------------- Moving accounts to another agent ----------------
+
+    /// <summary>Moves an agent's running accounts (all, or the ones named) to another agent of the branch.</summary>
+    public static async Task<PgMoveResult> MoveAccountsAsync(NpgsqlConnection conn, RequestContext ctx, int fromAgentId, PgMoveInput req)
+    {
+        ctx.Require("pigmy.manage");
+        if (req.ToAgentId == fromAgentId) throw new DomainException("VALIDATION", "choose a different agent");
+        return await conn.InTransactionAsync(async tx =>
+        {
+            var agents = (await conn.QueryAsync<(int Id, bool Active, string Name)>(
+                "SELECT a.id, a.is_active, u.full_name FROM pg_agent a JOIN app_user u ON u.id = a.user_id WHERE a.id IN (@f, @t) AND a.branch_id = @b",
+                new { f = fromAgentId, t = req.ToAgentId, b = ctx.BranchId }, tx)).ToDictionary(a => a.Id);
+            if (!agents.ContainsKey(fromAgentId) || !agents.TryGetValue(req.ToAgentId, out var to)) throw DomainException.NotFound("Agent");
+            if (!to.Active) throw new DomainException("VALIDATION", "the new agent is not collecting");
+            var nos = req.AccountNos is { Count: > 0 } ? req.AccountNos.ToArray() : null;
+            var moved = await conn.ExecuteAsync(
+                """
+                UPDATE pg_account p SET agent_id = @t
+                  FROM sub_account s
+                 WHERE s.id = p.sub_account_id AND p.agent_id = @f AND p.status = 'ACTIVE' AND (@nos::text[] IS NULL OR s.account_no = ANY(@nos))
+                """, new { f = fromAgentId, t = req.ToAgentId, nos }, tx);
+            if (moved == 0) throw new DomainException("NOTHING_TO_MOVE", "This agent has no running accounts to move");
+            await Audit.WriteAsync(conn, tx, ctx, "PIGMY_ACCOUNTS_MOVED", "pg_agent", fromAgentId.ToString(),
+                new { from = agents[fromAgentId].Name, to = to.Name, accounts = moved, only = nos });
+            return new PgMoveResult(moved, to.Name);
+        });
+    }
+
+    // ---------------- Collection summary (report) ----------------
+
+    public static async Task<PgSummary> SummaryAsync(NpgsqlConnection conn, RequestContext ctx, DateOnly from, DateOnly to, bool allBranches)
+    {
+        ctx.Require("report.view");
+        if (allBranches && ctx.Role is not ("ADMIN" or "MANAGER" or "AUDITOR")) throw DomainException.Forbidden("Only managers and auditors can see all branches together");
+        if (to < from) throw new DomainException("BAD_PERIOD", "The period ends before it starts");
+        var p = new { all = allBranches, b = ctx.BranchId, from, to };
+        const string live = "NOT EXISTS (SELECT 1 FROM voucher x WHERE x.reverses_voucher_id = c.voucher_id)";
+        var agents = (await conn.QueryAsync<PgSummaryRow>(
+            $"""
+            SELECT a.id AS "AgentId", u.full_name AS "AgentName", a.area AS "Area", br.code AS "BranchCode",
+                   coalesce(col.days, 0) AS "DaysWorked", coalesce(col.n, 0) AS "Collections", coalesce(col.accounts, 0) AS "Accounts",
+                   coalesce(col.amount, 0) AS "Collected",
+                   coalesce(h.counted, 0) AS "HandedOver", coalesce(h.short, 0) AS "Short", coalesce(h.excess, 0) AS "Excess",
+                   coalesce(ab.balance, 0) AS "HeldNow"
+              FROM pg_agent a
+              JOIN app_user u ON u.id = a.user_id
+              JOIN branch br ON br.id = a.branch_id
+              LEFT JOIN account_balance ab ON ab.sub_account_id = a.sub_account_id
+              LEFT JOIN LATERAL (
+                  SELECT count(DISTINCT c.collected_on)::int AS days, count(*)::int AS n, count(DISTINCT c.sub_account_id)::int AS accounts, sum(c.amount) AS amount
+                    FROM pg_collection c WHERE c.agent_id = a.id AND c.collected_on BETWEEN @from AND @to AND {live}) col ON true
+              LEFT JOIN LATERAL (
+                  SELECT sum(x.counted) AS counted, sum(greatest(x.held - x.counted, 0)) AS short, sum(greatest(x.counted - x.held, 0)) AS excess
+                    FROM pg_handover x WHERE x.agent_id = a.id AND x.business_date BETWEEN @from AND @to) h ON true
+             WHERE (@all OR a.branch_id = @b)
+             ORDER BY br.code, u.full_name
+            """, p)).Where(r => r.Collections > 0 || r.HandedOver > 0 || r.HeldNow != 0).ToList();
+        var days = (await conn.QueryAsync<PgSummaryDay>(
+            $"""
+            SELECT c.collected_on AS "Day", count(*)::int AS "Collections", sum(c.amount) AS "Collected"
+              FROM pg_collection c JOIN pg_agent a ON a.id = c.agent_id
+             WHERE (@all OR a.branch_id = @b) AND c.collected_on BETWEEN @from AND @to AND {live}
+             GROUP BY c.collected_on ORDER BY c.collected_on
+            """, p)).ToList();
+        return new PgSummary(from, to, allBranches, agents, days,
+            agents.Sum(a => a.Collected), agents.Sum(a => a.HandedOver), agents.Sum(a => a.Short), agents.Sum(a => a.Excess), agents.Sum(a => a.HeldNow));
     }
 
     // ---------------- Register ----------------
@@ -678,7 +800,10 @@ public static class PigmyService
             """
             SELECT a.id AS "AgentId", u.full_name AS "AgentName", @month AS "Month",
                    coalesce(pc.collected, col.collected, 0) AS "Collected", coalesce(pc.pct, a.commission_pct) AS "Pct",
-                   coalesce(pc.amount, round(coalesce(col.collected, 0) * a.commission_pct / 100, 2)) AS "Amount",
+                   coalesce(pc.gross, round(coalesce(col.collected, 0) * a.commission_pct / 100, 2)) AS "Gross",
+                   coalesce(pc.recovered, (SELECT coalesce(sum(r.amount), 0) FROM pg_commission_recovery r
+                                            WHERE r.agent_id = a.id AND r.commission_id IS NULL AND r.created_on < @next)) AS "Recovery",
+                   coalesce(pc.amount, 0) AS "Amount",
                    pc.id AS "Id", v.voucher_no AS "VoucherNo", pc.paid_on AS "PaidOn", pc.paid_via AS "PaidVia", pv.voucher_no AS "PaidVoucherNo",
                    a.member_id IS NOT NULL AS "CanPayToSavings"
               FROM pg_agent a
@@ -692,7 +817,10 @@ public static class PigmyService
                      AND NOT EXISTS (SELECT 1 FROM voucher r WHERE r.reverses_voucher_id = c.voucher_id)) col ON true
              WHERE a.branch_id = @b AND (a.is_active OR pc.id IS NOT NULL OR col.collected > 0)
              ORDER BY u.full_name
-            """, new { b = ctx.BranchId, month, next = month.AddMonths(1) })).ToList();
+            """, new { b = ctx.BranchId, month, next = month.AddMonths(1) }))
+            // Not booked yet: what is paid never goes below zero, anything still owed carries to the next month
+            .Select(r => r.Id is not null ? r : r with { Recovery = Math.Min(r.Recovery, r.Gross), Amount = Math.Max(0, r.Gross - r.Recovery) })
+            .ToList();
         return new PgCommissionMonth(month, rows.Any(r => r.Id is not null), rows, rows.Sum(r => r.Amount));
     }
 
@@ -710,18 +838,40 @@ public static class PigmyService
                     new { month, b = ctx.BranchId }, tx))
                 throw DomainException.Conflict("COMMISSION_POSTED", "Commission for this month is already booked");
             var preview = await CommissionAsync(conn, ctx, month);
-            foreach (var r in preview.Rows.Where(r => r.Amount > 0))
+            foreach (var r in preview.Rows.Where(r => r.Gross > 0 || r.Recovery > 0))
             {
-                var v = await LedgerService.PostAsync(conn, tx, ctx.BranchId, day, VoucherTypes.Transfer, "PG_COMMISSION",
-                    $"Pigmy commission {month:MMM yyyy}: {r.AgentName}, {r.Pct:0.##}% of ₹{r.Collected:0.00}",
-                    $"pg-commission-{ctx.BranchId}-{r.AgentId}-{month:yyyyMM}", ctx.UserId,
-                    [PostingLine.Dr(CommissionGl, r.Amount), PostingLine.Cr(PayableGl, r.Amount)]);
+                long? vid = null;
+                if (r.Amount > 0)
+                {
+                    var v = await LedgerService.PostAsync(conn, tx, ctx.BranchId, day, VoucherTypes.Transfer, "PG_COMMISSION",
+                        $"Pigmy commission {month:MMM yyyy}: {r.AgentName}, {r.Pct:0.##}% of ₹{r.Collected:0.00}"
+                        + (r.Recovery > 0 ? $", less ₹{r.Recovery:0.00} for accounts closed early" : ""),
+                        $"pg-commission-{ctx.BranchId}-{r.AgentId}-{month:yyyyMM}", ctx.UserId,
+                        [PostingLine.Dr(CommissionGl, r.Amount), PostingLine.Cr(PayableGl, r.Amount)]);
+                    vid = v.Id;
+                }
+                var cid = await conn.ExecuteScalarAsync<long>(
+                    """
+                    INSERT INTO pg_commission (agent_id, month, collected, pct, gross, recovered, amount, voucher_id)
+                    VALUES (@a, @month, @c, @p, @g, @rec, @amt, @v) RETURNING id
+                    """, new { a = r.AgentId, month, c = r.Collected, p = r.Pct, g = r.Gross, rec = r.Recovery, amt = r.Amount, v = vid }, tx);
+                // The recoveries are taken from this commission; any part it could not cover is carried forward
+                var next = month.AddMonths(1);
+                var owed = await conn.ExecuteScalarAsync<decimal>(
+                    "SELECT coalesce(sum(amount), 0) FROM pg_commission_recovery WHERE agent_id = @a AND commission_id IS NULL AND created_on < @next",
+                    new { a = r.AgentId, next }, tx);
+                if (owed <= 0) continue;
                 await conn.ExecuteAsync(
-                    "INSERT INTO pg_commission (agent_id, month, collected, pct, amount, voucher_id) VALUES (@a, @month, @c, @p, @amt, @v)",
-                    new { a = r.AgentId, month, c = r.Collected, p = r.Pct, amt = r.Amount, v = v.Id }, tx);
+                    "UPDATE pg_commission_recovery SET commission_id = @cid WHERE agent_id = @a AND commission_id IS NULL AND created_on < @next",
+                    new { cid, a = r.AgentId, next }, tx);
+                if (owed > r.Recovery)
+                    await conn.ExecuteAsync(
+                        "INSERT INTO pg_commission_recovery (agent_id, collected, pct, amount, created_on, note) VALUES (@a, 0, 0, @rest, @next, @note)",
+                        new { a = r.AgentId, rest = owed - r.Recovery, next, note = $"Carried from {month:MMM yyyy}" }, tx);
             }
+
             await Audit.WriteAsync(conn, tx, ctx, "PIGMY_COMMISSION_BOOKED", "month", month.ToString("yyyy-MM"),
-                new { agents = preview.Rows.Count(r => r.Amount > 0), total = preview.Total });
+                new { agents = preview.Rows.Count(r => r.Amount > 0), total = preview.Total, recovered = preview.Rows.Sum(r => r.Recovery) });
             return 0;
         });
         return await CommissionAsync(conn, ctx, month);

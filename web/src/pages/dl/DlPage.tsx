@@ -79,7 +79,7 @@ export default function DlPage() {
   if (q.isError || !l) return <div className="page"><Alert type="error" showIcon title={errorText(q.error)} /></div>
   const active = l.status === 'ACTIVE'
   const daysLeft = dayjs(l.dueDate).diff(dayjs(l.businessDate), 'day')
-  const depositLink = `/${l.depositKind === 'FIXED' ? 'fd' : 'rd'}/${l.depositAccountNo}`
+  const depositLink = `/${l.depositKind === 'FIXED' ? 'fd' : l.depositKind === 'PIGMY' ? 'pigmy' : 'rd'}/${l.depositAccountNo}`
   const state = !active ? <Tag>{t('dl.st.CLOSED')}</Tag> : daysLeft < 0 ? <Tag color="red">{t('dl.st.OVERDUE')}</Tag> : <Tag color="green">{t('dl.st.ACTIVE')}</Tag>
 
   return (
@@ -113,7 +113,7 @@ export default function DlPage() {
               {active && l.closingDues && <div className="fd-tile"><span>{t('dl.toCloseToday')}</span><strong className="num">{rs(l.closingDues.total)}</strong>
                 <small>{t('dl.interestDue', { amount: formatMoney(String(Number(l.closingDues.interest) + Number(l.closingDues.penal))) })}</small></div>}
               <div className="fd-tile"><span>{t('dl.security')}</span><strong className="num">{rs(l.depositBalance)}</strong>
-                <small>{t(l.depositKind === 'FIXED' ? 'dl.fd' : 'dl.rd')} · {Number(l.depositRate).toFixed(2)}% · {t('dl.ltvOf', { ltv: Number(l.ltv).toFixed(0) })}</small></div>
+                <small>{t(l.depositKind === 'FIXED' ? 'dl.fd' : l.depositKind === 'PIGMY' ? 'dl.pg' : 'dl.rd')} · {Number(l.depositRate).toFixed(2)}% · {t('dl.ltvOf', { ltv: Number(l.ltv).toFixed(0) })}</small></div>
             </div>
           </section>
           <Card size="small" title={t('dl.history')} styles={{ body: { padding: 0 } }}>

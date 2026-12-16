@@ -36,7 +36,7 @@ export default function DlRegister() {
         columns={[
           { title: t('rd.member'), render: (_, i) => <><Link to={`/members/${i.memberId}`} onClick={e => e.stopPropagation()}>{name(i.memberName, i.memberNameKn)}</Link><div className="muted small num">{i.memberNo}</div></> },
           { title: t('dl.no'), dataIndex: 'accountNo', render: v => <span className="num">{v}</span> },
-          { title: t('dl.security'), render: (_, i) => <span className="num">{i.depositAccountNo}<div className="muted small">{t(i.depositKind === 'FIXED' ? 'dl.fd' : 'dl.rd')}</div></span> },
+          { title: t('dl.security'), render: (_, i) => <span className="num">{i.depositAccountNo}<div className="muted small">{t(i.depositKind === 'FIXED' ? 'dl.fd' : i.depositKind === 'PIGMY' ? 'dl.pg' : 'dl.rd')}</div></span> },
           { title: t('dl.loanAmount'), align: 'right', render: (_, i) => <span className="num">₹ {formatMoney(i.principal)}<div className="muted small">{Number(i.rate).toFixed(2)}%</div></span> },
           { title: t('dl.outstanding'), align: 'right', render: (_, i) => <strong className="num">₹ {formatMoney(i.outstanding)}</strong> },
           { title: t('dl.dueOn'), render: (_, i) => <span className="num">{dayjs(i.dueDate).format('DD-MM-YYYY')}</span> },

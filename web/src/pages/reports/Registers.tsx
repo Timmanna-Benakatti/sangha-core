@@ -1,4 +1,4 @@
-import { BankOutlined, BookOutlined, FileTextOutlined, FundOutlined, ReconciliationOutlined, SolutionOutlined, SwapOutlined, TableOutlined, UnorderedListOutlined, UserOutlined, WalletOutlined } from '@ant-design/icons'
+import { BankOutlined, BookOutlined, FileTextOutlined, FundOutlined, ReconciliationOutlined, SolutionOutlined, SwapOutlined, TableOutlined, TeamOutlined, UnorderedListOutlined, UserOutlined, WalletOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { Empty, Select, Tag } from 'antd'
 import dayjs from 'dayjs'
@@ -273,6 +273,7 @@ export function ReportsHome() {
       { to: '/reports/cash-book', icon: <BankOutlined />, title: t('rep.cash'), text: t('rep.cashText') },
       { to: '/reports/day-book', icon: <BookOutlined />, title: t('reports.dayBook'), text: t('rep.dayBookText') },
       { to: '/reports/cash-bank', icon: <WalletOutlined />, title: t('rep.cashBank'), text: t('rep.cashBankText') },
+      { to: '/reports/pigmy?p=today', icon: <TeamOutlined />, title: t('rep.pigmy'), text: t('rep.pigmyText') },
     ] },
     { title: t('rep.monthly'), items: [
       { to: '/reports/receipts-payments', icon: <SwapOutlined />, title: t('rep.rp'), text: t('rep.rpText') },

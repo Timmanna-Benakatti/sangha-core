@@ -9,7 +9,7 @@ import type { PgScheme } from '../pigmy/types'
 import { SettingsNav } from './SettingsNav'
 
 const blank: PgScheme = {
-  code: '', nameEn: '', nameKn: '', months: 12, rate: '4', minDaily: '10', prematureMinMonths: 6, prematureDeduction: '3', prematureRateCut: '1', isActive: true, sort: 100,
+  code: '', nameEn: '', nameKn: '', months: 12, rate: '4', minDaily: '10', prematureMinMonths: 6, prematureDeduction: '3', prematureRateCut: '1', isActive: true, sort: 100, commissionRecoveryMonths: 6,
 }
 
 /** Settings › Pigmy schemes: tenure, rate on daily balances, smallest daily amount and early-closure terms. */
@@ -66,6 +66,7 @@ export default function PigmySchemesPage() {
               {num('prematureMinMonths', t('pg.s.minMonths'), { min: 0, max: 24, precision: 0 })}
               {num('prematureDeduction', t('pg.s.deduction'), { min: 0, max: 10, step: 0.5, precision: 2, suffix: '%' })}
               {num('prematureRateCut', t('pg.s.rateCut'), { min: 0, max: 10, step: 0.25, precision: 2, suffix: '%' })}
+              {num('commissionRecoveryMonths', t('pg.s.recoveryMonths'), { min: 0, max: 60, precision: 0 })}
               {num('sort', t('rd.s.sort'), { min: 0, max: 999, precision: 0 })}
             </div>
             <label className="sbi-switch"><Switch checked={edit.s.isActive} onChange={v => set({ isActive: v })} /> {t('rd.s.offered')}</label>

@@ -101,10 +101,31 @@ Rules that protect the books are enforced in the database as well as the API:
 
 ## Not done yet
 
-Fixed, recurring and pigmy deposits; loans; interest runs; the pigmy agent app; sponsor
-bank payments (NEFT, RTGS, IMPS, UPI); statutory reports; an admin screen for sanghas,
-branches, users and products; amount in words in Kannada. Kannada screen text should be
-reviewed by sangha staff before go-live.
+Text messages (SMS); sponsor bank payments (NEFT, RTGS, IMPS, UPI); year-end closing;
+share capital and dividend; a member portal; amount in words in Kannada. Kannada screen
+text should be reviewed by sangha staff before go-live.
+
+## Pigmy (daily deposits)
+
+- **Agents** are staff users with the AGENT role. They sign in on a phone and see only
+  their own members (`/pigmy/my`). Each collection is credited at once and counted as cash
+  with the agent until a cashier receives it (Cash and handover, or Agents and commission).
+- **No signal:** the agent keeps collecting. Each collection is kept on the phone with its
+  own key and sent by itself when the signal returns; the office posts it once however many
+  times it is sent, and keeps the time it was really taken. A collection the office refuses
+  (for example, an account closed meanwhile) stays on the phone, marked, until settled.
+  The app must already be open on the phone when the signal drops.
+- **Receipts:** after each collection the agent can send the member a receipt on WhatsApp
+  (until text messages are set up).
+- **Commission** is booked after each month: the agent's share of what they collected,
+  less the commission already paid on accounts that closed early within the scheme's
+  recovery months (default 6). Anything not covered is carried to the next month.
+- **Moving accounts:** when an agent leaves or areas change, a manager moves the agent's
+  running accounts (all, or chosen ones) to another agent. An agent with running accounts
+  cannot be stopped.
+- **Loans against pigmy:** up to 75% of the balance (Settings, Loans against deposits).
+  If the account is closed while the loan is open, the loan is paid from it first.
+- **Report:** Reports, Pigmy collection by agent.
 
 ## Backups
 

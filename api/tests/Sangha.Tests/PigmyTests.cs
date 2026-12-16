@@ -102,14 +102,30 @@ public sealed class PigmyTests(PigmyFixture api) : IClassFixture<PigmyFixture>
         Assert.Equal("CLOSED", (await (await clerk.GetAsync($"/api/pigmy/{no}")).BodyAsync()).GetProperty("status").GetString());
         Assert.Equal("PIGMY_CLOSED", await (await agent.PostAsJsonAsync("/api/pigmy/collect", new { accountNo = no, amount = "10", idempotencyKey = Json.Key() })).CodeAsync());
 
-        // Next month: commission on October's ₹150 at 3% is booked, then paid in cash
+        // A second member saves with the same agent; this one was taken without a signal and sent later
+        var no2 = (await (await clerk.PostAsJsonAsync("/api/pigmy", new { memberId = 2, schemeCode = "PG12", dailyAmount = 100, agentId })).BodyAsync()).GetProperty("accountNo").GetString()!;
+        var late = await (await agent.PostAsJsonAsync("/api/pigmy/collect", new { accountNo = no2, amount = "200", idempotencyKey = Json.Key(), takenAt = DateTimeOffset.UtcNow.AddHours(-2) })).BodyAsync();
+        Assert.Equal(200m, Dec(late.GetProperty("balance")));
+        Assert.Equal(HttpStatusCode.OK, (await cashier.PostAsJsonAsync($"/api/pigmy/agents/{agentId}/handover", new { counted = 200, idempotencyKey = Json.Key() })).StatusCode);
+
+        // Agent-wise report for the month
         var month = DateOnly.Parse(day!, CultureInfo.InvariantCulture);
+        var monthStart = new DateOnly(month.Year, month.Month, 1);
+        var rep = await (await manager.GetAsync($"/api/reports/pigmy-collections?from={monthStart:yyyy-MM-dd}&to={monthStart.AddMonths(1).AddDays(-1):yyyy-MM-dd}")).BodyAsync();
+        Assert.Equal(350m, Dec(rep.GetProperty("collected")));
+        Assert.Equal(340m, Dec(rep.GetProperty("handedOver")));
+        Assert.Equal(10m, Dec(rep.GetProperty("short")));
+        Assert.Equal(HttpStatusCode.Forbidden, (await agent.GetAsync($"/api/reports/pigmy-collections?from={monthStart:yyyy-MM-dd}&to={monthStart:yyyy-MM-dd}")).StatusCode);
+
+        // Next month: commission is 3% of ₹350, less the 3% already paid on the ₹150 of the account closed early
         Assert.Equal("MONTH_NOT_OVER", await (await manager.PostAsJsonAsync("/api/pigmy/commission", new { month })).CodeAsync());
         await api.HandOverAllCashAsync();
         Assert.Equal(HttpStatusCode.OK, (await manager.PostAsync("/api/day/close", null)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await manager.PostAsJsonAsync("/api/day/open", new { businessDate = month.AddMonths(1).AddDays(2 - month.AddMonths(1).Day).ToString("yyyy-MM-dd") })).StatusCode);
         var preview = await (await manager.GetAsync($"/api/pigmy/commission?month={month:yyyy-MM-01}")).BodyAsync();
-        Assert.Equal(4.50m, Dec(preview.GetProperty("total")));
+        Assert.Equal(6.00m, Dec(preview.GetProperty("total")));
+        Assert.Equal(10.50m, Dec(preview.GetProperty("rows")[0].GetProperty("gross")));
+        Assert.Equal(4.50m, Dec(preview.GetProperty("rows")[0].GetProperty("recovery")));
         var booked = await (await manager.PostAsJsonAsync("/api/pigmy/commission", new { month = new DateOnly(month.Year, month.Month, 1) })).BodyAsync();
         Assert.True(booked.GetProperty("posted").GetBoolean());
         Assert.Equal("COMMISSION_POSTED", await (await manager.PostAsJsonAsync("/api/pigmy/commission", new { month = new DateOnly(month.Year, month.Month, 1) })).CodeAsync());
@@ -121,5 +137,39 @@ public sealed class PigmyTests(PigmyFixture api) : IClassFixture<PigmyFixture>
         var paid = await (await cashier.PostAsJsonAsync($"/api/pigmy/commission/{id}/pay", new { via = "SB", idempotencyKey = Json.Key() })).BodyAsync();
         Assert.Equal("SB", paid.GetProperty("paidVia").GetString());
         Assert.Equal("COMMISSION_PAID", await (await cashier.PostAsJsonAsync($"/api/pigmy/commission/{id}/pay", new { via = "SB", idempotencyKey = Json.Key() })).CodeAsync());
+        Assert.Equal(6.00m, Dec(paid.GetProperty("amount")));
+
+        // A loan against the pigmy balance: up to 75% of it
+        var admin = await api.LoginAsync("admin");
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/dl/settings", new { ltv = 90, margin = 2, penal = 2, minAmount = 100, pigmyLtv = 75 })).StatusCode);
+        var quote = await (await manager.GetAsync($"/api/dl/quote?deposit={no2}")).BodyAsync();
+        Assert.Equal("PIGMY", quote.GetProperty("depositKind").GetString());
+        Assert.Equal(150m, Dec(quote.GetProperty("eligible")));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await manager.PostAsJsonAsync("/api/dl", new { depositAccountNo = no2, amount = 151, disburseTo = "SB", idempotencyKey = Json.Key() })).StatusCode);
+        var loan = await (await manager.PostAsJsonAsync("/api/dl", new { depositAccountNo = no2, amount = 150, disburseTo = "SB", idempotencyKey = Json.Key() })).BodyAsync();
+        var loanId = loan.GetProperty("id").GetInt64();
+
+        // Closing the pigmy early pays the loan first; the member gets the rest
+        var lien = await (await manager.GetAsync($"/api/dl/lien/{no2}")).BodyAsync();
+        var toSettle = Dec(lien.GetProperty("toSettle"));
+        var quote2 = (await (await manager.GetAsync($"/api/pigmy/{no2}")).BodyAsync()).GetProperty("closure");
+        var closed2 = await (await manager.PostAsJsonAsync($"/api/pigmy/{no2}/close", new { to = "SB", idempotencyKey = Json.Key() })).BodyAsync();
+        Assert.Equal(Dec(quote2.GetProperty("payable")) - toSettle, Dec(closed2.GetProperty("payable")));
+        Assert.Equal("CLOSED", (await (await manager.GetAsync($"/api/dl/{loanId}")).BodyAsync()).GetProperty("status").GetString());
+
+        // A new agent joins; the old agent's members move to them
+        var user = await (await admin.PostAsJsonAsync("/api/users", new { username = "agent.two", fullName = "Shivu (pigmy agent)", preferredLang = "kn", roles = new[] { new { branchId = 1, role = "AGENT" } } })).BodyAsync();
+        var userId = user.GetProperty("user").GetProperty("id").GetInt64();
+        var agent2 = (await (await manager.PostAsJsonAsync("/api/pigmy/agents", new { userId, commissionPct = 2.5, securityDeposit = 0, area = "Bus stand", isActive = true })).BodyAsync()).GetProperty("id").GetInt32();
+        var no3 = (await (await clerk.PostAsJsonAsync("/api/pigmy", new { memberId = 1, schemeCode = "PG24", dailyAmount = 20, agentId })).BodyAsync()).GetProperty("accountNo").GetString()!;
+        Assert.Equal("AGENT_HAS_ACCOUNTS", await (await manager.PutAsJsonAsync($"/api/pigmy/agents/{agentId}", new { userId = 0, memberId = 2, commissionPct = 3, securityDeposit = 0, area = "Market", isActive = false })).CodeAsync());
+        Assert.Equal(HttpStatusCode.Forbidden, (await clerk.PostAsJsonAsync($"/api/pigmy/agents/{agentId}/move", new { toAgentId = agent2 })).StatusCode);
+        Assert.Equal("VALIDATION", await (await manager.PostAsJsonAsync($"/api/pigmy/agents/{agentId}/move", new { toAgentId = agentId })).CodeAsync());
+        var moved = await (await manager.PostAsJsonAsync($"/api/pigmy/agents/{agentId}/move", new { toAgentId = agent2 })).BodyAsync();
+        Assert.Equal(1, moved.GetProperty("moved").GetInt32());
+        Assert.Equal("NOTHING_TO_MOVE", await (await manager.PostAsJsonAsync($"/api/pigmy/agents/{agentId}/move", new { toAgentId = agent2 })).CodeAsync());
+        Assert.Equal(agent2, (await (await clerk.GetAsync($"/api/pigmy/{no3}")).BodyAsync()).GetProperty("agentId").GetInt32());
+        Assert.Equal(HttpStatusCode.Forbidden, (await agent.PostAsJsonAsync("/api/pigmy/collect", new { accountNo = no3, amount = "20", idempotencyKey = Json.Key() })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await manager.PutAsJsonAsync($"/api/pigmy/agents/{agentId}", new { userId = 0, memberId = 2, commissionPct = 3, securityDeposit = 0, area = "Market", isActive = false })).StatusCode);
     }
 }

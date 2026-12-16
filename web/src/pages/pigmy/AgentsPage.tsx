@@ -1,4 +1,4 @@
-import { EditOutlined, PlusOutlined, WalletOutlined } from '@ant-design/icons'
+import { EditOutlined, PlusOutlined, SwapOutlined, WalletOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Card, DatePicker, Input, InputNumber, Modal, Select, Switch, Table, Tabs, Tag } from 'antd'
 import dayjs from 'dayjs'
@@ -35,6 +35,7 @@ function Agents() {
   const agents = useQuery({ queryKey: ['pg-agents'], queryFn: () => api<PgAgent[]>('/pigmy/agents'), refetchInterval: 60_000 })
   const [edit, setEdit] = useState<PgAgent | 'new' | null>(null)
   const [receive, setReceive] = useState<PgAgent | null>(null)
+  const [move, setMove] = useState<PgAgent | null>(null)
   const list = agents.data ?? []
   const held = list.reduce((s, a) => s + Number(a.cashHeld), 0)
   return (
@@ -57,6 +58,7 @@ function Agents() {
                 {can('cash.handle') && Number(a.cashHeld) > 0 && <Button size="small" type="primary" icon={<WalletOutlined />} onClick={() => setReceive(a)}>{t('pg.receiveCash')}</Button>}
                 <Button size="small" onClick={() => nav(`/pigmy/sheet?agent=${a.id}`)}>{t('pg.sheetShort')}</Button>
                 <Button size="small" onClick={() => nav(`/pigmy/agents/${a.id}/day?date=${dayjs().format('YYYY-MM-DD')}`)}>{t('pg.daySheet')}</Button>
+                {can('pigmy.manage') && a.accounts > 0 && <Button size="small" icon={<SwapOutlined />} onClick={() => setMove(a)}>{t('pg.move')}</Button>}
                 {can('pigmy.manage') && <Button size="small" icon={<EditOutlined />} aria-label={t('rd.s.edit')} onClick={() => setEdit(a)} />}
               </span>
             ),
@@ -64,6 +66,7 @@ function Agents() {
         ]} />
       {edit && <AgentModal agent={edit === 'new' ? null : edit} onDone={() => setEdit(null)} />}
       {receive && <ReceiveModal agent={receive} onDone={() => setReceive(null)} />}
+      {move && <MoveModal agent={move} agents={agents.data ?? []} onDone={() => setMove(null)} />}
     </>
   )
 }
@@ -122,7 +125,7 @@ function AgentModal({ agent, onDone }: { agent: PgAgent | null; onDone: () => vo
   )
 }
 
-function ReceiveModal({ agent, onDone }: { agent: PgAgent; onDone: () => void }) {
+export function ReceiveModal({ agent, onDone }: { agent: PgAgent; onDone: () => void }) {
   const { t } = useTranslation()
   const errorText = useErrorText()
   const { message } = App.useApp()
@@ -155,6 +158,42 @@ function ReceiveModal({ agent, onDone }: { agent: PgAgent; onDone: () => void })
   )
 }
 
+/** Hands an agent's running accounts to another agent: when an agent leaves, or areas are redrawn. */
+function MoveModal({ agent, agents, onDone }: { agent: PgAgent; agents: PgAgent[]; onDone: () => void }) {
+  const { t } = useTranslation()
+  const errorText = useErrorText()
+  const { message } = App.useApp()
+  const qc = useQueryClient()
+  const others = agents.filter(a => a.id !== agent.id && a.isActive)
+  const [to, setTo] = useState<number | null>(others.length === 1 ? others[0].id : null)
+  const [only, setOnly] = useState('')
+  const accountNos = only.split(/[\s,]+/).map(x => x.trim().toUpperCase()).filter(Boolean)
+  const save = useMutation({
+    mutationFn: () => api<{ moved: number; toAgent: string }>(`/pigmy/agents/${agent.id}/move`, { body: { toAgentId: to, accountNos } }),
+    onSuccess: r => {
+      message.success(t('pg.movedOk', { count: r.moved, name: r.toAgent }))
+      void qc.invalidateQueries({ queryKey: ['pg-agents'] }); void qc.invalidateQueries({ queryKey: ['pigmy'] }); onDone()
+    },
+    onError: e => message.error(errorText(e)),
+  })
+  return (
+    <Modal open onCancel={onDone} title={t('pg.moveTitle', { name: agent.fullName })} okText={t('pg.moveOk')}
+      okButtonProps={{ disabled: !to, loading: save.isPending }} onOk={() => save.mutate()}>
+      <p className="muted">{t('pg.moveHint', { count: agent.accounts })}</p>
+      {others.length === 0 ? <Alert type="warning" showIcon title={t('pg.noOtherAgent')} /> : (
+        <>
+          <label className="field"><span>{t('pg.moveTo')}</span>
+            <Select value={to ?? undefined} onChange={setTo} style={{ width: '100%' }}
+              options={others.map(a => ({ value: a.id, label: `${a.fullName}${a.area ? ` · ${a.area}` : ''}` }))} /></label>
+          <label className="field"><span>{t('pg.moveOnly')}</span>
+            <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} value={only} onChange={e => setOnly(e.target.value)} placeholder="PG-KLD-000001, PG-KLD-000002" /></label>
+          <p className="muted small" style={{ marginTop: 0 }}>{accountNos.length ? t('pg.moveSome', { count: accountNos.length }) : t('pg.moveAll', { count: agent.accounts })}</p>
+        </>
+      )}
+    </Modal>
+  )
+}
+
 function Commission() {
   const { t } = useTranslation()
   const errorText = useErrorText()
@@ -176,19 +215,21 @@ function Commission() {
     onError: e => message.error(errorText(e)),
   })
   const d = data.data
+  const anyRecovery = !!d?.rows.some(r => Number(r.recovery) > 0)
+  const bookable = !!d?.rows.some(r => Number(r.gross) > 0 || Number(r.recovery) > 0)
   return (
     <>
       <div className="fd-filters">
         <DatePicker picker="month" value={month} format="MMM YYYY" allowClear={false} onChange={v => v && setMonth(v.startOf('month'))} />
         {d && !d.posted && can('pigmy.manage') && (
-          <Button type="primary" disabled={Number(d.total) <= 0} loading={book.isPending}
+          <Button type="primary" disabled={!bookable} loading={book.isPending}
             onClick={() => modal.confirm({ title: t('pg.bookConfirm', { month: month.format('MMM YYYY'), total: formatMoney(d.total) }), onOk: () => book.mutateAsync() })}>
             {t('pg.bookCommission')}
           </Button>
         )}
         {d?.posted && <Tag color="green">{t('pg.booked')}</Tag>}
       </div>
-      <p className="muted small">{t('pg.commissionHint')}</p>
+      <p className="muted small">{t('pg.commissionHint')}{anyRecovery ? ` ${t('pg.recoveryHint')}` : ''}</p>
       {data.isError && <Alert type="error" showIcon title={errorText(data.error)} />}
       <Card styles={{ body: { padding: 0 } }}>
         <Table rowKey="agentId" loading={data.isLoading} dataSource={d?.rows ?? []} pagination={false} scroll={{ x: 'max-content' }}
@@ -196,6 +237,10 @@ function Commission() {
             { title: t('pg.agent'), dataIndex: 'agentName' },
             { title: t('pg.collectedMonth'), align: 'right', render: (_, r) => <span className="num">{rs(r.collected)}</span> },
             { title: t('pg.commissionPct'), align: 'right', render: (_, r) => <span className="num">{Number(r.pct).toFixed(2)}%</span> },
+            ...(anyRecovery ? [
+              { title: t('pg.gross'), align: 'right' as const, render: (_: unknown, r: PgCommissionRow) => <span className="num">{rs(r.gross)}</span> },
+              { title: t('pg.recovery'), align: 'right' as const, render: (_: unknown, r: PgCommissionRow) => Number(r.recovery) > 0 ? <span className="num debit">− {rs(r.recovery)}</span> : <span className="muted">—</span> },
+            ] : []),
             { title: t('pg.commission'), align: 'right', render: (_, r) => <strong className="num">{rs(r.amount)}</strong> },
             {
               title: '', align: 'right', render: (_, r) => r.paidOn ? <Tag color="green">{t('pg.paidOn', { date: dayjs(r.paidOn).format('DD-MM-YYYY'), via: t(`pg.via.${r.paidVia}`) })}</Tag>
@@ -209,9 +254,9 @@ function Commission() {
           ]}
           summary={() => d && (
             <Table.Summary.Row style={{ fontWeight: 600 }}>
-              <Table.Summary.Cell index={0} colSpan={3}>{t('common.total')}</Table.Summary.Cell>
-              <Table.Summary.Cell index={3} align="right"><span className="num">{rs(d.total)}</span></Table.Summary.Cell>
-              <Table.Summary.Cell index={4} />
+              <Table.Summary.Cell index={0} colSpan={anyRecovery ? 5 : 3}>{t('common.total')}</Table.Summary.Cell>
+              <Table.Summary.Cell index={1} align="right"><span className="num">{rs(d.total)}</span></Table.Summary.Cell>
+              <Table.Summary.Cell index={2} />
             </Table.Summary.Row>
           )} />
       </Card>

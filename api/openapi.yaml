@@ -1134,6 +1134,15 @@ paths:
         - { name: to, in: query, required: true, schema: { type: string, format: date } }
         - { name: allBranches, in: query, schema: { type: boolean } }
       responses: { '200': { description: Cash and bank rows with totals } }
+  /reports/pigmy-collections:
+    get:
+      tags: [Reports]
+      summary: Pigmy collection by agent - collected, handed over, short or excess, and cash still with each agent
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: allBranches, in: query, schema: { type: boolean } }
+      responses: { '200': { description: One row per agent, totals and day-by-day collection } }
   /backups:
     get:
       tags: [Backups]
@@ -1207,6 +1216,22 @@ paths:
       summary: A cashier receives the agent's cash; shortage or excess needs a reason
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       responses: { '200': { description: Voucher with shortage or excess } }
+  /pigmy/agents/{id}/move:
+    post:
+      tags: [Pigmy]
+      summary: Move the agent's running accounts (all, or the account numbers given) to another agent (pigmy.manage)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [toAgentId]
+              properties:
+                toAgentId: { type: integer }
+                accountNos: { type: array, items: { type: string } }
+      responses: { '200': { description: Number of accounts moved and the new agent's name } }
   /pigmy/agents/{id}/day:
     get:
       tags: [Pigmy]

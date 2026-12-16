@@ -52,6 +52,17 @@ public static class PigmyEndpoints
             return Results.Ok(await PigmyService.DaySheetAsync(conn, ctx, id, date));
         });
 
+        secured.MapPost("/pigmy/agents/{id:int}/move", async (int id, PgMoveInput req, ApiContext api) =>
+        {
+            var (conn, ctx) = await api.ForBranchAsync();
+            return Results.Ok(await PigmyService.MoveAccountsAsync(conn, ctx, id, req));
+        });
+        secured.MapGet("/reports/pigmy-collections", async (DateOnly from, DateOnly to, bool? allBranches, ApiContext api) =>
+        {
+            var (conn, ctx) = await api.ForBranchAsync();
+            return Results.Ok(await PigmyService.SummaryAsync(conn, ctx, from, to, allBranches ?? false));
+        });
+
         // The signed-in agent's own list, or (for staff) any agent's
         secured.MapGet("/pigmy/route", async (int? agentId, ApiContext api) =>
         {

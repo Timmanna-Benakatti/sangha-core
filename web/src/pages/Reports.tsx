@@ -4,7 +4,7 @@ import { Alert, Button, Card, DatePicker, Empty, Space, Table, Tag, Typography }
 import dayjs, { type Dayjs } from 'dayjs'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { useBranchSession } from '../api/queries'
 import type { TrialBalance as TB, Voucher } from '../api/types'
@@ -63,7 +63,8 @@ export function DayBook() {
   const errorText = useErrorText()
   const { branch } = useSession()
   const session = useBranchSession()
-  const [date, setDate] = useState<Dayjs | null>(null)
+  const [search] = useSearchParams()
+  const [date, setDate] = useState<Dayjs | null>(() => search.get('date') ? dayjs(search.get('date')) : null)
   const day = date ?? (session.data?.day ? dayjs(session.data.day.businessDate) : null)
   const iso = day?.format('YYYY-MM-DD')
   const book = useQuery({

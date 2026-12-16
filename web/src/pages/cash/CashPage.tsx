@@ -9,6 +9,8 @@ import { api } from '../../api/client'
 import type { CashHandover, CashPosition, DrawerPosition } from '../../api/types'
 import { useErrorText } from '../../i18n'
 import { formatMoney, newKey } from '../../lib/money'
+import { ReceiveModal } from '../pigmy/AgentsPage'
+import type { PgAgent } from '../pigmy/types'
 
 const VALUE: Record<string, number> = { N500: 500, N200: 200, N100: 100, N50: 50, N20: 20, N10: 10, C20: 20, C10: 10, C5: 5, C2: 2, C1: 1 }
 const rs = (v: string | number | null | undefined) => `₹ ${formatMoney(String(v ?? 0))}`
@@ -280,6 +282,8 @@ export default function CashPage() {
         </Card>
       )}
 
+      <AgentsCash />
+
       <Card title={t('cash.todayCounts')} styles={{ body: { padding: 0 } }}>
         <Table rowKey="id" pagination={false} dataSource={p.today} scroll={{ x: 720 }} locale={{ emptyText: t('cash.noCounts') }}
           expandable={{ expandedRowRender: h => <div style={{ maxWidth: 420 }}><CountTable h={h} />{h.remarks && <p className="small">{t('cash.cashierSays')}: {h.remarks}</p>}{h.decisionNote && <p className="small">{t('cash.managerNote')}: {h.decisionNote}</p>}</div> }}
@@ -301,5 +305,27 @@ export default function CashPage() {
       <ReviewModal h={review} onClose={() => setReview(null)} />
       <IssueModal drawer={issueTo} safe={Number(p.safeBalance)} onClose={() => setIssueTo(null)} />
     </div>
+  )
+}
+
+/** Pigmy agents carrying collected cash: the cashier counts it and takes it into the drawer. */
+function AgentsCash() {
+  const { t } = useTranslation()
+  const [receive, setReceive] = useState<PgAgent | null>(null)
+  const agents = useQuery({ queryKey: ['pg-agents'], queryFn: () => api<PgAgent[]>('/pigmy/agents'), refetchInterval: 60_000, retry: false })
+  const holding = (agents.data ?? []).filter(a => Number(a.cashHeld) !== 0)
+  if (agents.isError || !agents.data || agents.data.length === 0) return null
+  return (
+    <Card title={t('cash.agentsCash')} styles={{ body: { padding: 0 } }} style={{ marginBottom: 16 }}
+      extra={<Link to="/pigmy/agents">{t('nav.pgMenu.agents')}</Link>}>
+      <Table rowKey="id" pagination={false} dataSource={holding} scroll={{ x: 'max-content' }} locale={{ emptyText: t('cash.agentsNone') }}
+        columns={[
+          { title: t('pg.agent'), render: (_, a) => <><strong>{a.fullName}</strong><div className="muted small">{a.area ?? ''}</div></> },
+          { title: t('pg.today'), align: 'right', render: (_, a) => <span className="num">{rs(a.todayCollected)}<div className="muted small">{t('pg.collections', { count: a.todayCount })}</div></span> },
+          { title: t('pg.cashHeld'), align: 'right', render: (_, a) => <strong className="num">{rs(a.cashHeld)}</strong> },
+          { title: '', align: 'right', render: (_, a) => <Button type="primary" size="small" icon={<WalletOutlined />} onClick={() => setReceive(a)}>{t('pg.receiveCash')}</Button> },
+        ]} />
+      {receive && <ReceiveModal agent={receive} onDone={() => setReceive(null)} />}
+    </Card>
   )
 }

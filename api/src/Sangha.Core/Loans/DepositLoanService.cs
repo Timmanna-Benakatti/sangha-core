@@ -7,7 +7,7 @@ using Sangha.Core.Ledger;
 
 namespace Sangha.Core.Loans;
 
-public sealed record DlSettings(decimal Ltv, decimal Margin, decimal Penal, decimal MinAmount);
+public sealed record DlSettings(decimal Ltv, decimal Margin, decimal Penal, decimal MinAmount, decimal PigmyLtv = 75);
 public sealed record DlQuote(string DepositAccountNo, string DepositKind, long MemberId, string MemberName, decimal DepositBalance, decimal DepositRate,
     DateOnly DepositMaturity, decimal Ltv, decimal Eligible, decimal Rate, decimal PenalRate, DateOnly DueDate, decimal MinAmount, long? LienLoanId,
     string? LienAccountNo, string? Problem);
@@ -46,7 +46,7 @@ public static class DepositLoanService
         using var doc = JsonDocument.Parse(json);
         var r = doc.RootElement;
         decimal Get(string k, decimal d) => r.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDecimal() : d;
-        return new DlSettings(Get("ltv", 90), Get("margin", 2), Get("penal", 2), Get("min_amount", 1000));
+        return new DlSettings(Get("ltv", 90), Get("margin", 2), Get("penal", 2), Get("min_amount", 1000), Get("pigmy_ltv", 75));
     }
 
     private static async Task<(short Id, string Prefix, DlSettings Settings)> ProductAsync(NpgsqlConnection conn, NpgsqlTransaction? tx)
@@ -66,14 +66,14 @@ public static class DepositLoanService
     public static async Task<DlSettings> SaveSettingsAsync(NpgsqlConnection conn, RequestContext ctx, DlSettings s)
     {
         ctx.Require("settings.edit");
-        if (s.Ltv is < 10 or > 95) throw new DomainException("VALIDATION", "lend between 10% and 95% of the deposit");
+        if (s.Ltv is < 10 or > 95 || s.PigmyLtv is < 10 or > 95) throw new DomainException("VALIDATION", "lend between 10% and 95% of the deposit");
         if (s.Margin is < 0 or > 6 || s.Penal is < 0 or > 6) throw new DomainException("VALIDATION", "margin and penal interest must be 0% to 6%");
         if (s.MinAmount < 100) throw new DomainException("VALIDATION", "the smallest loan must be at least ₹100");
         await conn.InTransactionAsync(async tx =>
         {
             var before = (await ProductAsync(conn, tx)).Settings;
             await conn.ExecuteAsync("UPDATE product SET rules = rules || @r::jsonb WHERE code = 'DL'",
-                new { r = JsonSerializer.Serialize(new { ltv = s.Ltv, margin = s.Margin, penal = s.Penal, min_amount = s.MinAmount }) }, tx);
+                new { r = JsonSerializer.Serialize(new { ltv = s.Ltv, margin = s.Margin, penal = s.Penal, min_amount = s.MinAmount, pigmy_ltv = s.PigmyLtv }) }, tx);
             await Audit.WriteAsync(conn, tx, ctx, "SETTING_CHANGED", "product", "DL", new { section = "DEPOSIT_LOAN", before, after = s });
             return 0;
         });
@@ -89,15 +89,16 @@ public static class DepositLoanService
         await conn.QuerySingleOrDefaultAsync<Deposit>(
             """
             SELECT s.id AS "Id", s.account_no AS "AccountNo", s.branch_id AS "BranchId", p.kind AS "Kind",
-                   coalesce(f.status, r.status, s.status) AS "Status", s.member_id AS "MemberId", m.name_en AS "MemberName",
-                   coalesce(ab.balance, 0) AS "Balance", coalesce(f.rate, r.rate) AS "Rate", coalesce(f.maturity_date, r.maturity_date) AS "Maturity"
+                   coalesce(f.status, r.status, g.status, s.status) AS "Status", s.member_id AS "MemberId", m.name_en AS "MemberName",
+                   coalesce(ab.balance, 0) AS "Balance", coalesce(f.rate, r.rate, g.rate) AS "Rate", coalesce(f.maturity_date, r.maturity_date, g.maturity_date) AS "Maturity"
               FROM sub_account s
               JOIN product p ON p.id = s.product_id
               JOIN member m ON m.id = s.member_id
               LEFT JOIN fd_account f ON f.sub_account_id = s.id
               LEFT JOIN rd_account r ON r.sub_account_id = s.id
+              LEFT JOIN pg_account g ON g.sub_account_id = s.id
               LEFT JOIN account_balance ab ON ab.sub_account_id = s.id
-             WHERE s.account_no = @accountNo AND p.kind IN ('FIXED', 'RECURRING')
+             WHERE s.account_no = @accountNo AND p.kind IN ('FIXED', 'RECURRING', 'PIGMY')
             """ + (forUpdate ? " FOR UPDATE OF s" : ""), new { accountNo }, tx);
 
     private static async Task<DlQuote> BuildQuoteAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, string depositAccountNo, DateOnly day, bool forUpdate = false)
@@ -107,13 +108,15 @@ public static class DepositLoanService
         var lien = await conn.QuerySingleOrDefaultAsync<(long Id, string AccountNo)?>(
             "SELECT l.id, s.account_no FROM dl_loan l JOIN sub_account s ON s.id = l.sub_account_id WHERE l.deposit_account_id = @id AND l.status = 'ACTIVE'",
             new { id = d.Id }, tx);
-        var eligible = Math.Floor(d.Balance * s.Ltv / 100m);
+        // A pigmy balance is built up a little at a time: a smaller share of it is lent
+        var ltv = d.Kind == "PIGMY" ? s.PigmyLtv : s.Ltv;
+        var eligible = Math.Floor(d.Balance * ltv / 100m);
         string? problem = d.Status != "ACTIVE" ? "This deposit is closed"
             : d.Maturity <= day ? "This deposit has matured; pay it out instead of lending against it"
             : lien is not null ? $"Loan {lien.Value.AccountNo} is already running against this deposit"
             : eligible < s.MinAmount ? $"The deposit is too small: up to ₹{eligible:0} can be lent, the smallest loan is ₹{s.MinAmount:0}"
             : null;
-        return new DlQuote(d.AccountNo, d.Kind, d.MemberId, d.MemberName, d.Balance, d.Rate, d.Maturity, s.Ltv, eligible, d.Rate + s.Margin, s.Penal,
+        return new DlQuote(d.AccountNo, d.Kind, d.MemberId, d.MemberName, d.Balance, d.Rate, d.Maturity, ltv, eligible, d.Rate + s.Margin, s.Penal,
             d.Maturity, s.MinAmount, lien?.Id, lien?.AccountNo, problem);
     }
 
