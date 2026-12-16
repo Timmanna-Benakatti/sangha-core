@@ -45,13 +45,13 @@ export default function LoanRegister() {
       <Table rowKey="id" loading={list.isLoading} dataSource={d?.items ?? []} scroll={{ x: 1000 }} pagination={{ pageSize: 50, hideOnSinglePage: true }}
         onRow={i => ({ onClick: () => nav(`/loans/${i.id}`), style: { cursor: 'pointer' } })} locale={{ emptyText: t(`ln.empty.${view}`) }}
         columns={[
-          { title: t('rd.member'), render: (_, i) => <><Link to={`/members/${i.memberId}`} onClick={e => e.stopPropagation()}>{name(i.memberName, i.memberNameKn)}</Link><div className="muted small num">{i.memberNo}</div></> },
-          { title: t('dl.no'), render: (_, i) => <span className="num">{i.accountNo ?? `#${i.id}`}<div className="muted small">{i.schemeCode}</div></span> },
-          { title: t('ln.amount'), align: 'right', render: (_, i) => <span className="num">₹ {formatMoney(i.amount)}<div className="muted small">{t('ln.emiShort', { emi: formatMoney(i.emi), months: i.months })}</div></span> },
+          { title: t('rd.member'), render: (_, i) => <><Link to={`/members/${i.memberId}`} onClick={e => e.stopPropagation()}>{name(i.memberName, i.memberNameKn)}</Link><div className="muted small num">{i.memberNo}</div><div className="small num xs-only">{i.accountNo ?? `#${i.id}`}</div></> },
+          { title: t('dl.no'), responsive: ['sm'], render: (_, i) => <span className="num">{i.accountNo ?? `#${i.id}`}<div className="muted small">{i.schemeCode}</div></span> },
+          { title: t('ln.amount'), align: 'right', responsive: ['md'], render: (_, i) => <span className="num">₹ {formatMoney(i.amount)}<div className="muted small">{t('ln.emiShort', { emi: formatMoney(i.emi), months: i.months })}</div></span> },
           { title: t('ln.outstanding'), align: 'right', render: (_, i) => <strong className="num">₹ {formatMoney(i.outstanding)}</strong> },
           { title: t('ln.dueNow'), align: 'right', render: (_, i) => Number(i.dueNow) > 0 && i.emisOverdue > 0 ? <span className="num debit">₹ {formatMoney(i.dueNow)}</span> : '—' },
-          { title: t('ln.sureties'), dataIndex: 'sureties', render: v => <span className="small">{v}</span> },
-          { title: t('ln.lastEmiCol'), render: (_, i) => i.lastDue ? <span className="num">{dayjs(i.lastDue).format('DD-MM-YYYY')}</span> : '—' },
+          { title: t('ln.sureties'), dataIndex: 'sureties', responsive: ['lg'], render: v => <span className="small">{v}</span> },
+          { title: t('ln.lastEmiCol'), responsive: ['md'], render: (_, i) => i.lastDue ? <span className="num">{dayjs(i.lastDue).format('DD-MM-YYYY')}</span> : '—' },
           { title: '', render: (_, i) => stateOf(i) },
         ]} />
     </div>

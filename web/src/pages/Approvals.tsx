@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Empty, Input, List, Space, Tag, Typography } from 'antd'
+import { App, Button, Card, Empty, Grid, Input, List, Space, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,6 +14,7 @@ import { amountInWords, formatMoney, toPaise } from '../lib/money'
 import { ApprovalGoldPhotos } from './gold/GoldPhotos'
 
 export default function Approvals() {
+  const screens = Grid.useBreakpoint()
   const { t } = useTranslation()
   const { message, modal } = App.useApp()
   const errorText = useErrorText()
@@ -53,6 +54,8 @@ export default function Approvals() {
       <h1 className="page-title">{t('approvals.title')}</h1>
       <Card>
         <List<Approval>
+          className="approvals-list"
+          itemLayout={screens.md ? 'horizontal' : 'vertical'}
           loading={approvals.isLoading}
           dataSource={approvals.data ?? []}
           locale={{ emptyText: <Empty description={t('approvals.empty')} /> }}

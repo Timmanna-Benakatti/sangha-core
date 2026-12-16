@@ -65,3 +65,9 @@ export function amountInWords(paise: number): string {
 export function newKey(prefix: string): string {
   return `${prefix}-${crypto.randomUUID()}`
 }
+
+/** Amount for labels and limits: Indian grouping, paise shown only when there are any (₹ 1,00,000 not ₹ 1,00,000.00). */
+export function rupees(value: string | number | null | undefined): string {
+  const n = Number(value ?? 0)
+  return Number.isInteger(n) ? n.toLocaleString('en-IN') : formatMoney(value)
+}

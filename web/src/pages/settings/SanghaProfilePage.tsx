@@ -100,9 +100,9 @@ export default function SanghaProfilePage() {
 
       <Form<ProfileFields> form={form} layout="vertical" requiredMark={false} onFinish={f => save.mutate(f)}>
         <Card title={t('profile.registration')} extra={legalLock} style={{ marginBottom: 16 }}>
-          <div className="form-row">
-            <Form.Item name="nameKn" label={t('profile.nameKn')} rules={[{ required: true, min: 3 }]}><Input disabled={!isAdmin} lang="kn" /></Form.Item>
-            <Form.Item name="nameEn" label={t('profile.nameEn')} rules={[{ required: true, min: 3 }]}><Input disabled={!isAdmin} /></Form.Item>
+          <div className="form-row one">
+            <Form.Item name="nameKn" label={t('profile.nameKn')} rules={[{ required: true, min: 3 }]}><Input.TextArea disabled={!isAdmin} lang="kn" autoSize={{ minRows: 1, maxRows: 3 }} onPressEnter={e => e.preventDefault()} /></Form.Item>
+            <Form.Item name="nameEn" label={t('profile.nameEn')} rules={[{ required: true, min: 3 }]}><Input.TextArea disabled={!isAdmin} autoSize={{ minRows: 1, maxRows: 3 }} onPressEnter={e => e.preventDefault()} /></Form.Item>
           </div>
           <Form.Item name="registeredAct" label={t('profile.act')}>
             <Radio.Group disabled={!isAdmin} options={(['KCS_1959', 'SOUHARDA_1997'] as const).map(a => ({ value: a, label: t(`profile.acts.${a}`) }))} />

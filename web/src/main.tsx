@@ -10,6 +10,8 @@ import './i18n'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { App as AntApp, ConfigProvider } from 'antd'
 import enUS from 'antd/locale/en_US'
+import knIN from 'antd/locale/kn_IN'
+import { useTranslation } from 'react-i18next'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -29,9 +31,10 @@ const queryClient = new QueryClient({
 })
 
 function Root() {
+  // Ant Design's own words (Cancel, OK, date pickers, table filters) follow the chosen language
+  const { i18n } = useTranslation()
   return (
-    // Ant Design has no Kannada locale; its few built-in words stay English
-    <ConfigProvider theme={theme} locale={enUS}>
+    <ConfigProvider theme={theme} locale={i18n.language === 'kn' ? knIN : enUS}>
       <AntApp>
         <QueryClientProvider client={queryClient}>
           <BrowserRouter>

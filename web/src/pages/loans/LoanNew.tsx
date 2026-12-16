@@ -10,7 +10,7 @@ import type { LnApplyResult, LnQuote, LnScheme, MemberDetail, MemberListResult }
 import { useSession } from '../../auth/session'
 import { MemberPicker } from '../../components/MemberPicker'
 import { useErrorText, useLocalName } from '../../i18n'
-import { formatMoney, newKey } from '../../lib/money'
+import { formatMoney, newKey, rupees } from '../../lib/money'
 
 const rs = (v: string | number) => `₹ ${formatMoney(String(v))}`
 
@@ -96,8 +96,9 @@ function LoanForm({ memberId, onOtherMember }: { memberId: number; onOtherMember
                 <button key={s.code} type="button" role="radio" aria-checked={code === s.code} className={`scheme-card${code === s.code ? ' active' : ''}`}
                   onClick={() => { setScheme(s.code); setMonths(null) }}>
                   <strong>{name(s.nameEn, s.nameKn)}</strong>
-                  <span className="num">{Number(s.rate).toFixed(2)}% · {t('ln.upTo', { amount: formatMoney(s.maxAmount), months: s.maxMonths })}</span>
-                  <span className="muted small">{t('ln.needsSureties', { count: s.minSureties })}</span>
+                  <span className="scheme-card-rate num">{Number(s.rate).toFixed(2)}%</span>
+                  <span>{t('ln.upToAmount', { amount: rupees(s.maxAmount) })}</span>
+                  <span className="muted small">{t('fd.months', { count: s.maxMonths })} · {t('ln.needsSureties', { count: s.minSureties })}</span>
                 </button>
               ))}
             </div>

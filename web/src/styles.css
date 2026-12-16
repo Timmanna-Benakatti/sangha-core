@@ -33,7 +33,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
 .day-strip.closed { background: #FBE9E7; color: var(--debit); }
 .day-dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
 
-.page { padding: 24px 28px 48px; max-width: 1180px; }
+.page { padding: 24px 28px 48px; max-width: 1180px; container: page / inline-size; }
 .page-title { font-size: 24px; font-weight: 600; margin: 0 0 18px; letter-spacing: -0.01em; }
 
 /* The passbook line: amount entry on the counter */
@@ -1000,7 +1000,8 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
 .rd-row-due td { background: #F1F6FD !important; }
 .strike { text-decoration: line-through; }
 .fd-tile.is-warn { background: #FFFBF0; }
-@media screen and (max-width: 860px) { .rd-new-grid { grid-template-columns: 1fr; } }
+/* Two-column entry screens stack when the page itself is narrow (sidebar open on a laptop, tablet, phone) */
+@container page (max-width: 880px) { .rd-new-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---- Gold return note ---- */
 .gold-rn-tick { text-align: center; color: #1F7A4D; font-weight: 700; }
@@ -1022,3 +1023,46 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
 .ln-surety.is-bad { border-color: #E7A9A3; background: #FDF3F2; }
 .ln-mini-schedule { margin-top: 10px; }
 .scheme-card .muted.small { display: block; }
+
+/* ---- Layout fixes: nothing may run past its box ---- */
+/* Labelled fields: label above the input everywhere, not only on gold screens */
+.field { display: grid; gap: 4px; margin-bottom: 8px; min-width: 0; }
+.field > span:first-child { font-size: 13px; color: #4A5551; }
+
+/* Scheme cards: one fact per line, text wraps instead of spilling */
+.scheme-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+.scheme-card { min-width: 0; overflow-wrap: anywhere; }
+.scheme-card > * { min-width: 0; }
+.scheme-card-rate { font-size: 20px; font-weight: 600; color: #1E5B4F; line-height: 1.2; }
+
+/* Tab bars wrap onto a second line rather than hiding tabs behind "…" */
+.ant-tabs-top > .ant-tabs-nav .ant-tabs-nav-wrap { overflow: visible; }
+.ant-tabs-top > .ant-tabs-nav .ant-tabs-nav-list { flex-wrap: wrap; transform: none !important; column-gap: 4px; }
+.ant-tabs-top > .ant-tabs-nav .ant-tabs-nav-list > .ant-tabs-tab { margin: 0 20px 0 0; }
+.ant-tabs-top > .ant-tabs-nav .ant-tabs-nav-operations { display: none !important; }
+.ant-tabs-top > .ant-tabs-nav .ant-tabs-ink-bar { display: none; }
+.ant-tabs-top > .ant-tabs-nav .ant-tabs-tab-active { box-shadow: inset 0 -2px 0 #1E5B4F; }
+.ant-tabs-top > .ant-tabs-nav::before { bottom: 0; }
+
+/* Page headers with a title and buttons: on a phone the title gets its own line */
+@media (max-width: 575px) {
+  .voucher-actions > .page-title { order: -1; flex: 1 1 100% !important; }
+  .voucher-actions > .page-title ~ .ant-btn { flex: 1 1 auto; }
+  .approvals-list .ant-list-item-action { display: flex; flex-wrap: wrap; gap: 8px; }
+  .approvals-list .ant-list-item-action > li { padding: 0 !important; }
+  .approvals-list .ant-list-item-action-split { display: none; }
+}
+.xs-only { display: none; }
+@media (max-width: 575px) { .xs-only { display: block; } }
+
+/* Narrow (icon-only) sidebar: an initial instead of the full sangha name */
+.brand-mark { display: none; width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.14);
+  color: #fff; font-weight: 600; font-size: 16px; align-items: center; justify-content: center; margin: 0 auto; }
+.ant-layout-sider-collapsed .brand { padding: 14px 0; }
+.ant-layout-sider-collapsed .brand-mark { display: flex; }
+.ant-layout-sider-collapsed .brand-name, .ant-layout-sider-collapsed .brand-sub { display: none; }
+.form-row.one { grid-template-columns: minmax(0, 1fr); }
+/* Card titles wrap on narrow screens instead of ending in "…" */
+.ant-card .ant-card-head .ant-card-head-title { white-space: normal; overflow: visible; text-overflow: clip; }
+.ant-card .ant-card-head .ant-card-head-wrapper { flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; }
+.ant-card .ant-card-head .ant-card-extra { margin-inline-start: auto; }

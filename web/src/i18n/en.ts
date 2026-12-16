@@ -430,7 +430,7 @@ const en = {
   },
   ln: {
     title: 'Member loans', newTitle: 'New member loan', newShort: 'New loan', pickMember: 'Find the member who is borrowing.', pageTitle: 'Member loan',
-    scheme: 'Loan scheme', upTo: 'up to ₹ {{amount}}, {{months}} months', needsSureties_one: '{{count}} surety', needsSureties_other: '{{count}} sureties',
+    scheme: 'Loan scheme', upToAmount: 'up to ₹ {{amount}}', needsSureties_one: '{{count}} surety', needsSureties_other: '{{count}} sureties',
     amountTitle: 'Amount and repayment', amount: 'Loan amount', months: 'Months to repay', purpose: 'What the loan is for', purposeHint: 'For example: sowing, shop stock, school fees',
     sureties: 'Sureties', suretyRange: '{{min}} to {{max}}', noSureties: 'No surety added yet. Search a member by name, member no. or mobile.', addSurety: 'Add a surety',
     typeToSearch: 'Type a name, member no. or mobile', removeSurety: 'Remove surety', guarantees_one: 'surety for {{count}} running loan', guarantees_other: 'surety for {{count}} running loans',

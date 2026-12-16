@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../../api/client'
 import type { LnScheme } from '../../api/types'
 import { useErrorText, useLocalName } from '../../i18n'
-import { formatMoney } from '../../lib/money'
+import { rupees } from '../../lib/money'
 import { SettingsNav } from './SettingsNav'
 
 const blank: LnScheme = {
@@ -42,16 +42,15 @@ export default function LoanSchemesPage() {
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setEdit({ s: blank, isNew: true })}>{t('ln.s.add')}</Button>
       </div>
       <Card styles={{ body: { padding: 0 } }}>
-        <Table rowKey="code" loading={schemes.isLoading} dataSource={schemes.data ?? []} pagination={false} scroll={{ x: 900 }}
+        <Table rowKey="code" loading={schemes.isLoading} dataSource={schemes.data ?? []} pagination={false} scroll={{ x: 'max-content' }}
           columns={[
-            { title: t('ln.s.scheme'), render: (_, s) => <><strong>{name(s.nameEn, s.nameKn)}</strong><div className="muted small num">{s.code} · {t(`ln.s.ledger.${s.productCode}`)}</div></> },
+            { title: t('ln.s.scheme'), render: (_, s) => <><strong>{name(s.nameEn, s.nameKn)}</strong> {!s.isActive && <Tag>{t('rd.s.inactive')}</Tag>}<div className="muted small num">{s.code} · {t(`ln.s.ledger.${s.productCode}`)}</div></> },
             { title: t('ln.rate'), align: 'right', render: (_, s) => <span className="num">{Number(s.rate).toFixed(2)}%<div className="muted small">{t('ln.s.penalShort', { rate: Number(s.penalRate).toFixed(2) })}</div></span> },
-            { title: t('ln.s.range'), align: 'right', render: (_, s) => <span className="num">₹ {formatMoney(s.minAmount)} – ₹ {formatMoney(s.maxAmount)}</span> },
+            { title: t('ln.s.range'), align: 'right', render: (_, s) => <span className="num">₹ {rupees(s.minAmount)} –<br />₹ {rupees(s.maxAmount)}</span> },
             { title: t('ln.s.maxMonths'), dataIndex: 'maxMonths', align: 'right' },
             { title: t('ln.sureties'), align: 'center', render: (_, s) => <span className="num">{s.minSureties}–{s.maxSureties}</span> },
-            { title: t('ln.processing'), align: 'right', render: (_, s) => <span className="num small">{Number(s.processingPct).toFixed(2)}% (≥ ₹ {Number(s.processingMin).toFixed(0)})</span> },
-            { title: '', render: (_, s) => s.isActive ? <Tag color="green">{t('rd.s.active')}</Tag> : <Tag>{t('rd.s.inactive')}</Tag> },
-            { title: '', align: 'right', render: (_, s) => <Button size="small" icon={<EditOutlined />} onClick={() => setEdit({ s, isNew: false })}>{t('rd.s.edit')}</Button> },
+            { title: t('ln.processing'), align: 'right', responsive: ['xl'], render: (_, s) => <span className="num small">{Number(s.processingPct).toFixed(2)}% (≥ ₹ {Number(s.processingMin).toFixed(0)})</span> },
+            { title: '', align: 'right', render: (_, s) => <Button size="small" icon={<EditOutlined />} aria-label={t('rd.s.edit')} onClick={() => setEdit({ s, isNew: false })} /> },
           ]} />
       </Card>
       <Modal open={!!edit} onCancel={() => setEdit(null)} title={edit?.isNew ? t('ln.s.add') : t('rd.s.edit')} width={680} destroyOnHidden

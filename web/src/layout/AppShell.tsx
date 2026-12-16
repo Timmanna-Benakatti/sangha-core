@@ -188,6 +188,7 @@ export default function AppShell() {
           if (!collapsed && section) setOpenKeys(k => k.includes(section) ? k : [...k, section])
         }}>
         <div className="brand">
+          <div className="brand-mark" aria-hidden="true">{firstLetter(name(auth?.sangha.nameEn, auth?.sangha.nameKn))}</div>
           <div className="brand-name">{name(auth?.sangha.nameEn, auth?.sangha.nameKn)}</div>
           <div className="brand-sub">{t('app.tagline')}</div>
         </div>
@@ -242,4 +243,11 @@ export default function AppShell() {
       </Layout>
     </Layout>
   )
+}
+
+/** First letter as the reader sees it (ಶ್ರೀ stays whole), for the narrow sidebar. */
+function firstLetter(text: string | undefined): string {
+  if (!text) return ''
+  const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text.trim())[Symbol.iterator]().next()
+  return seg.done ? '' : seg.value.segment
 }

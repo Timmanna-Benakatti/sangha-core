@@ -435,7 +435,7 @@ const kn: Messages = {
   },
   ln: {
     title: 'ಸದಸ್ಯರ ಸಾಲಗಳು', newTitle: 'ಹೊಸ ಸದಸ್ಯ ಸಾಲ', newShort: 'ಹೊಸ ಸಾಲ', pickMember: 'ಸಾಲ ಪಡೆಯುವ ಸದಸ್ಯರನ್ನು ಹುಡುಕಿ.', pageTitle: 'ಸದಸ್ಯ ಸಾಲ',
-    scheme: 'ಸಾಲ ಯೋಜನೆ', upTo: '₹ {{amount}} ವರೆಗೆ, {{months}} ತಿಂಗಳು', needsSureties_one: '{{count}} ಜಾಮೀನುದಾರ', needsSureties_other: '{{count}} ಜಾಮೀನುದಾರರು',
+    scheme: 'ಸಾಲ ಯೋಜನೆ', upToAmount: '₹ {{amount}} ವರೆಗೆ', needsSureties_one: '{{count}} ಜಾಮೀನುದಾರ', needsSureties_other: '{{count}} ಜಾಮೀನುದಾರರು',
     amountTitle: 'ಮೊತ್ತ ಮತ್ತು ಮರುಪಾವತಿ', amount: 'ಸಾಲದ ಮೊತ್ತ', months: 'ಮರುಪಾವತಿ ತಿಂಗಳುಗಳು', purpose: 'ಸಾಲದ ಉದ್ದೇಶ', purposeHint: 'ಉದಾ: ಬಿತ್ತನೆ, ಅಂಗಡಿ ಸರಕು, ಶಾಲಾ ಶುಲ್ಕ',
     sureties: 'ಜಾಮೀನುದಾರರು', suretyRange: '{{min}} ರಿಂದ {{max}}', noSureties: 'ಇನ್ನೂ ಜಾಮೀನುದಾರರನ್ನು ಸೇರಿಸಿಲ್ಲ. ಹೆಸರು, ಸದಸ್ಯ ಸಂಖ್ಯೆ ಅಥವಾ ಮೊಬೈಲ್‌ನಿಂದ ಹುಡುಕಿ.', addSurety: 'ಜಾಮೀನುದಾರರನ್ನು ಸೇರಿಸಿ',
     typeToSearch: 'ಹೆಸರು, ಸದಸ್ಯ ಸಂಖ್ಯೆ ಅಥವಾ ಮೊಬೈಲ್ ನಮೂದಿಸಿ', removeSurety: 'ತೆಗೆದುಹಾಕಿ', guarantees_one: '{{count}} ಚಾಲ್ತಿ ಸಾಲಕ್ಕೆ ಜಾಮೀನು', guarantees_other: '{{count}} ಚಾಲ್ತಿ ಸಾಲಗಳಿಗೆ ಜಾಮೀನು',
