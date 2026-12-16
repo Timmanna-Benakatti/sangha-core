@@ -1246,3 +1246,17 @@ a.rep-card:hover { border-color: #1E5B4F; color: inherit; }
 .agent-page .report-kpis > div { padding: 8px 10px; }
 .agent-page .report-kpis > div > strong { font-size: 16px; }
 .agent-page .report-kpis > div > span { font-size: 12px; }
+
+/* Text messages */
+.sms-problems { margin: 4px 0 0; padding-left: 18px; }
+.sms-text { max-width: 520px; white-space: normal; line-height: 1.45; }
+.sms-text .ant-btn-link { padding: 0; height: auto; }
+.sms-id { display: flex; gap: 6px; }
+.sms-preview { background: #F3F6F2; border-radius: 10px; padding: 10px 12px; max-width: 420px; line-height: 1.45; }
+.sms-table td { vertical-align: top; }
+.sms-table td:nth-child(3) { min-width: 280px; max-width: 520px; white-space: normal; }
+.sms-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px 16px; margin-top: 14px; }
+.sms-choice { display: flex; gap: 8px; align-items: center; }
+.sms-recent { display: grid; gap: 10px; }
+.sms-recent-row { border-bottom: 1px solid #EEF1ED; padding-bottom: 8px; }
+.sms-recent-row:last-child { border-bottom: 0; }

@@ -34,6 +34,7 @@ public sealed record LnListItem(long Id, string? AccountNo, long MemberId, strin
     int EmisOverdue, int DaysOverdue, decimal DueNow, DateOnly? LastDue, string Sureties);
 public sealed record LnList(IReadOnlyList<LnListItem> Items, int Count, decimal TotalOutstanding, decimal TotalOverdue, DateOnly BusinessDate,
     int Pending, int Active, int Overdue, int Npa, int Closed);
+public sealed record LnReminder(long LoanId, long MemberId, short BranchId, string AccountNo, DateOnly? NextDueOn, decimal NextEmi, int DaysOverdue, decimal DueNow);
 public sealed record LnGuarantee(long LoanId, string? AccountNo, string Status, string BorrowerName, string BorrowerNo, decimal Outstanding, int DaysOverdue);
 
 /// <summary>
@@ -320,6 +321,12 @@ public static class TermLoanService
 
     private static TermDues DuesOf(Row l, DateOnly day) =>
         TermLoanMath.Dues(ScheduleOf(l), l.Outstanding, l.PrincipalRepaid, l.Rate, l.PenalRate, l.AccruedTill ?? day, l.InterestCarry, l.PenalCarry, day);
+
+    /// <summary>Running member loans with their next instalment and arrears on a day: for reminders.</summary>
+    public static async Task<IReadOnlyList<LnReminder>> RemindersAsync(NpgsqlConnection conn, DateOnly day) =>
+        (await conn.QueryAsync<Row>(Select + " WHERE l.status = 'ACTIVE'"))
+            .Select(l => { var d = DuesOf(l, day); return new LnReminder(l.Id, l.MemberId, l.BranchId, l.AccountNo!, d.NextDueOn, d.NextEmi, d.DaysOverdue, d.DueNow); })
+            .ToList();
 
     public static Task<LnPayResult> PayAsync(NpgsqlConnection conn, RequestContext ctx, long id, LnPayInput req)
     {

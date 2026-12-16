@@ -29,10 +29,11 @@ const ISO = 'YYYY-MM-DD'
  * The period and branch scope of a report, kept in the address bar so a report can be reloaded, bookmarked or shared.
  * Until the business day is known, from/to are null.
  */
-export function useReportParams(defaultPreset: Exclude<Preset, 'custom'>) {
+/** byClock: periods follow the calendar, not the business day (for things stamped with the real time, such as text messages). */
+export function useReportParams(defaultPreset: Exclude<Preset, 'custom'>, byClock = false) {
   const [params, setParams] = useSearchParams()
   const session = useBranchSession()
-  const day = session.data?.day ? dayjs(session.data.day.businessDate) : null
+  const day = byClock ? dayjs().startOf('day') : session.data?.day ? dayjs(session.data.day.businessDate) : null
   const preset = (params.get('p') as Preset | null) ?? defaultPreset
   let from: Dayjs | null = null, to: Dayjs | null = null
   if (preset === 'custom' && params.get('from') && params.get('to')) { from = dayjs(params.get('from')); to = dayjs(params.get('to')) }

@@ -101,7 +101,7 @@ Rules that protect the books are enforced in the database as well as the API:
 
 ## Not done yet
 
-Text messages (SMS); sponsor bank payments (NEFT, RTGS, IMPS, UPI); year-end closing;
+Sponsor bank payments (NEFT, RTGS, IMPS, UPI); year-end closing;
 share capital and dividend; a member portal; amount in words in Kannada. Kannada screen
 text should be reviewed by sangha staff before go-live.
 
@@ -126,6 +126,28 @@ text should be reviewed by sangha staff before go-live.
 - **Loans against pigmy:** up to 75% of the balance (Settings, Loans against deposits).
   If the account is closed while the loan is open, the loan is paid from it first.
 - **Report:** Reports, Pigmy collection by agent.
+
+## Text messages (SMS)
+
+Settings, Text messages. Three modes:
+
+- **Off.**
+- **Record only:** messages are made from every posting and from the daily reminders and kept in
+  Reports, Text messages sent, but nothing is sent. Use it until DLT registration is approved.
+- **Send:** messages go out through the SMS company. The page refuses Send until the DLT entity ID,
+  sender name, office number, the sangha's short names, the SMS company's address and every
+  template ID are entered.
+
+Messages: savings in and out, pigmy collection, loan payment, loan paid out, gold returned;
+reminders for loan due, loan overdue, RD instalment and FD maturity, once a day at the set time.
+Each is made once (a repeated run makes nothing new). The page shows the exact text to register
+on the DLT portal for each message in both languages. Members choose Kannada or English and may
+stop some messages at the counter; withdrawal, pigmy and gold messages cannot be stopped.
+
+The SMS company is set by one HTTPS address with `{key} {header} {entity} {template} {mobile}
+{mobile91} {text} {unicode}` filled in, which suits MSG91, Fast2SMS and most Indian gateways.
+A reply that is not 2xx or mentions an error is tried twice more, 5 and 10 minutes apart.
+`Sms__Enabled=false` stops the background outbox; `Sms__EverySeconds` (default 30) sets how often it runs.
 
 ## Backups
 

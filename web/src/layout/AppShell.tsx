@@ -201,6 +201,7 @@ export default function AppShell() {
           { key: '/reports/trial-balance', label: t('nav.trialBalance') },
           { key: '/reports/loan-dcb', label: t('nav.repMenu.dcb') },
           { key: '/reports/pigmy', label: t('nav.repMenu.pigmy') },
+          { key: '/sms', label: t('nav.repMenu.sms') },
         ],
       },
     ] },

@@ -24,6 +24,7 @@ export function SettingsNav() {
         { key: '/settings/loan-schemes', label: t('ln.s.tab') },
         { key: '/settings/gold', label: t('gold.s.tab') },
         { key: '/settings/deposit-loans', label: t('dl.s.tab') },
+        { key: '/settings/sms', label: t('sms.tab') },
         { key: '/settings/opening', label: t('opening.tab') },
         ...(branch?.role === 'ADMIN' ? [{ key: '/settings/backups', label: t('bk.tab') }] : []),
       ]}

@@ -6,6 +6,7 @@ using Sangha.Api;
 using Sangha.Api.Backups;
 using Sangha.Api.Endpoints;
 using Sangha.Api.Infrastructure;
+using Sangha.Api.Sms;
 using Sangha.Core.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,6 +23,12 @@ builder.Services.AddSingleton(backupOptions);
 builder.Services.AddSingleton<BackupService>();
 // Command-line runs (migrate, backup, restore) do their job and exit; only the server keeps the nightly timer
 if (args.Length == 0) builder.Services.AddHostedService<BackupScheduler>();
+var smsOptions = builder.Configuration.GetSection("Sms").Get<SmsOptions>() ?? new SmsOptions();
+builder.Services.AddSingleton(smsOptions);
+builder.Services.AddHttpClient("sms");
+builder.Services.AddSingleton<ISmsGateway, HttpSmsGateway>();
+builder.Services.AddSingleton<SmsRunner>();
+if (args.Length == 0) builder.Services.AddHostedService<SmsDispatcher>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ApiContext>();
 builder.Services.AddOpenApi();

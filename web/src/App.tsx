@@ -17,6 +17,8 @@ const AgentCollect = lazy(() => import('./pages/pigmy/AgentCollect'))
 const CollectionSheet = lazy(() => import('./pages/pigmy/CollectionSheet'))
 const PigmyAgentsPage = lazy(() => import('./pages/pigmy/AgentsPage'))
 const DaySheetPrint = lazy(() => import('./pages/pigmy/DaySheetPrint'))
+const SmsSettingsPage = lazy(() => import('./pages/settings/SmsSettingsPage'))
+const SmsOutbox = lazy(() => import('./pages/sms/SmsOutbox'))
 const PigmySchemesPage = lazy(() => import('./pages/settings/PigmySchemesPage'))
 const DlPage = lazy(() => import('./pages/dl/DlPage'))
 const LoanNew = lazy(() => import('./pages/loans/LoanNew'))
@@ -111,6 +113,8 @@ export default function App() {
           {['pigmy', 'pigmy/idle', 'pigmy/matured', 'pigmy/closed', 'pigmy/all'].map(p =>
             <Route key={p} path={p} element={<Guard permission="member.view"><PigmyRegister /></Guard>} />)}
           <Route path="pigmy/:accountNo" element={<Guard permission="member.view"><PigmyPage /></Guard>} />
+          <Route path="settings/sms" element={<Guard permission="settings.edit"><SmsSettingsPage /></Guard>} />
+          <Route path="sms" element={<Guard permission="report.view"><SmsOutbox /></Guard>} />
           <Route path="settings/pigmy-schemes" element={<Guard permission="settings.edit"><PigmySchemesPage /></Guard>} />
           {['dl', 'dl/overdue', 'dl/closed', 'dl/all'].map(p => <Route key={p} path={p} element={<Guard permission="member.view"><DlRegister /></Guard>} />)}
           <Route path="dl/:id" element={<Guard permission="member.view"><DlPage /></Guard>} />
