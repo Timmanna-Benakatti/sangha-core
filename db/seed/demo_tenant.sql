@@ -34,6 +34,7 @@ INSERT INTO product (code, kind, name_en, name_kn, control_gl_code, account_pref
 ('SB', 'SAVINGS', 'Savings deposit', 'ಉಳಿತಾಯ ಠೇವಣಿ', '2101', 'SB',
     '{"min_balance":500,"min_opening":500,"approval_above":50000,"interest_frequency":"HALF_YEARLY","interest_from_day":10,"interest_round_rupee":true}'),
 ('FD', 'FIXED',   'Fixed deposit',   'ನಿರಖು ಠೇವಣಿ',  '2102', 'FD', '{}'),
+('DL', 'LOAN', 'Loan against deposit', 'ಠೇವಣಿ ಆಧಾರಿತ ಸಾಲ', '3405', 'DL', '{"ltv":90,"margin":2,"penal":2,"min_amount":1000}'),
 ('RD', 'RECURRING', 'Recurring deposit', 'ಆವರ್ತ ಠೇವಣಿ', '2103', 'RD', '{}'),
 ('GL', 'LOAN',    'Gold loan',       'ಬಂಗಾರ ಆಭರಣ ಸಾಲ', '3401', 'GL', '{}');
 

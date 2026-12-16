@@ -199,3 +199,8 @@ public sealed class RdFixture : ApiFixture
 {
     protected override string Code => "test-rd";
 }
+
+public sealed class DepositLoanFixture : ApiFixture
+{
+    protected override string Code => "test-dl";
+}

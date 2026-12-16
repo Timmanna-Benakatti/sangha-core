@@ -599,6 +599,12 @@ public static class FdService
             lines.Add(PostingLine.Dr(FdGl, r.Balance, r.AccountNo));
             if (q.InterestNow < 0) lines.Add(PostingLine.Cr(InterestGl, -q.InterestNow));
 
+            // A loan against this FD is paid from the proceeds first; the member gets the rest
+            var fdSubId = await conn.ExecuteScalarAsync<long>("SELECT id FROM sub_account WHERE account_no = @a", new { a = r.AccountNo }, tx);
+            var settle = await Loans.DepositLoanService.SettleFromDepositAsync(conn, tx, fdSubId, day, q.Payable);
+            if (settle is not null) lines.AddRange(settle.Lines);
+            var payout = q.Payable - (settle?.Total ?? 0);
+
             string? newNo = null;
             long? newSub = null;
             FdQuote? renewQuote = null;
@@ -607,14 +613,14 @@ public static class FdService
             {
                 case "SB":
                     var sb = await MemberSavingsAsync(conn, tx, r.MemberId, null) ?? throw new DomainException("VALIDATION", "the member has no active savings account");
-                    lines.Add(PostingLine.Cr(sb.Gl, q.Payable, sb.AccountNo));
+                    if (payout > 0) lines.Add(PostingLine.Cr(sb.Gl, payout, sb.AccountNo));
                     break;
                 case "CASH":
-                    lines.Add(PostingLine.Cr(CashGl, q.Payable, await LedgerService.DrawerAsync(conn, tx, ctx.UserId, ctx.BranchId)));
+                    if (payout > 0) lines.Add(PostingLine.Cr(CashGl, payout, await LedgerService.DrawerAsync(conn, tx, ctx.UserId, ctx.BranchId)));
                     break;
                 case "RENEW":
                     if (q.Type != "MATURITY") throw new DomainException("VALIDATION", "only a matured FD can be renewed");
-                    renewQuote = await BuildQuoteAsync(conn, tx, new FdQuoteInput(r.MemberId, req.RenewSchemeCode ?? r.SchemeCode, q.Payable, req.RenewMonths, req.RenewDays), day);
+                    renewQuote = await BuildQuoteAsync(conn, tx, new FdQuoteInput(r.MemberId, req.RenewSchemeCode ?? r.SchemeCode, payout, req.RenewMonths, req.RenewDays), day);
                     var product = await FdProductAsync(conn, tx);
                     newSub = await conn.ExecuteScalarAsync<long>(
                         """
@@ -622,7 +628,7 @@ public static class FdService
                         VALUES (next_account_no(@prefix, @b), @b, 'MEMBER', @memberId, @productId, @owner, @gl, @day) RETURNING id
                         """, new { prefix = product.Prefix, b = ctx.BranchId, memberId = member.Id, productId = product.Id, owner = member.NameEn, gl = FdGl, day }, tx);
                     newNo = await conn.ExecuteScalarAsync<string>("SELECT account_no FROM sub_account WHERE id = @newSub", new { newSub }, tx);
-                    lines.Add(PostingLine.Cr(FdGl, q.Payable, newNo));
+                    lines.Add(PostingLine.Cr(FdGl, payout, newNo));
                     break;
                 default:
                     throw new DomainException("VALIDATION", "choose savings, cash or renewal");
@@ -640,16 +646,17 @@ public static class FdService
                  WHERE sub_account_id = (SELECT id FROM sub_account WHERE account_no = @a)
                 """, new { day, type = q.Type, v = voucher.Id, interest = q.InterestNow, a = r.AccountNo }, tx);
             await conn.ExecuteAsync("UPDATE sub_account SET status = 'CLOSED', closed_on = @day WHERE account_no = @a", new { day, a = r.AccountNo }, tx);
+            if (settle is not null) await Loans.DepositLoanService.SettledAsync(conn, tx, ctx, settle, day, voucher.Id, voucher.VoucherNo);
             if (renewQuote is not null)
             {
                 var oldSub = await conn.ExecuteScalarAsync<long>("SELECT id FROM sub_account WHERE account_no = @a", new { a = r.AccountNo }, tx);
-                var payout = renewQuote.InterestMode == "CUMULATIVE" ? null : (await MemberSavingsAsync(conn, tx, r.MemberId, r.PayoutAccountNo))?.Id;
-                if (renewQuote.InterestMode != "CUMULATIVE" && payout is null) throw new DomainException("VALIDATION", "monthly and quarterly interest needs a savings account");
-                await InsertFdAsync(conn, tx, newSub!.Value, r.MemberId, renewQuote, payout, voucher.Id, oldSub);
+                var payoutSb = renewQuote.InterestMode == "CUMULATIVE" ? null : (await MemberSavingsAsync(conn, tx, r.MemberId, r.PayoutAccountNo))?.Id;
+                if (renewQuote.InterestMode != "CUMULATIVE" && payoutSb is null) throw new DomainException("VALIDATION", "monthly and quarterly interest needs a savings account");
+                await InsertFdAsync(conn, tx, newSub!.Value, r.MemberId, renewQuote, payoutSb, voucher.Id, oldSub);
             }
             await Audit.WriteAsync(conn, tx, ctx, req.To == "RENEW" ? "FD_RENEWED" : "FD_CLOSED", "voucher", voucher.VoucherNo,
                 new { AccountNo = r.AccountNo, amount = q.Payable, type = q.Type, interest = q.InterestNow, rate = q.RateApplied, renewedAs = newNo });
-            return new FdCloseResult(r.AccountNo, voucher.Id, voucher.VoucherNo, q.Payable, newNo);
+            return new FdCloseResult(r.AccountNo, voucher.Id, voucher.VoucherNo, payout, newNo);
         });
     }
 

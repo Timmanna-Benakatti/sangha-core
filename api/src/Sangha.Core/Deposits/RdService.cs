@@ -431,11 +431,14 @@ public static class RdService
 
             var lines = new List<PostingLine> { PostingLine.Dr(RdGl, r.Balance, r.AccountNo) };
             if (interest > 0) lines.Add(PostingLine.Dr(InterestGl, interest));
-            if (req.To == "CASH") lines.Add(PostingLine.Cr(CashGl, payable, await LedgerService.DrawerAsync(conn, tx, ctx.UserId, ctx.BranchId)));
+            // A loan against this RD is paid from the proceeds first; the member gets the rest
+            var settle = await Loans.DepositLoanService.SettleFromDepositAsync(conn, tx, r.SubAccountId, day, payable);
+            if (settle is not null) { lines.AddRange(settle.Lines); payable -= settle.Total; }
+            if (req.To == "CASH") { if (payable > 0) lines.Add(PostingLine.Cr(CashGl, payable, await LedgerService.DrawerAsync(conn, tx, ctx.UserId, ctx.BranchId))); }
             else if (req.To == "SB")
             {
                 var sb = await SavingsAsync(conn, tx, r.MemberId) ?? throw new DomainException("VALIDATION", "the member has no active savings account");
-                lines.Add(PostingLine.Cr(sb.Gl, payable, sb.AccountNo));
+                if (payable > 0) lines.Add(PostingLine.Cr(sb.Gl, payable, sb.AccountNo));
             }
             else throw new DomainException("VALIDATION", "pay out in cash or to the member's savings account");
             var voucher = await LedgerService.PostAsync(conn, tx, ctx.BranchId, day, req.To == "CASH" ? VoucherTypes.Payment : VoucherTypes.Transfer,
@@ -447,6 +450,7 @@ public static class RdService
                  WHERE sub_account_id = @id
                 """, new { day, type = q.Type, interest, v = voucher.Id, id = r.SubAccountId }, tx);
             await conn.ExecuteAsync("UPDATE sub_account SET status = 'CLOSED', closed_on = @day WHERE id = @id", new { day, id = r.SubAccountId }, tx);
+            if (settle is not null) await Loans.DepositLoanService.SettledAsync(conn, tx, ctx, settle, day, voucher.Id, voucher.VoucherNo);
             await Audit.WriteAsync(conn, tx, ctx, "RD_CLOSED", "voucher", voucher.VoucherNo,
                 new { AccountNo = r.AccountNo, type = q.Type, deposited = r.Balance, interest, payable, to = req.To });
             return new RdCloseResult(voucher.Id, voucher.VoucherNo, payable);
