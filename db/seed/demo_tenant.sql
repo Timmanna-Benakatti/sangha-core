@@ -20,13 +20,15 @@ INSERT INTO app_user (username, full_name, password_hash, preferred_lang) VALUES
 ('admin',    'Administrator', '!unset', 'en'),
 ('manager1', 'Manager',       '!unset', 'kn'),
 ('clerk1',   'Clerk',         '!unset', 'kn'),
-('cashier1', 'Cashier',       '!unset', 'kn');
+('cashier1', 'Cashier',       '!unset', 'kn'),
+('agent1',   'Ramesh (pigmy agent)', '!unset', 'kn');
 
 INSERT INTO user_branch_role (user_id, branch_id, role_code) VALUES
 (1, 1, 'ADMIN'), (1, 2, 'ADMIN'),
 (2, 1, 'MANAGER'),
 (3, 1, 'CLERK'),
-(4, 1, 'CASHIER');
+(4, 1, 'CASHIER'),
+(5, 1, 'AGENT');
 
 INSERT INTO product (code, kind, name_en, name_kn, control_gl_code, account_prefix, rules) VALUES
 ('SH', 'SHARE',   'Share capital',   'ಷೇರು ಬಂಡವಾಳ', '1101', 'SH',
@@ -38,7 +40,8 @@ INSERT INTO product (code, kind, name_en, name_kn, control_gl_code, account_pref
 ('SL', 'LOAN', 'Surety loan', 'ಜಾಮೀನು ಸಾಲ', '3402', 'SL', '{"max_sureties_per_member":2}'),
 ('VL', 'LOAN', 'Vehicle loan', 'ವಾಹನ ಸಾಲ', '3403', 'VL', '{"max_sureties_per_member":2}'),
 ('RD', 'RECURRING', 'Recurring deposit', 'ಆವರ್ತ ಠೇವಣಿ', '2103', 'RD', '{}'),
-('GL', 'LOAN',    'Gold loan',       'ಬಂಗಾರ ಆಭರಣ ಸಾಲ', '3401', 'GL', '{}');
+('GL', 'LOAN',    'Gold loan',       'ಬಂಗಾರ ಆಭರಣ ಸಾಲ', '3401', 'GL', '{}'),
+('PG', 'PIGMY',   'Pigmy deposit',   'ಪಿಗ್ಮಿ ಠೇವಣಿ',  '2104', 'PG', '{}');
 
 INSERT INTO product_rate (product_id, effective_from, rate, senior_extra, approved_by) VALUES
 (2, '2026-10-30', 4.000, 0.500, 2);
@@ -82,6 +85,11 @@ SELECT post_voucher(1::smallint, '2026-10-30', 'RECEIPT', 'SB_DEPOSIT_CASH', 'Sa
   FROM (VALUES ('SB-KLD-000001', 5000), ('SB-KLD-000002', 12000), ('SB-KLD-000003', 3000)) AS x(acct, amt);
 
 -- Admission charges for the demo (each sangha sets its own in Settings)
+-- A pigmy agent at the head office, with the cash he holds kept under 3103
+INSERT INTO sub_account (account_no, branch_id, owner_type, user_id, owner_name, control_gl_code, opened_on)
+VALUES (next_account_no('AG', 1::smallint), 1, 'AGENT', 5, 'Ramesh (pigmy agent)', '3103', '2026-10-30');
+INSERT INTO pg_agent (user_id, branch_id, sub_account_id, commission_pct, area, joined_on)
+SELECT 5, 1, id, 3, 'Kaladagi market and bus stand', '2026-10-30' FROM sub_account WHERE owner_type = 'AGENT' AND user_id = 5;
 UPDATE admission_charge SET amount = 100, is_active = true WHERE code = 'ADMISSION_FEE';
 UPDATE admission_charge SET amount = 50,  is_active = true, default_on = false WHERE code = 'KALYAN_FUND';
 UPDATE admission_charge SET amount = 100, is_active = true, default_on = false WHERE code = 'BUILDING_FUND';

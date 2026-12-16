@@ -108,6 +108,10 @@ public static class Json
     public static async Task<JsonElement> BodyAsync(this HttpResponseMessage res) =>
         await res.Content.ReadFromJsonAsync<JsonElement>();
 
+    /// <summary>The error code of a refused request.</summary>
+    public static async Task<string?> CodeAsync(this HttpResponseMessage res) =>
+        (await res.BodyAsync()).GetProperty("code").GetString();
+
     public static decimal Money(this JsonElement e, string property) =>
         decimal.Parse(e.GetProperty(property).GetString()!, System.Globalization.CultureInfo.InvariantCulture);
 
@@ -222,4 +226,9 @@ public sealed class ReportFixture : ApiFixture
 public sealed class BackupFixture : ApiFixture
 {
     protected override string Code => "test-backup";
+}
+
+public sealed class PigmyFixture : ApiFixture
+{
+    protected override string Code => "test-pigmy";
 }
