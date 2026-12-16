@@ -56,6 +56,13 @@ const AdmitMember = lazy(() => import('./pages/admit/AdmitWizard'))
 const Approvals = lazy(() => import('./pages/Approvals'))
 const TrialBalance = lazy(() => import('./pages/Reports').then(m => ({ default: m.TrialBalance })))
 const DayBook = lazy(() => import('./pages/Reports').then(m => ({ default: m.DayBook })))
+const ReportsHome = lazy(() => import('./pages/reports/Registers').then(m => ({ default: m.ReportsHome })))
+const CashBookPage = lazy(() => import('./pages/reports/Registers').then(m => ({ default: m.CashBookPage })))
+const LoanDcbPage = lazy(() => import('./pages/reports/Registers').then(m => ({ default: m.LoanDcbPage })))
+const MemberStatementPage = lazy(() => import('./pages/reports/Registers').then(m => ({ default: m.MemberStatementPage })))
+const ProfitLossPage = lazy(() => import('./pages/reports/Statements').then(m => ({ default: m.ProfitLossPage })))
+const BalanceSheetPage = lazy(() => import('./pages/reports/Statements').then(m => ({ default: m.BalanceSheetPage })))
+const ReceiptsPaymentsPage = lazy(() => import('./pages/reports/Statements').then(m => ({ default: m.ReceiptsPaymentsPage })))
 
 function Guard({ permission, children }: { permission: string; children: React.ReactNode }) {
   const { can } = useSession()
@@ -133,6 +140,13 @@ export default function App() {
           <Route path="approvals" element={<Guard permission="txn.post"><Approvals /></Guard>} />
           <Route path="reports/trial-balance" element={<Guard permission="report.view"><TrialBalance /></Guard>} />
           <Route path="reports/day-book" element={<Guard permission="report.view"><DayBook /></Guard>} />
+          <Route path="reports" element={<Guard permission="report.view"><ReportsHome /></Guard>} />
+          <Route path="reports/cash-book" element={<Guard permission="report.view"><CashBookPage /></Guard>} />
+          <Route path="reports/receipts-payments" element={<Guard permission="report.view"><ReceiptsPaymentsPage /></Guard>} />
+          <Route path="reports/profit-loss" element={<Guard permission="report.view"><ProfitLossPage /></Guard>} />
+          <Route path="reports/balance-sheet" element={<Guard permission="report.view"><BalanceSheetPage /></Guard>} />
+          <Route path="reports/loan-dcb" element={<Guard permission="report.view"><LoanDcbPage /></Guard>} />
+          <Route path="members/:id/statement" element={<Guard permission="member.view"><MemberStatementPage /></Guard>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

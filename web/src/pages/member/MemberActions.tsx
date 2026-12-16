@@ -1,4 +1,4 @@
-import { ArrowDownOutlined, ArrowUpOutlined, BankOutlined, CalendarOutlined, FileTextOutlined, GoldOutlined, ProfileOutlined, StopOutlined, SolutionOutlined } from '@ant-design/icons'
+import { ArrowDownOutlined, ArrowUpOutlined, BankOutlined, CalendarOutlined, FileTextOutlined, GoldOutlined, ProfileOutlined, ReconciliationOutlined, StopOutlined, SolutionOutlined } from '@ant-design/icons'
 import { Button, Tooltip } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -42,6 +42,7 @@ export function MemberActions({ m, closurePending, onPassbook, onClose }: { m: M
       </Tooltip>
       <span className="act-divider" aria-hidden />
       <Button icon={<FileTextOutlined />} onClick={onPassbook}>{t('member.tabs.passbook')}</Button>
+      <Button icon={<ReconciliationOutlined />} onClick={() => nav(`/members/${m.id}/statement`)}>{t('member.act.statement')}</Button>
       <Button icon={<ProfileOutlined />} onClick={() => nav(`/members/${m.id}/form`)}>{t('member.act.form')}</Button>
       {m.status === 'ACTIVE' && !closurePending && can('txn.post') && <Button danger icon={<StopOutlined />} onClick={onClose}>{t('member.act.close')}</Button>}
       {m.status === 'CLOSED' && <Button icon={<StopOutlined />} onClick={() => nav(`/members/${m.id}/closure-form`)}>{t('member.act.closureForm')}</Button>}

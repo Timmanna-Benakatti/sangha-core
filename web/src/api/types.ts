@@ -490,3 +490,59 @@ export interface LnListItem {
 }
 export interface LnList { items: LnListItem[]; count: number; totalOutstanding: Money; totalOverdue: Money; businessDate: string; pending: number; active: number; overdue: number; npa: number; closed: number }
 export interface LnGuarantee { loanId: number; accountNo: string | null; status: string; borrowerName: string; borrowerNo: string; outstanding: Money; daysOverdue: number }
+
+// ---- Reports: books and statements ----
+export interface CashBookLine {
+  voucherId: number; voucherNo: string; eventCode: string; narration: string | null
+  particularsEn: string; particularsKn: string; memberName: string | null; receipt: string; payment: string
+}
+export interface CashBookDay { date: string; opening: string; lines: CashBookLine[]; receipts: string; payments: string; closing: string }
+export interface CashBook { from: string; to: string; allBranches: boolean; opening: string; days: CashBookDay[]; receipts: string; payments: string; closing: string }
+
+export interface HeadAmount {
+  groupCode: string; groupNameEn: string; groupNameKn: string; glCode: string; nameEn: string; nameKn: string; amount: string; previous: string
+}
+export interface ReceiptsPayments {
+  from: string; to: string; allBranches: boolean
+  openingBalances: HeadAmount[]; receipts: HeadAmount[]; payments: HeadAmount[]; closingBalances: HeadAmount[]
+  openingTotal: string; receiptTotal: string; paymentTotal: string; closingTotal: string
+}
+export interface StatementLine { code: string; nameEn: string; nameKn: string; amount: string; previous: string; heads: HeadAmount[] }
+export interface ProfitLoss {
+  from: string; to: string; prevFrom: string; prevTo: string; allBranches: boolean
+  income: StatementLine[]; expenses: StatementLine[]
+  totalIncome: string; totalExpenses: string; netProfit: string; prevIncome: string; prevExpenses: string; prevNetProfit: string
+}
+export interface BalanceSheet {
+  asOf: string; prevAsOf: string; financialYear: string; allBranches: boolean
+  capitalAndLiabilities: StatementLine[]; assets: StatementLine[]
+  totalLiabilities: string; totalAssets: string; prevTotalLiabilities: string; prevTotalAssets: string
+  profitThisYear: string; profitEarlierYears: string
+}
+export interface DcbRow {
+  loanId: number; accountNo: string; memberId: number; memberNo: string; memberName: string; memberNameKn: string | null; phone: string | null
+  schemeCode: string; schemeNameEn: string; schemeNameKn: string; amount: string; emi: string; sanctionedOn: string
+  outstandingStart: string; disbursed: string; arrearsStart: string; currentDemand: string; totalDemand: string
+  principalCollected: string; againstDemand: string; advance: string; interestCollected: string; penalCollected: string
+  overdueEnd: string; daysOverdue: number; outstandingEnd: string; recoveryPct: string | null
+  status: 'REGULAR' | 'OVERDUE' | 'NPA' | 'CLOSED'
+}
+export interface DcbTotals {
+  outstandingStart: string; disbursed: string; arrearsStart: string; currentDemand: string; totalDemand: string
+  principalCollected: string; againstDemand: string; advance: string; interestCollected: string; penalCollected: string
+  overdueEnd: string; outstandingEnd: string; recoveryPct: string | null; loans: number; overdueLoans: number; npaLoans: number
+}
+export interface DcbGroup { schemeCode: string; schemeNameEn: string; schemeNameKn: string; rows: DcbRow[]; totals: DcbTotals }
+export interface DcbRegister { from: string; to: string; allBranches: boolean; groups: DcbGroup[]; totals: DcbTotals }
+
+export interface StatementEntry { date: string; voucherId: number; voucherNo: string; eventCode: string; narration: string | null; debit: string; credit: string; balance: string }
+export interface StatementAccount {
+  accountNo: string; kind: string; productCode: string; productNameEn: string; productNameKn: string; status: string
+  openedOn: string; closedOn: string | null; isLoan: boolean; opening: string; closing: string; entries: StatementEntry[]
+}
+export interface MemberStatement {
+  from: string; to: string; memberId: number; memberNo: string; nameEn: string; nameKn: string | null; phone: string | null
+  addressEn: string | null; addressKn: string | null; status: string; accounts: StatementAccount[]
+  guarantees: { loanId: number; accountNo: string | null; borrowerName: string; borrowerNameKn: string | null; borrowerNo: string; outstanding: string; status: string }[]
+  totalHeld: string; totalOwed: string
+}

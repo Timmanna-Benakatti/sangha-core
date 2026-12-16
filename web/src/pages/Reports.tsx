@@ -1,6 +1,6 @@
 import { PrinterOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Card, DatePicker, Empty, Segmented, Space, Table, Tag, Typography } from 'antd'
+import { Alert, Button, Card, DatePicker, Empty, Space, Table, Tag, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -11,41 +11,31 @@ import type { TrialBalance as TB, Voucher } from '../api/types'
 import { useSession } from '../auth/session'
 import { Money } from '../components/Money'
 import { useErrorText, useLocalName } from '../i18n'
+import { useReportParams } from './reports/period'
+import { ReportFrame } from './reports/ReportFrame'
 
 export function TrialBalance() {
   const { t } = useTranslation()
   const name = useLocalName()
-  const errorText = useErrorText()
   const { branch } = useSession()
-  const canConsolidate = branch?.role === 'ADMIN' || branch?.role === 'MANAGER' || branch?.role === 'AUDITOR'
-  const [scope, setScope] = useState<'branch' | 'all'>('branch')
+  const params = useReportParams('today')
   const tb = useQuery({
-    queryKey: ['trial-balance', branch?.id, scope],
-    queryFn: () => api<TB>(`/reports/trial-balance?consolidated=${scope === 'all'}`),
+    queryKey: ['trial-balance', branch?.id, params.all, params.asOfIso],
+    queryFn: () => api<TB>(`/reports/trial-balance?consolidated=${params.all}&asOf=${params.asOfIso}`),
+    enabled: !!params.asOfIso,
   })
   const balanced = tb.data && tb.data.totalDebit === tb.data.totalCredit
 
   return (
-    <div className="page" style={{ maxWidth: 920 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-        <h1 className="page-title" style={{ margin: 0 }}>{t('reports.trialBalance')}</h1>
-        <Space className="no-print">
-          {canConsolidate && (
-            <Segmented value={scope} onChange={v => setScope(v as 'branch' | 'all')}
-              options={[{ value: 'branch', label: t('reports.thisBranch') }, { value: 'all', label: t('reports.consolidated') }]} />
-          )}
-          <Button icon={<PrinterOutlined />} onClick={() => window.print()}>{t('common.print')}</Button>
-        </Space>
-      </div>
-      {tb.isError && <Alert type="error" showIcon title={errorText(tb.error)} />}
+    <ReportFrame title={t('reports.trialBalance')} params={params} mode="asOf" loading={tb.isLoading} error={tb.error}>
       {tb.data && (
-        <Alert type={balanced ? 'success' : 'error'} showIcon title={balanced ? t('reports.balanced') : t('reports.unbalanced')} style={{ marginBottom: 16 }} />
+        <Alert className="no-print" type={balanced ? 'success' : 'error'} showIcon title={balanced ? t('reports.balanced') : t('reports.unbalanced')} style={{ marginBottom: 16 }} />
       )}
       <Card>
         <Table
           rowKey="glCode"
-          loading={tb.isLoading}
           pagination={false}
+          scroll={{ x: 'max-content' }}
           size="middle"
           dataSource={tb.data?.rows}
           columns={[
@@ -63,7 +53,7 @@ export function TrialBalance() {
           )}
         />
       </Card>
-    </div>
+    </ReportFrame>
   )
 }
 

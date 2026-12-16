@@ -1066,3 +1066,90 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
 .ant-card .ant-card-head .ant-card-head-title { white-space: normal; overflow: visible; text-overflow: clip; }
 .ant-card .ant-card-head .ant-card-head-wrapper { flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; }
 .ant-card .ant-card-head .ant-card-extra { margin-inline-start: auto; }
+
+/* ---------- Reports ---------- */
+.report-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.report-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+.report-asof { display: flex; gap: 8px; align-items: center; }
+.report-covers { margin-left: auto; }
+.report-switch { display: inline-flex; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 13px; color: #4A5551; cursor: pointer; }
+.report-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; margin-bottom: 16px; }
+.report-kpis > div { background: #fff; border: 1px solid #E4E9E3; border-radius: 10px; padding: 10px 14px; display: grid; gap: 2px; min-width: 0; }
+.report-kpis > div > span { font-size: 13px; color: #4A5551; }
+.report-kpis > div > strong { font-size: 20px; font-weight: 600; }
+.report-kpis > div.good > strong { color: #1F7A4D; }
+.report-kpis > div.bad > strong { color: #B3261E; }
+.report-table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
+.report-table th { background: #EEF2EE; font-weight: 600; font-size: 13px; color: #33403B; text-align: left; padding: 8px 10px; border-bottom: 1px solid #D7DDD6; }
+.report-table td { padding: 6px 10px; border-bottom: 1px solid #EEF1ED; vertical-align: top; }
+.report-table .r { text-align: right; white-space: nowrap; }
+.report-table .c { text-align: center; }
+.report-table .rt-section td { font-weight: 600; color: #1E5B4F; background: #F6F8F5; padding-top: 10px; }
+.report-table .rt-line td:first-child { font-weight: 500; }
+.report-table .rt-head td { color: #4A5551; font-size: 13px; }
+.report-table .rt-head td:first-child { padding-left: 26px; }
+.report-table .rt-total td { font-weight: 600; border-top: 1px solid #C9D1C8; }
+.report-table .rt-grand td { font-weight: 700; border-top: 2px solid #33403B; border-bottom: 2px solid #33403B; background: #F6F8F5; }
+.report-table.dcb { font-size: 13px; }
+.report-table.dcb td:first-child { min-width: 200px; }
+.report-table.dcb th { white-space: nowrap; }
+.rp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; align-items: start; }
+.stmt-account { margin-bottom: 18px; }
+.stmt-head { margin: 0 0 6px; }
+.report-print-head, .report-print-foot { display: none; }
+
+.rep-group { margin-bottom: 20px; }
+.rep-group h2 { font-size: 16px; font-weight: 600; color: #33403B; margin: 0 0 10px; }
+.rep-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 10px; }
+.rep-card { display: flex; gap: 12px; align-items: flex-start; padding: 14px; background: #fff; border: 1px solid #E4E9E3; border-radius: 10px; color: inherit; min-width: 0; }
+a.rep-card:hover { border-color: #1E5B4F; color: inherit; }
+.rep-card > span:last-child { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.rep-card-icon { font-size: 20px; color: #1E5B4F; background: #EEF5F1; border-radius: 8px; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+
+@media print {
+  .report .report-print-head { display: block; margin-bottom: 10px; }
+  .report .report-print-head h1 { font-size: 16px; margin: 8px 0 2px; text-align: center; }
+  .report .report-print-sub { text-align: center; font-size: 12px; }
+  .report .report-print-foot { display: block; margin-top: 12px; font-size: 10px; color: #555; text-align: right; }
+  .report { max-width: none !important; }
+  .report .table-scroll { overflow: visible; border: 0; }
+  .report-table { font-size: 11px; }
+  .report-table th, .report-table .rt-section td, .report-table .rt-grand td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .report-table td, .report-table th { padding: 3px 6px; }
+  .report-table a { color: inherit; text-decoration: none; }
+  .report-table tr { break-inside: avoid; }
+  .report-kpis > div { padding: 6px 8px; }
+  .report-kpis > div > strong { font-size: 14px; }
+  .report-landscape .report-table { font-size: 9.5px; }
+  .rp-grid { grid-template-columns: 1fr 1fr; }
+  .report .ant-tag { border: 0; padding: 0; background: none; }
+}
+
+.report-table th.r { white-space: normal; }
+.narrow-only { display: none; }
+@media (max-width: 575px) {
+  .report-table .wide-only { display: none; }
+  .report-table .narrow-only { display: table-cell; }
+  .report-table td, .report-table th { padding: 6px 6px; }
+  .report-table .rt-head td:first-child { padding-left: 14px; }
+  .report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-kpis > div > strong { font-size: 16px; }
+  .report-covers { margin-left: 0; }
+}
+.rep-card-form > span:last-child { grid-template-columns: minmax(0, 1fr); }
+.rep-card-form .ant-select { min-width: 0; max-width: 100%; }
+/* DCB register: compact enough for a laptop without scrolling */
+.report-table.dcb { font-size: 12.5px; }
+.report-table.dcb td, .report-table.dcb th { padding: 5px 6px; }
+.report-table.dcb th { white-space: normal; vertical-align: bottom; }
+.report-table.dcb td:first-child { min-width: 150px; }
+@media print { .report-table .narrow-only { display: none !important; } .report-table .wide-only { display: table-cell !important; } }
+.report-table.dcb td:first-child, .report-table.dcb thead tr:first-child th:first-child { position: sticky; left: 0; background: #fff; z-index: 1; box-shadow: 1px 0 0 #E4E9E3; }
+.report-table.dcb thead tr:first-child th:first-child { background: #EEF2EE; }
+.report-table.dcb .rt-section td:first-child, .report-table.dcb .rt-grand td:first-child { background: #F6F8F5; }
+@media print { .report-table.dcb td:first-child, .report-table.dcb th:first-child { position: static; box-shadow: none; } }
+@media print {
+  .report-table .rt-head td { font-size: 10px; }
+  .report-table .rt-head td:first-child { padding-left: 16px; }
+  .report-landscape .report-table .rt-head td { font-size: 9px; }
+}

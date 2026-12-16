@@ -1,6 +1,6 @@
 import {
   WalletOutlined, PercentageOutlined, CalendarOutlined, SolutionOutlined,
-  AuditOutlined, BankOutlined, BookOutlined, CheckSquareOutlined, HomeOutlined, LogoutOutlined,
+  AuditOutlined, BankOutlined, CheckSquareOutlined, HomeOutlined, LogoutOutlined,
   SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, SafetyCertificateOutlined, UserOutlined, DownOutlined, GoldOutlined,
 } from '@ant-design/icons'
 import { App, Badge, Button, Dropdown, Grid, Layout, Menu, Segmented, Select, Space } from 'antd'
@@ -70,7 +70,7 @@ export default function AppShell() {
   })
   const nav = useNavigate()
   const location = useLocation()
-  const sectionOf = (path: string) => path.startsWith('/loans') ? 'ln-menu' : path.startsWith('/dl') ? 'dl-menu' : path.startsWith('/rd') ? 'rd-menu' : path.startsWith('/fd') ? 'fd-menu' : path.startsWith('/gold') || path === '/settings/gold' ? 'gold-menu' : path.startsWith('/activity') ? 'activity-menu' : null
+  const sectionOf = (path: string) => path.startsWith('/loans') ? 'ln-menu' : path.startsWith('/dl') ? 'dl-menu' : path.startsWith('/rd') ? 'rd-menu' : path.startsWith('/fd') ? 'fd-menu' : path.startsWith('/gold') || path === '/settings/gold' ? 'gold-menu' : path.startsWith('/activity') ? 'activity-menu' : path.startsWith('/reports') ? 'rep-menu' : null
   const [openKeys, setOpenKeys] = useState<string[]>(() => { const k = sectionOf(location.pathname); return k ? [k] : [] })
   // Arriving on an FD screen (from a link or after sign-in) opens the FD menu
   const [seenPath, setSeenPath] = useState(location.pathname)
@@ -147,8 +147,19 @@ export default function AppShell() {
     can('txn.approve') && { key: '/savings/interest', icon: <PercentageOutlined />, label: t('nav.sbInterest') },
     can('txn.post') && { key: '/books/new', icon: <FileTextOutlined />, label: t('nav.vouchers') },
     can('report.view') && { key: '/books/heads', icon: <PartitionOutlined />, label: t('nav.heads') },
-    can('report.view') && { key: '/reports/trial-balance', icon: <AuditOutlined />, label: t('nav.trialBalance') },
-    can('report.view') && { key: '/reports/day-book', icon: <BookOutlined />, label: t('nav.dayBook') },
+    can('report.view') && {
+      key: 'rep-menu', icon: <AuditOutlined />, label: t('nav.reports'),
+      children: [
+        { key: '/reports', label: t('nav.repMenu.all') },
+        { key: '/reports/cash-book', label: t('nav.repMenu.cash') },
+        { key: '/reports/day-book', label: t('nav.dayBook') },
+        { key: '/reports/receipts-payments', label: t('nav.repMenu.rp') },
+        { key: '/reports/profit-loss', label: t('nav.repMenu.pl') },
+        { key: '/reports/balance-sheet', label: t('nav.repMenu.bs') },
+        { key: '/reports/trial-balance', label: t('nav.trialBalance') },
+        { key: '/reports/loan-dcb', label: t('nav.repMenu.dcb') },
+      ],
+    },
     can('member.view') && {
       key: 'gold-menu', icon: <GoldOutlined />, label: t('nav.gold'),
       children: [

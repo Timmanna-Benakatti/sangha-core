@@ -308,6 +308,7 @@ paths:
 
   /reports/trial-balance:
     get:
+      description: Pass asOf for the balances on a date; without it, the balances now.
       summary: Trial balance for the branch, or all branches with consolidated=true
       parameters:
         - { $ref: '#/components/parameters/BranchId' }
@@ -1062,6 +1063,59 @@ paths:
       summary: Running loans this member stands surety for
       parameters: [{ name: memberId, in: path, required: true, schema: { type: integer } }]
       responses: { '200': { description: Guarantees } }
+  /reports/cash-book:
+    get:
+      tags: [Reports]
+      summary: Cash book day by day; moving cash between the safe and drawers is left out
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: allBranches, in: query, schema: { type: boolean }, description: Managers and auditors only }
+      responses: { '200': { description: Days with opening, receipts, payments and closing cash } }
+  /reports/receipts-payments:
+    get:
+      tags: [Reports]
+      summary: Receipts and payments by head, cash and bank together
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: allBranches, in: query, schema: { type: boolean }, description: Managers and auditors only }
+      responses: { '200': { description: Opening, receipts, payments, closing } }
+  /reports/profit-loss:
+    get:
+      tags: [Reports]
+      summary: Profit and loss for a period, with the same period last year
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: allBranches, in: query, schema: { type: boolean }, description: Managers and auditors only }
+      responses: { '200': { description: Income and expense lines with their ledgers } }
+  /reports/balance-sheet:
+    get:
+      tags: [Reports]
+      summary: Balance sheet as on a date, with the previous year-end alongside
+      parameters:
+        - { name: asOf, in: query, required: true, schema: { type: string, format: date } }
+        - { name: allBranches, in: query, schema: { type: boolean } }
+      responses: { '200': { description: Capital and liabilities, assets, profit for the year } }
+  /reports/loan-dcb:
+    get:
+      tags: [Reports]
+      summary: Demand, collection and balance register of member loans
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: allBranches, in: query, schema: { type: boolean }, description: Managers and auditors only }
+      responses: { '200': { description: Loans by scheme with demand, collection, overdue and recovery } }
+  /members/{id}/statement:
+    get:
+      tags: [Reports]
+      summary: Statement of all of a member's accounts, with guarantees
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses: { '200': { description: Accounts with opening, entries and closing balance } }
 
 components:
   securitySchemes:
