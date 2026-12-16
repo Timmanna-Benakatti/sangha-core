@@ -753,25 +753,29 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
   .fd-bond-seal { grid-row: span 1; }
 }
 @media print {
-  .bond-page { max-width: none; padding: 0; }
-  .fd-bond { border: 0; padding: 0; break-inside: avoid; }
+  html, body { margin: 0 !important; padding: 0 !important; }
+  .bond-page { max-width: none; padding: 0 !important; margin: 0; }
+  /* Exactly one A4 landscape sheet: the white space lives inside the sheet, so all four frame edges print alike */
+  .fd-bond { border: 0; border-radius: 0; padding: 9mm; box-sizing: border-box; width: 297mm; min-height: 209mm; display: flex; flex-direction: column; break-inside: avoid; }
+  .fd-bond-frame { box-sizing: border-box; flex: 1; display: flex; flex-direction: column; }
+  .fd-bond-signs { margin-top: auto; padding-top: 18px; }
   /* One A4 landscape sheet: tighter type and spacing than on screen */
   .fd-bond-frame { padding: 10px 18px 6px; outline-offset: -7px; }
   .fd-bond .letterhead { padding-bottom: 4px; }
   .fd-bond .receipt-sangha-kn { font-size: 17px; }
   .fd-bond .receipt-sangha-meta, .fd-bond .letterhead-act { font-size: 10px; }
   .fd-bond-title { margin: 4px 0 2px; }
-  .fd-bond-title .kn { font-size: 18px; }
+  .fd-bond-title .kn { font-size: 21px; }
   .fd-bond-title .en { font-size: 12px; }
-  .fd-bond-refs { margin: 2px 0 4px; font-size: 11px; }
-  .fd-bond-table { font-size: 10.5px; }
-  .fd-bond-table th, .fd-bond-table td { padding: 2px 6px; }
+  .fd-bond-refs { margin: 4px 0 6px; font-size: 12px; }
+  .fd-bond-table { font-size: 11px; }
+  .fd-bond-table th, .fd-bond-table td { padding: 2px 7px; }
   .fd-bond-table th .bond-en { font-size: 9px; }
   .fd-bond-maturity td strong { font-size: 13px; }
-  .fd-bond-section { margin: 5px 0 2px; font-size: 11px; }
-  .fd-bond-cert { font-size: 10px; line-height: 1.4; margin-top: 6px; }
+  .fd-bond-section { margin: 6px 0 2px; font-size: 12px; }
+  .fd-bond-cert { font-size: 10.5px; line-height: 1.4; margin-top: 6px; }
   .fd-bond-cert.en { margin-top: 2px; }
-  .fd-bond-signs { margin-top: 22px; font-size: 10px; grid-template-columns: 1fr 90px 1fr 1fr; }
+  .fd-bond-signs { font-size: 10px; grid-template-columns: 1fr 90px 1fr 1fr; }
   .fd-bond-seal { width: 78px; height: 78px; font-size: 8.5px; margin-bottom: -12px; }
   .fd-bond-note { margin-top: 12px; font-size: 9.5px; }
   .fd-bond-ref { font-size: 9px; margin-top: 2px; }

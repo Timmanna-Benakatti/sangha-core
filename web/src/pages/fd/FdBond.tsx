@@ -31,7 +31,8 @@ export default function FdBond() {
 
   useEffect(() => {
     const el = document.createElement('style')
-    el.textContent = '@page { size: A4 landscape; margin: 8mm; }'
+    // No page margins: Chrome then has no room for its date, title and address lines; the sheet keeps its own white space
+    el.textContent = '@page { size: A4 landscape; margin: 0; }'
     document.head.appendChild(el)
     return () => el.remove()
   }, [])
