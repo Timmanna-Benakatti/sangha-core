@@ -989,3 +989,15 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
 @media screen and (max-width: 900px) {
   .sbi-head-grid, .sbi-settings, .sbi-run-sum { grid-template-columns: 1fr; }
 }
+
+/* ---- Recurring deposits ---- */
+.rd-new-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+.rd-quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.rd-quote .fd-quote .credit, .fd-quote dd.credit { color: #1F7A4D; }
+.rd-bar { display: block; height: 6px; border-radius: 3px; background: #E4E9E3; overflow: hidden; margin-top: 4px; }
+.rd-bar > span { display: block; height: 100%; background: #1F7A4D; }
+.rd-row-overdue td { background: #FDF3F2 !important; }
+.rd-row-due td { background: #F1F6FD !important; }
+.strike { text-decoration: line-through; }
+.fd-tile.is-warn { background: #FFFBF0; }
+@media screen and (max-width: 860px) { .rd-new-grid { grid-template-columns: 1fr; } }

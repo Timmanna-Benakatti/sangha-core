@@ -16,12 +16,8 @@ export function MemberActions({ m, closurePending, onPassbook, onClose }: { m: M
   const sb = m.accounts.find(a => a.productKind === 'SAVINGS' && a.status === 'ACTIVE')
   const canPost = can('txn.post') && m.status === 'ACTIVE'
   const noSb = closurePending ? t('closure.pending') : !sb ? t('member.act.noSavings') : !canPost ? t('member.act.notAllowed') : undefined
-  const soon = t('member.act.soon')
 
   const go = (mode: 'deposit' | 'withdraw') => sb && nav(`/counter?account=${sb.accountNo}&mode=${mode}`)
-  const later = (label: string, icon: React.ReactNode) => (
-    <Tooltip title={soon}><span className="act-later"><Button icon={icon} disabled>{label}</Button></span></Tooltip>
-  )
 
   return (
     <div className="member-actions no-print" role="toolbar" aria-label={t('member.act.label')}>
@@ -35,7 +31,9 @@ export function MemberActions({ m, closurePending, onPassbook, onClose }: { m: M
       <Tooltip title={!canPost ? t('member.act.notAllowed') : closurePending ? t('closure.pending') : undefined}>
         <span><Button icon={<BankOutlined />} disabled={!canPost || closurePending} onClick={() => nav(`/members/${m.id}/fd/new`)}>{t('member.act.newFd')}</Button></span>
       </Tooltip>
-      {later(t('member.act.newRd'), <CalendarOutlined />)}
+      <Tooltip title={!canPost ? t('member.act.notAllowed') : closurePending ? t('closure.pending') : undefined}>
+        <span><Button icon={<CalendarOutlined />} disabled={!canPost || closurePending} onClick={() => nav(`/rd/new?member=${m.id}`)}>{t('member.act.newRd')}</Button></span>
+      </Tooltip>
       <Tooltip title={!canPost ? t('member.act.notAllowed') : closurePending ? t('closure.pending') : undefined}>
         <span><Button icon={<GoldOutlined />} disabled={!canPost || closurePending} onClick={() => nav(`/gold/new?member=${m.id}`)}>{t('gold.newLoan')}</Button></span>
       </Tooltip>

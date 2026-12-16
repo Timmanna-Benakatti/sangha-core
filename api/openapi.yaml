@@ -922,6 +922,54 @@ paths:
       summary: Take back the latest run (reason required); its period can be run again
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       responses: { '200': { description: Run, REVERSED }, '409': { description: NOT_LATEST_RUN, RUN_REVERSED } }
+  /rd/schemes:
+    get: { tags: [Recurring deposits], summary: RD schemes, responses: { '200': { description: Schemes } } }
+    post: { tags: [Recurring deposits], summary: Add a scheme (settings.edit), responses: { '200': { description: Scheme } } }
+  /rd/schemes/{code}:
+    put:
+      tags: [Recurring deposits]
+      summary: Change a scheme (settings.edit)
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Scheme } }
+  /rd/quote:
+    post: { tags: [Recurring deposits], summary: "Rate (with senior or women's extra), maturity date and amount for a monthly instalment", responses: { '200': { description: Quote } } }
+  /rd:
+    get:
+      tags: [Recurring deposits]
+      summary: RD register
+      parameters:
+        - { name: view, in: query, schema: { type: string, enum: [ACTIVE, DUE, DEFAULT, MATURED, CLOSED, ALL] } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: scheme, in: query, schema: { type: string } }
+      responses: { '200': { description: RDs with counts per view } }
+    post:
+      tags: [Recurring deposits]
+      summary: Open an RD and collect the first instalment (cash or savings)
+      responses: { '200': { description: RD } }
+  /rd/{accountNo}:
+    get:
+      tags: [Recurring deposits]
+      summary: One RD with dues today, every instalment month by month and the closure figures
+      parameters: [{ name: accountNo, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: RD } }
+  /rd/{accountNo}/pay:
+    post:
+      tags: [Recurring deposits]
+      summary: Collect the next instalments, oldest first, with fines on late ones (waiveFine needs txn.approve)
+      parameters: [{ name: accountNo, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Voucher and amounts }, '409': { description: RD_BLOCKED, RD_MATURED, RD_CLOSED } }
+  /rd/{accountNo}/allow:
+    post:
+      tags: [Recurring deposits]
+      summary: Let a stopped RD take payments again (txn.approve)
+      parameters: [{ name: accountNo, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: RD } }
+  /rd/{accountNo}/close:
+    post:
+      tags: [Recurring deposits]
+      summary: Pay out at maturity, or close early (rd.close_early) at the savings rate less the penalty
+      parameters: [{ name: accountNo, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Voucher and amount paid }, '403': { description: Early closure needs the manager } }
 
 components:
   securitySchemes:

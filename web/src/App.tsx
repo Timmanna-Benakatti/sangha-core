@@ -9,6 +9,10 @@ import Today from './pages/Today'
 
 const Counter = lazy(() => import('./pages/Counter'))
 const CashPage = lazy(() => import('./pages/cash/CashPage'))
+const RdNew = lazy(() => import('./pages/rd/RdNew'))
+const RdRegister = lazy(() => import('./pages/rd/RdRegister'))
+const RdPage = lazy(() => import('./pages/rd/RdPage'))
+const RdSchemesPage = lazy(() => import('./pages/settings/RdSchemesPage'))
 const SavingsInterestPage = lazy(() => import('./pages/savings/SavingsInterestPage'))
 const SavingsInterestSettingsPage = lazy(() => import('./pages/settings/SavingsInterestSettingsPage'))
 const Members = lazy(() => import('./pages/Members'))
@@ -64,6 +68,10 @@ export default function App() {
           <Route index element={<Today />} />
           <Route path="counter" element={<Guard permission="txn.post"><Counter /></Guard>} />
           <Route path="cash" element={<Guard permission="txn.post"><CashPage /></Guard>} />
+          <Route path="rd/new" element={<Guard permission="txn.post"><RdNew /></Guard>} />
+          {['rd', 'rd/due', 'rd/stopped', 'rd/matured', 'rd/closed', 'rd/all'].map(p => <Route key={p} path={p} element={<Guard permission="member.view"><RdRegister /></Guard>} />)}
+          <Route path="rd/:accountNo" element={<Guard permission="member.view"><RdPage /></Guard>} />
+          <Route path="settings/rd-schemes" element={<Guard permission="settings.edit"><RdSchemesPage /></Guard>} />
           <Route path="savings/interest" element={<Guard permission="txn.approve"><SavingsInterestPage /></Guard>} />
           <Route path="settings/savings-interest" element={<Guard permission="settings.edit"><SavingsInterestSettingsPage /></Guard>} />
           <Route path="members" element={<Guard permission="member.view"><Members /></Guard>} />

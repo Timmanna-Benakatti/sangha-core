@@ -394,3 +394,37 @@ export interface InterestRun {
   reversedBy: string | null; reversedAt: string | null; reverseReason: string | null; reverseVoucherId: number | null; reverseVoucherNo: string | null
 }
 export interface InterestRunDetail { run: InterestRun; lines: InterestLine[]; canReverse: boolean }
+
+// ---- Recurring deposits
+export interface RdScheme {
+  code: string; nameEn: string; nameKn: string; months: number; rate: Money; seniorExtra: Money; womenExtra: Money; minInstalment: Money
+  maxInstalment: Money | null; lateFeePer100: Money; maxMissed: number; prematurePenalty: Money; prematureMinMonths: number; isActive: boolean; sort: number
+}
+export interface RdQuote {
+  schemeCode: string; instalment: Money; months: number; baseRate: Money; premium: Money; premiumKind: 'SENIOR' | 'WOMEN' | null; rate: Money
+  openedOn: string; maturityDate: string; totalDeposit: Money; maturityAmount: Money; interest: Money; problem: string | null
+}
+export type RdInstalmentStatus = 'PAID' | 'PAID_LATE' | 'DUE' | 'OVERDUE' | 'UPCOMING' | 'NOT_PAID'
+export interface RdScheduleRow { seq: number; dueOn: string; paidOn: string | null; fine: Money | null; fineWaived: Money | null; status: RdInstalmentStatus; voucherId: number | null; voucherNo: string | null }
+export interface RdDues { dueCount: number; paid: number; missed: number; remaining: number; nextDueOn: string | null; fineNow: Money; amountToClearDues: Money; blocked: boolean; matured: boolean }
+export interface RdClosureQuote { type: 'MATURITY' | 'PREMATURE'; closingOn: string; monthsHeld: number; deposited: Money; rateApplied: Money; basis: string; interest: Money; payable: Money; blocker: string | null }
+export interface RdView {
+  accountNo: string; status: 'ACTIVE' | 'CLOSED'; memberId: number; memberNo: string; memberName: string; memberNameKn: string | null
+  schemeCode: string; schemeNameEn: string; schemeNameKn: string; instalment: Money; months: number; rate: Money; premium: Money
+  premiumKind: 'SENIOR' | 'WOMEN' | null; lateFeePer100: Money; maxMissed: number; openedOn: string; maturityDate: string; maturityAmount: Money
+  balance: Money; instalmentsPaid: number; finesPaid: Money; finesWaived: Money; closedOn: string | null; closureType: 'MATURITY' | 'PREMATURE' | null
+  interestPaid: Money; allowedBy: string | null; allowedAt: string | null; openVoucherId: number | null; openVoucherNo: string | null
+  closeVoucherId: number | null; closeVoucherNo: string | null; openedBy: string; businessDate: string; dues: RdDues; closure: RdClosureQuote | null
+  schedule: RdScheduleRow[]
+}
+export interface RdPayResult { voucherId: number; voucherNo: string; instalments: number; amount: Money; fine: Money; waived: Money; total: Money }
+export type RdViewKind = 'ACTIVE' | 'DUE' | 'DEFAULT' | 'MATURED' | 'CLOSED' | 'ALL'
+export interface RdListItem {
+  accountNo: string; memberId: number; memberNo: string; memberName: string; memberNameKn: string | null; schemeCode: string; instalment: Money
+  months: number; rate: Money; openedOn: string; maturityDate: string; maturityAmount: Money; instalmentsPaid: number; dueCount: number
+  missed: number; blocked: boolean; balance: Money; status: 'ACTIVE' | 'CLOSED'; closedOn: string | null; closureType: string | null
+}
+export interface RdList {
+  items: RdListItem[]; count: number; totalBalance: Money; monthlyCollection: Money; businessDate: string
+  active: number; due: number; defaulted: number; matured: number; closed: number
+}

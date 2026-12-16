@@ -1,5 +1,5 @@
 import {
-  WalletOutlined, PercentageOutlined,
+  WalletOutlined, PercentageOutlined, CalendarOutlined,
   AuditOutlined, BankOutlined, BookOutlined, CheckSquareOutlined, HomeOutlined, LogoutOutlined,
   SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, SafetyCertificateOutlined, UserOutlined, DownOutlined, GoldOutlined,
 } from '@ant-design/icons'
@@ -70,7 +70,7 @@ export default function AppShell() {
   })
   const nav = useNavigate()
   const location = useLocation()
-  const sectionOf = (path: string) => path.startsWith('/fd') ? 'fd-menu' : path.startsWith('/gold') || path === '/settings/gold' ? 'gold-menu' : path.startsWith('/activity') ? 'activity-menu' : null
+  const sectionOf = (path: string) => path.startsWith('/rd') ? 'rd-menu' : path.startsWith('/fd') ? 'fd-menu' : path.startsWith('/gold') || path === '/settings/gold' ? 'gold-menu' : path.startsWith('/activity') ? 'activity-menu' : null
   const [openKeys, setOpenKeys] = useState<string[]>(() => { const k = sectionOf(location.pathname); return k ? [k] : [] })
   // Arriving on an FD screen (from a link or after sign-in) opens the FD menu
   const [seenPath, setSeenPath] = useState(location.pathname)
@@ -112,6 +112,17 @@ export default function AppShell() {
           key: '/fd/near-maturity',
           label: <Space>{t('nav.fdMenu.soon')}{(fdAlerts.data ?? 0) > 0 && <Badge count={fdAlerts.data} size="small" color="#F4C04E" style={{ color: '#18211F' }} />}</Space>,
         },
+      ].filter(Boolean) as MenuItem[],
+    },
+    can('member.view') && {
+      key: 'rd-menu', icon: <CalendarOutlined />, label: t('nav.rd'),
+      children: [
+        can('txn.post') && { key: '/rd/new', label: t('nav.rdMenu.new') },
+        { key: '/rd', label: t('nav.rdMenu.active') },
+        { key: '/rd/due', label: t('nav.rdMenu.due') },
+        { key: '/rd/stopped', label: t('nav.rdMenu.stopped') },
+        { key: '/rd/matured', label: t('nav.rdMenu.matured') },
+        { key: '/rd/closed', label: t('nav.rdMenu.closed') },
       ].filter(Boolean) as MenuItem[],
     },
     can('txn.approve') && { key: '/savings/interest', icon: <PercentageOutlined />, label: t('nav.sbInterest') },
