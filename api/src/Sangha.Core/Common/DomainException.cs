@@ -33,6 +33,7 @@ public static class PgErrors
         ("is not after the last day", "DAY_NOT_AFTER_LAST", 409),
         ("do not match their sub-ledger", "BOOKS_OUT_OF_BALANCE", 409),
         ("waiting for approval", "PENDING_APPROVALS", 409),
+        ("cash not handed over", "CASH_NOT_HANDED_OVER", 409),
         ("belongs to another branch", "OTHER_BRANCH_ACCOUNT", 422),
         ("is itself a reversal", "ALREADY_REVERSAL", 409),
         ("cannot be changed or deleted", "IMMUTABLE", 409),

@@ -50,6 +50,31 @@ public abstract class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetim
 
     Task IAsyncLifetime.DisposeAsync() => Task.CompletedTask;
 
+    /// <summary>Every drawer counted exactly and taken into the safe, as at day-end.</summary>
+    public async Task HandOverAllCashAsync()
+    {
+        foreach (var user in new[] { "cashier1", "clerk1", "manager1" })
+        {
+            var c = await LoginAsync(user);
+            var pos = await (await c.GetAsync("/api/cash/position")).BodyAsync();
+            var mine = pos.GetProperty("myDrawer");
+            if (mine.ValueKind != JsonValueKind.String) continue;
+            var drawer = pos.GetProperty("drawers").EnumerateArray().First(d => d.GetProperty("accountNo").GetString() == mine.GetString());
+            var balance = decimal.Parse(drawer.GetProperty("balance").ToString(), System.Globalization.CultureInfo.InvariantCulture);
+            if (balance == 0) continue;
+            var fives = (int)Math.Floor(balance / 500);
+            var ones = (int)Math.Floor(balance - fives * 500);
+            var loose = balance - fives * 500 - ones;
+            var res = await c.PostAsJsonAsync("/api/cash/handovers", new { denominations = new Dictionary<string, int> { ["N500"] = fives, ["C1"] = ones }, looseAmount = loose, remarks = (string?)null });
+            res.EnsureSuccessStatusCode();
+        }
+        var manager = await LoginAsync("manager1");
+        var all = await (await manager.GetAsync("/api/cash/position")).BodyAsync();
+        foreach (var d in all.GetProperty("drawers").EnumerateArray())
+            if (d.GetProperty("waiting").ValueKind == JsonValueKind.Object)
+                (await manager.PostAsJsonAsync($"/api/cash/handovers/{d.GetProperty("waiting").GetProperty("id").GetInt64()}/accept", new { note = (string?)null })).EnsureSuccessStatusCode();
+    }
+
     public async Task<HttpClient> LoginAsync(string username, short branchId = 1)
     {
         var client = CreateClient();
@@ -158,4 +183,9 @@ public sealed class GoldFixture : ApiFixture
 public sealed class GoldPhotoFixture : ApiFixture
 {
     protected override string Code => "test-gold-photo";
+}
+
+public sealed class CashFixture : ApiFixture
+{
+    protected override string Code => "test-cash";
 }

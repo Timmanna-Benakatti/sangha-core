@@ -69,7 +69,7 @@ paths:
 
   /day/close:
     post:
-      summary: Close the business day (fails if books or approvals are not clear)
+      summary: Close the business day (fails if books or approvals are not clear, or a drawer still holds cash - CASH_NOT_HANDED_OVER)
       parameters: [{ $ref: '#/components/parameters/BranchId' }]
       responses:
         '200':
@@ -843,6 +843,42 @@ paths:
         - { name: id, in: path, required: true, schema: { type: integer } }
         - { name: seq, in: path, required: true, schema: { type: integer } }
       responses: { '200': { description: The image }, '404': { description: Not found } }
+  /cash/position:
+    get: { tags: [Cash], summary: "The safe (managers), each drawer's movements today and today's counts", responses: { '200': { description: Position } } }
+  /cash/handovers:
+    get:
+      tags: [Cash]
+      summary: Counts on a day (a cashier sees only their own)
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+        - { name: cashierId, in: query, schema: { type: integer } }
+      responses: { '200': { description: Counts } }
+    post:
+      tags: [Cash]
+      summary: Count your drawer note by note and hand it to the manager
+      description: "denominations: N500, N200, N100, N50, N20, N10 (notes) and C20, C10, C5, C2, C1 (coins) with counts; looseAmount for odd coins and paise. A count that differs from the books needs remarks."
+      responses:
+        '200': { description: Count, SUBMITTED }
+        '409': { description: HANDOVER_WAITING }
+        '422': { description: REMARKS_REQUIRED, NOTHING_TO_HAND_OVER, NO_DRAWER }
+  /cash/handovers/{id}/accept:
+    post:
+      tags: [Cash]
+      summary: Take the counted cash into the safe (txn.approve)
+      description: Posts Dr 3101 safe, Dr 3705 suspense for a shortage or Cr 2408 suspense for an excess, Cr 3102 drawer at book value.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Count, ACCEPTED }, '409': { description: BALANCE_CHANGED, HANDOVER_DECIDED } }
+  /cash/handovers/{id}/return:
+    post:
+      tags: [Cash]
+      summary: Ask the cashier to count again (note required)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Count, RETURNED } }
+  /cash/issue:
+    post:
+      tags: [Cash]
+      summary: Give cash from the safe to a drawer (txn.approve)
+      responses: { '200': { description: Voucher and the safe balance after }, '422': { description: SAFE_SHORT } }
 
 components:
   securitySchemes:

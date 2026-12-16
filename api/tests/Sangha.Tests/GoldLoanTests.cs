@@ -102,6 +102,7 @@ public sealed class GoldLoanTests(GoldFixture api) : IClassFixture<GoldFixture>
         await manager.PostAsJsonAsync("/api/approvals/0/approve", new { }); // nothing to approve; the pending P-003 stays pending
         var pending = (await (await manager.GetAsync("/api/approvals")).BodyAsync()).EnumerateArray().Single(a => a.GetProperty("kind").GetString() == GoldLoanService.RequestKind);
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PostAsJsonAsync($"/api/approvals/{pending.GetProperty("id").GetInt64()}/reject", new { reason = "Member withdrew" })).StatusCode);
+        await api.HandOverAllCashAsync();
         Assert.Equal(HttpStatusCode.OK, (await manager.PostAsync("/api/day/close", null)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await manager.PostAsJsonAsync("/api/day/open", new { businessDate = "2026-12-01" })).StatusCode);
         var dues = (await (await cashier.GetAsync($"/api/gold/{loanId}")).BodyAsync()).GetProperty("dues");
@@ -113,6 +114,7 @@ public sealed class GoldLoanTests(GoldFixture api) : IClassFixture<GoldFixture>
         Assert.Equal("USE_CLOSE", (await (await cashier.PostAsJsonAsync($"/api/gold/{loanId}/pay", new { amount = "200000", via = "CASH", idempotencyKey = Json.Key() })).BodyAsync()).GetProperty("code").GetString());
 
         // Past the due date: penal interest for the overdue days, then the loan is closed and the gold handed back
+        await api.HandOverAllCashAsync();
         Assert.Equal(HttpStatusCode.OK, (await manager.PostAsync("/api/day/close", null)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await manager.PostAsJsonAsync("/api/day/open", new { businessDate = "2027-11-15" })).StatusCode);
         var overdue = await (await manager.GetAsync("/api/gold?view=OVERDUE")).BodyAsync();

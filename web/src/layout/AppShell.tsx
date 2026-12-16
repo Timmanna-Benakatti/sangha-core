@@ -1,4 +1,5 @@
 import {
+  WalletOutlined,
   AuditOutlined, BankOutlined, BookOutlined, CheckSquareOutlined, HomeOutlined, LogoutOutlined,
   SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, SafetyCertificateOutlined, UserOutlined, DownOutlined, GoldOutlined,
 } from '@ant-design/icons'
@@ -10,7 +11,7 @@ import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { useApprovals, useBranchSession } from '../api/queries'
-import type { FdList } from '../api/types'
+import type { CashPosition, FdList } from '../api/types'
 import { useSession } from '../auth/session'
 import { setLanguage, useLocalName } from '../i18n'
 
@@ -55,6 +56,13 @@ export default function AppShell() {
   const { auth, branch, selectBranch, signOut, can } = useSession()
   const approvals = useApprovals()
   // FDs that mature within a week, or have matured and wait to be paid, show as a count on "Near maturity"
+  // Counts waiting for the manager, and drawers still holding cash, shown on the Cash menu
+  const cashAlerts = useQuery({
+    queryKey: ['cash', 'position', branch?.id],
+    queryFn: () => api<CashPosition>('/cash/position'),
+    enabled: !!branch && can('txn.post'), refetchInterval: 60_000, staleTime: 30_000,
+    select: p => p.canManage ? p.drawers.filter(d => d.waiting).length : 0,
+  })
   const fdAlerts = useQuery({
     queryKey: ['fd', 'alerts', branch?.id],
     queryFn: async () => { const l = await api<FdList>('/fd?view=SOON&days=7'); return l.count + l.matured },
@@ -81,6 +89,10 @@ export default function AppShell() {
   const items = [
     { key: '/', icon: <HomeOutlined />, label: t('nav.today') },
     can('txn.post') && { key: '/counter', icon: <SwapOutlined />, label: t('nav.counter') },
+    can('txn.post') && {
+      key: '/cash', icon: <WalletOutlined />,
+      label: <Space>{t('nav.cash')}{(cashAlerts.data ?? 0) > 0 && <Badge count={cashAlerts.data} size="small" color="#F4C04E" style={{ color: '#18211F' }} />}</Space>,
+    },
     can('member.view') && { key: '/members', icon: <TeamOutlined />, label: t('nav.members') },
     can('member.create') && { key: '/members/new', icon: <UserAddOutlined />, label: t('nav.admit') },
     can('txn.post') && {

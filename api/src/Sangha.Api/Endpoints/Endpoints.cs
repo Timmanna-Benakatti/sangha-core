@@ -128,6 +128,38 @@ public static class Endpoints
             return Results.Ok(await DayService.OpenAsync(conn, rc, req.BusinessDate));
         });
 
+        // ---------------- Cash: safe, drawers and the day-end handover ----------------
+        secured.MapGet("/cash/position", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await CashService.PositionAsync(conn, rc));
+        });
+        secured.MapGet("/cash/handovers", async (DateOnly date, long? cashierId, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await CashService.HandoversAsync(conn, rc, date, cashierId));
+        });
+        secured.MapPost("/cash/handovers", async (CashCount req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await CashService.SubmitAsync(conn, rc, req));
+        });
+        secured.MapPost("/cash/handovers/{id:long}/accept", async (long id, CashDecision req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await CashService.AcceptAsync(conn, rc, id, req));
+        });
+        secured.MapPost("/cash/handovers/{id:long}/return", async (long id, CashDecision req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await CashService.ReturnAsync(conn, rc, id, req));
+        });
+        secured.MapPost("/cash/issue", async (CashIssueInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await CashService.IssueAsync(conn, rc, req));
+        });
+
         secured.MapPost("/day/close", async (ApiContext ctx) =>
         {
             var (conn, rc) = await ctx.ForBranchAsync();

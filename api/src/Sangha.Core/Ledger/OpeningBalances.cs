@@ -270,7 +270,7 @@ public static partial class OpeningBalances
             var voucher = await LedgerService.PostAsync(conn, tx, ctx.BranchId, asOf, VoucherTypes.Transfer, "OPENING",
                 $"Opening balances as on {asOf:dd-MM-yyyy}", $"OPENING-{ctx.BranchId}", ctx.UserId, lines);
             await conn.ExecuteAsync("SET CONSTRAINTS ALL IMMEDIATE", transaction: tx);
-            await conn.ExecuteAsync("SELECT close_day(@b, @asOf, @u)", new { b = ctx.BranchId, asOf, u = ctx.UserId }, tx);
+            await conn.ExecuteAsync("SELECT close_day(@b, @asOf, @u, false)", new { b = ctx.BranchId, asOf, u = ctx.UserId }, tx);
             await conn.ExecuteAsync(
                 "UPDATE opening_batch SET status = 'POSTED', voucher_id = @v, posted_by = @u, posted_at = now() WHERE branch_id = @b",
                 new { b = ctx.BranchId, v = voucher.Id, u = ctx.UserId }, tx);

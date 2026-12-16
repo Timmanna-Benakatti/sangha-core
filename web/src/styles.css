@@ -952,3 +952,29 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
   .gold-photo-sets { grid-template-columns: 1fr; }
   .gold-photo-sets section + section { border-left: 0; padding-left: 0; border-top: 1px solid #E4E9E3; padding-top: 12px; }
 }
+
+/* ---- Cash and day-end handover ---- */
+.cash-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+.cash-tiles .fd-tile { background: #fff; border: 1px solid #E4E9E3; border-radius: 10px; }
+.cash-tiles .fd-tile.is-warn { border-color: #E8C98A; background: #FFFBF0; }
+.cash-tiles .fd-tile.is-ok { border-color: #B9D9C6; background: #F3FAF5; }
+.cash-mine { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 24px; align-items: start; }
+.cash-den-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.cash-den-head { font-weight: 600; color: #1E5B4F; margin-bottom: 6px; }
+.cash-den-row { display: grid; grid-template-columns: 1fr 14px 96px 104px; align-items: center; gap: 8px; padding: 3px 0; }
+.cash-den-row .ant-input-number { width: 100%; }
+.cash-den-amount { text-align: right; color: #3D4A45; }
+.cash-count-sum { margin-top: 12px; max-width: 360px; }
+.cash-count-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.cash-count-table td { padding: 3px 6px; border-bottom: 1px solid #EEF2ED; }
+.cash-count-table td:nth-child(2), .cash-count-table td:nth-child(3) { text-align: right; }
+.cash-count-table tr.is-total td { font-weight: 700; border-top: 1px solid #C9D2C8; }
+@media screen and (max-width: 860px) {
+  .cash-tiles { grid-template-columns: 1fr; }
+  .cash-mine { grid-template-columns: 1fr; }
+  .cash-den-cols { grid-template-columns: 1fr; }
+}
+
+.day-blockers { margin: 6px 0 0; padding-left: 18px; }
+.day-blockers li { margin: 4px 0; }
+.day-blocker-link { padding: 0; height: auto; white-space: normal; text-align: left; }

@@ -355,3 +355,19 @@ export interface GoldList {
   todayGoldRate: Money | null; todayRateDate: string | null
 }
 export interface GoldPayResult { voucherId: number; voucherNo: string; penal: Money; interest: Money; principal: Money; outstanding: Money; closed: boolean }
+
+// ---- Cash: safe, drawers and the day-end handover
+export interface CashHandover {
+  id: number; businessDate: string; drawerAccountNo: string; cashierId: number; cashierName: string
+  denominations: Record<string, number>; looseAmount: Money; counted: Money; bookBalance: Money; difference: Money
+  remarks: string | null; status: 'SUBMITTED' | 'ACCEPTED' | 'RETURNED'; submittedAt: string; decidedBy: string | null
+  decidedAt: string | null; decisionNote: string | null; voucherId: number | null; voucherNo: string | null; bookNow: Money | null
+}
+export interface DrawerPosition {
+  accountNo: string; userId: number; ownerName: string; balance: Money; waiting: CashHandover | null
+  handedOverToday: number; openingToday: Money; issuedToday: Money; receivedToday: Money; paidToday: Money; handedToday: Money
+}
+export interface CashPosition {
+  businessDate: string | null; dayOpen: boolean; safeBalance: Money; drawersTotal: Money; drawers: DrawerPosition[]
+  today: CashHandover[]; canManage: boolean; myDrawer: string | null; denominations: string[]
+}

@@ -1,13 +1,13 @@
 import { ArrowDownOutlined, ArrowUpOutlined, CheckSquareOutlined, EyeOutlined, SwapOutlined, TableOutlined, TeamOutlined, ThunderboltOutlined, UserAddOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, DatePicker, Empty, Segmented, Skeleton, Space, Table, Tag, Tooltip } from 'antd'
+import { Alert, App, Badge, Button, DatePicker, Empty, Modal, Segmented, Skeleton, Space, Table, Tag, Tooltip } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
-import { useBranchSession, useDrawer } from '../api/queries'
-import type { BusinessDay, Dashboard } from '../api/types'
+import { useApprovals, useBranchSession, useDrawer } from '../api/queries'
+import type { BusinessDay, CashPosition, Dashboard } from '../api/types'
 import { useSession } from '../auth/session'
 import { CashFlowChart } from '../components/charts/CashFlowChart'
 import { useErrorText, useLocalName } from '../i18n'
@@ -35,14 +35,42 @@ function DayControl() {
     onError: e => message.error(errorText(e)),
   })
 
+  const navigate = useNavigate()
+  // The confirm window sits outside the router, so it navigates through this
+  const go = (to: string) => { Modal.destroyAll(); navigate(to) }
+  const approvals = useApprovals()
+  const cash = useQuery({ queryKey: ['cash', 'position'], queryFn: () => api<CashPosition>('/cash/position'), enabled: day?.state === 'OPEN' })
+
   if (day?.state === 'OPEN') {
+    // Everything that would stop the day closing, so the manager sees it all at once
+    const waiting = approvals.data?.length ?? 0
+    const holders = (cash.data?.drawers ?? []).filter(d => Number(d.balance) !== 0 || d.waiting)
+    const blocked = waiting > 0 || holders.length > 0
     return (
-      <Button danger onClick={() => modal.confirm({
-        title: t('day.closeDay'),
-        content: t('day.closeConfirm', { date: dayjs(day.businessDate).format('DD MMM YYYY') }),
-        okText: t('day.closeDay'), okButtonProps: { danger: true }, cancelText: t('common.cancel'),
-        onOk: () => close.mutateAsync(),
-      })} loading={close.isPending}>{t('day.closeDay')}</Button>
+      <Button danger onClick={async () => {
+        const [a, c] = await Promise.all([approvals.refetch(), cash.refetch()])
+        const w = a.data?.length ?? 0
+        const h = (c.data?.drawers ?? []).filter(d => Number(d.balance) !== 0 || d.waiting)
+        modal.confirm({
+          title: t('day.closeDay'),
+          width: 480,
+          content: w > 0 || h.length > 0 ? (
+            <div>
+              <p>{t('day.beforeClosing')}</p>
+              <ul className="day-blockers">
+                {w > 0 && <li><Button type="link" size="small" className="day-blocker-link" onClick={() => go('/approvals')}>{t('day.blockApprovals', { count: w })}</Button></li>}
+                {h.map(d => (
+                  <li key={d.accountNo}><Button type="link" size="small" className="day-blocker-link" onClick={() => go('/cash')}>
+                    {d.waiting ? t('day.blockCount', { name: d.ownerName }) : t('day.blockCash', { name: d.ownerName, amount: formatMoney(d.balance) })}
+                  </Button></li>
+                ))}
+              </ul>
+            </div>
+          ) : t('day.closeConfirm', { date: dayjs(day.businessDate).format('DD MMM YYYY') }),
+          okText: t('day.closeDay'), okButtonProps: { danger: true, disabled: w > 0 || h.length > 0 }, cancelText: t('common.cancel'),
+          onOk: () => close.mutateAsync(),
+        })
+      }} loading={close.isPending}>{t('day.closeDay')}{blocked && <Badge status="warning" style={{ marginLeft: 6 }} />}</Button>
     )
   }
   return (

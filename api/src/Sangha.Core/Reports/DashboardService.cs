@@ -5,7 +5,8 @@ using Sangha.Core.Common;
 namespace Sangha.Core.Reports;
 
 // The landing page: one look at the day and the sangha. "Cash in" and "cash out" are the
-// cashier-drawer lines (GL 3102), so they agree with the cash counted at day end.
+// cashier-drawer lines (GL 3102), so they agree with the cash counted at day end. Cash moved between
+// the safe and the drawers (morning issue, day-end handover) is not money in or out, so it is left out.
 
 public sealed record DashboardDay(DateOnly Date, string State, string? OpenedBy, bool IsToday);
 public sealed record CashTotals(decimal In, decimal Out, decimal Net, int Vouchers, int NewMembers, int Closures);
@@ -52,7 +53,7 @@ public static class DashboardService
         var args = new { branch, date = businessDate, from = businessDate.AddDays(-(TrendDays - 1)), monthStart = new DateOnly(businessDate.Year, businessDate.Month, 1) };
         const string cashLines =
             """
-            FROM voucher v JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.gl_code = '3102'
+            FROM voucher v JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.gl_code = '3102' AND v.event_code NOT IN ('CASH_ISSUE', 'CASH_HANDOVER')
              WHERE (@branch::smallint IS NULL OR v.branch_id = @branch::smallint)
             """;
 
@@ -89,9 +90,9 @@ public static class DashboardService
             """
             SELECT b.id::bigint AS "BranchId", b.name_en AS "NameEn", b.name_kn AS "NameKn",
                    (SELECT d.state FROM business_day d WHERE d.branch_id = b.id AND d.business_date = @date) AS "DayState",
-                   coalesce((SELECT sum(vl.debit) FROM voucher v JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.gl_code = '3102'
+                   coalesce((SELECT sum(vl.debit) FROM voucher v JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.gl_code = '3102' AND v.event_code NOT IN ('CASH_ISSUE', 'CASH_HANDOVER')
                               WHERE v.branch_id = b.id AND v.business_date = @date), 0) AS "In",
-                   coalesce((SELECT sum(vl.credit) FROM voucher v JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.gl_code = '3102'
+                   coalesce((SELECT sum(vl.credit) FROM voucher v JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.gl_code = '3102' AND v.event_code NOT IN ('CASH_ISSUE', 'CASH_HANDOVER')
                               WHERE v.branch_id = b.id AND v.business_date = @date), 0) AS "Out",
                    (SELECT count(*)::int FROM member m WHERE m.home_branch_id = b.id AND m.joined_on = @date) AS "NewMembers",
                    (SELECT count(*)::int FROM member m WHERE m.home_branch_id = b.id AND m.status = 'ACTIVE') AS "ActiveMembers"
@@ -106,7 +107,7 @@ public static class DashboardService
                    coalesce(sum(vl.debit), 0) AS "In", coalesce(sum(vl.credit), 0) AS "Out"
               FROM voucher v
               JOIN app_user u ON u.id = v.maker_id
-              JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.gl_code = '3102'
+              JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.gl_code = '3102' AND v.event_code NOT IN ('CASH_ISSUE', 'CASH_HANDOVER')
              WHERE v.business_date = @date AND (@branch::smallint IS NULL OR v.branch_id = @branch::smallint)
              GROUP BY coalesce(u.full_name, u.username)
              ORDER BY 3 DESC
@@ -148,7 +149,7 @@ public static class DashboardService
                    m.member_no AS "MemberNo", m.name_en AS "MemberName", coalesce(u.full_name, u.username) AS "MakerName",
                    EXISTS (SELECT 1 FROM voucher r WHERE r.reverses_voucher_id = v.id) AS "Reversed"
               FROM voucher v
-              JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.gl_code = '3102'
+              JOIN voucher_line vl ON vl.voucher_id = v.id AND vl.gl_code = '3102' AND v.event_code NOT IN ('CASH_ISSUE', 'CASH_HANDOVER')
               JOIN app_user u ON u.id = v.maker_id
               LEFT JOIN LATERAL (SELECT mm.member_no, mm.name_en FROM voucher_line l2 JOIN sub_account s ON s.id = l2.sub_account_id
                                   JOIN member mm ON mm.id = s.member_id WHERE l2.voucher_id = v.id LIMIT 1) m ON true

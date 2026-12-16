@@ -47,6 +47,7 @@ public sealed class FdTests(FdFixture api) : IClassFixture<FdFixture>
         var shortNo = shortFd.GetProperty("accountNo").GetString()!;
 
         // A month later the monthly interest falls due and goes to savings
+        await api.HandOverAllCashAsync();
         Assert.Equal(HttpStatusCode.OK, (await manager.PostAsync("/api/day/close", null)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await manager.PostAsJsonAsync("/api/day/open", new { businessDate = "2026-12-01" })).StatusCode);
         var due = await (await manager.GetAsync("/api/fd/payouts/due")).BodyAsync();
@@ -72,6 +73,7 @@ public sealed class FdTests(FdFixture api) : IClassFixture<FdFixture>
         Assert.Equal("CLOSED", (await (await manager.GetAsync($"/api/fd/{misNo}")).BodyAsync()).GetProperty("status").GetString());
 
         // At maturity the short FD is renewed, principal and interest together, into a new FD
+        await api.HandOverAllCashAsync();
         Assert.Equal(HttpStatusCode.OK, (await manager.PostAsync("/api/day/close", null)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await manager.PostAsJsonAsync("/api/day/open", new { businessDate = "2027-01-29" })).StatusCode);
         var shortQuote = await (await cashier.GetAsync($"/api/fd/{shortNo}/closure")).BodyAsync();

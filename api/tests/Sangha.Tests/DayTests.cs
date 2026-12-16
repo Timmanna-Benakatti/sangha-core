@@ -26,6 +26,7 @@ public sealed class DayTests(DayFixture api) : IClassFixture<DayFixture>
         // Reject it, then the day closes
         var reject = await manager.PostAsJsonAsync($"/api/approvals/{pending.GetProperty("approvalId").GetInt64()}/reject", new { reason = "Member left" });
         Assert.Equal(HttpStatusCode.NoContent, reject.StatusCode);
+        await api.HandOverAllCashAsync();
         var closed = await manager.PostAsync("/api/day/close", null);
         Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
 
