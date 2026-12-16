@@ -10,6 +10,14 @@ import Today from './pages/Today'
 const Counter = lazy(() => import('./pages/Counter'))
 const CashPage = lazy(() => import('./pages/cash/CashPage'))
 const RdNew = lazy(() => import('./pages/rd/RdNew'))
+const PigmyNew = lazy(() => import('./pages/pigmy/PigmyNew'))
+const PigmyRegister = lazy(() => import('./pages/pigmy/PigmyRegister'))
+const PigmyPage = lazy(() => import('./pages/pigmy/PigmyPage'))
+const AgentCollect = lazy(() => import('./pages/pigmy/AgentCollect'))
+const CollectionSheet = lazy(() => import('./pages/pigmy/CollectionSheet'))
+const PigmyAgentsPage = lazy(() => import('./pages/pigmy/AgentsPage'))
+const DaySheetPrint = lazy(() => import('./pages/pigmy/DaySheetPrint'))
+const PigmySchemesPage = lazy(() => import('./pages/settings/PigmySchemesPage'))
 const DlPage = lazy(() => import('./pages/dl/DlPage'))
 const LoanNew = lazy(() => import('./pages/loans/LoanNew'))
 const LoanPage = lazy(() => import('./pages/loans/LoanPage'))
@@ -68,6 +76,12 @@ const ProfitLossPage = lazy(() => import('./pages/reports/Statements').then(m =>
 const BalanceSheetPage = lazy(() => import('./pages/reports/Statements').then(m => ({ default: m.BalanceSheetPage })))
 const ReceiptsPaymentsPage = lazy(() => import('./pages/reports/Statements').then(m => ({ default: m.ReceiptsPaymentsPage })))
 
+/** The first screen after sign-in: agents go straight to their collection list. */
+function Home() {
+  const { can } = useSession()
+  return can('pigmy.collect') && !can('member.view') ? <Navigate to="/pigmy/my" replace /> : <Today />
+}
+
 function Guard({ permission, children }: { permission: string; children: React.ReactNode }) {
   const { can } = useSession()
   const { t } = useTranslation()
@@ -84,10 +98,19 @@ export default function App() {
     <Suspense fallback={<div className="page muted">{t('common.loading')}</div>}>
       <Routes>
         <Route element={<AppShell />}>
-          <Route index element={<Today />} />
+          <Route index element={<Home />} />
           <Route path="counter" element={<Guard permission="txn.post"><Counter /></Guard>} />
           <Route path="cash" element={<Guard permission="txn.post"><CashPage /></Guard>} />
           <Route path="rd/new" element={<Guard permission="txn.post"><RdNew /></Guard>} />
+          <Route path="pigmy/new" element={<Guard permission="account.open"><PigmyNew /></Guard>} />
+          <Route path="pigmy/my" element={<Guard permission="pigmy.collect"><AgentCollect /></Guard>} />
+          <Route path="pigmy/sheet" element={<Guard permission="txn.post"><CollectionSheet /></Guard>} />
+          <Route path="pigmy/agents" element={<Guard permission="member.view"><PigmyAgentsPage /></Guard>} />
+          <Route path="pigmy/agents/:id/day" element={<DaySheetPrint />} />
+          {['pigmy', 'pigmy/idle', 'pigmy/matured', 'pigmy/closed', 'pigmy/all'].map(p =>
+            <Route key={p} path={p} element={<Guard permission="member.view"><PigmyRegister /></Guard>} />)}
+          <Route path="pigmy/:accountNo" element={<Guard permission="member.view"><PigmyPage /></Guard>} />
+          <Route path="settings/pigmy-schemes" element={<Guard permission="settings.edit"><PigmySchemesPage /></Guard>} />
           {['dl', 'dl/overdue', 'dl/closed', 'dl/all'].map(p => <Route key={p} path={p} element={<Guard permission="member.view"><DlRegister /></Guard>} />)}
           <Route path="dl/:id" element={<Guard permission="member.view"><DlPage /></Guard>} />
           <Route path="loans/new" element={<Guard permission="txn.post"><LoanNew /></Guard>} />

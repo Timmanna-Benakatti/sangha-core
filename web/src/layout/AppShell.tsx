@@ -1,7 +1,7 @@
 import {
   WalletOutlined, PercentageOutlined, CalendarOutlined, SolutionOutlined,
   AuditOutlined, BankOutlined, CheckSquareOutlined, HomeOutlined, LogoutOutlined,
-  SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, SafetyCertificateOutlined, UserOutlined, DownOutlined, GoldOutlined, SearchOutlined,
+  SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, SafetyCertificateOutlined, UserOutlined, DownOutlined, GoldOutlined, SearchOutlined, FieldTimeOutlined,
 } from '@ant-design/icons'
 import { App, Badge, Button, Dropdown, Grid, Layout, Menu, Segmented, Select, Space, type GetRef, type MenuProps } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -76,7 +76,7 @@ export default function AppShell() {
   })
   const nav = useNavigate()
   const location = useLocation()
-  const sectionOf = (path: string) => path.startsWith('/loans') ? 'ln-menu' : path.startsWith('/dl') ? 'dl-menu' : path.startsWith('/rd') ? 'rd-menu' : path.startsWith('/fd') ? 'fd-menu' : path.startsWith('/gold') || path === '/settings/gold' ? 'gold-menu' : path.startsWith('/activity') ? 'activity-menu' : path.startsWith('/reports') ? 'rep-menu' : null
+  const sectionOf = (path: string) => path.startsWith('/loans') ? 'ln-menu' : path.startsWith('/dl') ? 'dl-menu' : path.startsWith('/rd') ? 'rd-menu' : path.startsWith('/pigmy') && path !== '/pigmy/my' ? 'pg-menu' : path.startsWith('/fd') ? 'fd-menu' : path.startsWith('/gold') || path === '/settings/gold' ? 'gold-menu' : path.startsWith('/activity') ? 'activity-menu' : path.startsWith('/reports') ? 'rep-menu' : null
   const [openKeys, setOpenKeys] = useState<string[]>(() => { const k = sectionOf(location.pathname); return k ? [k] : [] })
   // Arriving on an FD screen (from a link or after sign-in) opens the FD menu
   const [seenPath, setSeenPath] = useState(location.pathname)
@@ -97,6 +97,7 @@ export default function AppShell() {
   const pendingCount = approvals.data?.length ?? 0
   const groups = [
     { key: 'g-daily', type: 'group' as const, label: t('nav.groups.daily'), children: [
+      can('pigmy.collect') && { key: '/pigmy/my', icon: <FieldTimeOutlined />, label: t('nav.pgMy') },
       { key: '/', icon: <HomeOutlined />, label: t('nav.today') },
       can('txn.post') && { key: '/counter', icon: <SwapOutlined />, label: t('nav.counter') },
       can('txn.post') && {
@@ -137,6 +138,15 @@ export default function AppShell() {
           { key: '/rd/stopped', label: t('nav.rdMenu.stopped') },
           { key: '/rd/matured', label: t('nav.rdMenu.matured') },
           { key: '/rd/closed', label: t('nav.rdMenu.closed') },
+        ].filter(Boolean) as MenuItem[],
+      },
+      can('member.view') && {
+        key: 'pg-menu', icon: <FieldTimeOutlined />, label: t('nav.pg'),
+        children: [
+          can('account.open') && { key: '/pigmy/new', label: t('nav.pgMenu.new') },
+          { key: '/pigmy', label: t('nav.pgMenu.accounts') },
+          can('txn.post') && { key: '/pigmy/sheet', label: t('nav.pgMenu.sheet') },
+          { key: '/pigmy/agents', label: t('nav.pgMenu.agents') },
         ].filter(Boolean) as MenuItem[],
       },
       can('txn.approve') && { key: '/savings/interest', icon: <PercentageOutlined />, label: t('nav.sbInterest') },

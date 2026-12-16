@@ -1149,6 +1149,85 @@ paths:
       summary: Download a kept backup file (encrypted when a passphrase is set)
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       responses: { '200': { description: The file }, '422': { description: BACKUP_GONE } }
+  /pigmy:
+    get:
+      tags: [Pigmy]
+      summary: Pigmy accounts by view (ACTIVE, IDLE, MATURED, CLOSED, ALL), optionally for one agent
+      parameters:
+        - { name: view, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: agentId, in: query, schema: { type: integer } }
+      responses: { '200': { description: Accounts with counts } }
+    post: { tags: [Pigmy], summary: Open a pigmy account (no money changes hands), responses: { '200': { description: The account } } }
+  /pigmy/{accountNo}:
+    get:
+      tags: [Pigmy]
+      summary: One account with its collections and what closing now would pay
+      parameters: [{ name: accountNo, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Account } }
+  /pigmy/{accountNo}/close:
+    post:
+      tags: [Pigmy]
+      summary: Close and pay out (early closure needs pigmy.manage)
+      parameters: [{ name: accountNo, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Voucher and amount paid } }
+  /pigmy/route:
+    get:
+      tags: [Pigmy]
+      summary: The signed-in agent's list for today (staff may pass agentId)
+      parameters: [{ name: agentId, in: query, schema: { type: integer } }]
+      responses: { '200': { description: Members with today's amounts } }
+  /pigmy/collect:
+    post: { tags: [Pigmy], summary: Collect from one member; cash is held by the agent until handed over, responses: { '200': { description: New balance }, '422': { description: TOO_MUCH_AT_ONCE, PIGMY_MATURED } } }
+  /pigmy/sheet:
+    post: { tags: [Pigmy], summary: Enter an agent's day from the book; one voucher, responses: { '200': { description: Voucher } } }
+  /pigmy/schemes:
+    get: { tags: [Pigmy], summary: Pigmy schemes, responses: { '200': { description: Schemes } } }
+    post: { tags: [Pigmy], summary: Add a scheme, responses: { '200': { description: Scheme } } }
+  /pigmy/schemes/{code}:
+    put:
+      tags: [Pigmy]
+      summary: Change a scheme
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Scheme } }
+  /pigmy/agents:
+    get: { tags: [Pigmy], summary: Agents with cash held and today's collection, responses: { '200': { description: Agents } } }
+    post: { tags: [Pigmy], summary: Make a staff member with the Pigmy agent role an agent, responses: { '200': { description: Agent } } }
+  /pigmy/agents/candidates:
+    get: { tags: [Pigmy], summary: Staff with the agent role who are not agents yet, responses: { '200': { description: Staff } } }
+  /pigmy/agents/{id}:
+    put:
+      tags: [Pigmy]
+      summary: Change an agent (commission, area, savings account, collecting or not)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Agent } }
+  /pigmy/agents/{id}/handover:
+    post:
+      tags: [Pigmy]
+      summary: A cashier receives the agent's cash; shortage or excess needs a reason
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Voucher with shortage or excess } }
+  /pigmy/agents/{id}/day:
+    get:
+      tags: [Pigmy]
+      summary: What the agent collected on a day
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses: { '200': { description: Day sheet } }
+  /pigmy/commission:
+    get:
+      tags: [Pigmy]
+      summary: Commission per agent for a month
+      parameters: [{ name: month, in: query, required: true, schema: { type: string, format: date } }]
+      responses: { '200': { description: Rows and total } }
+    post: { tags: [Pigmy], summary: Book the month's commission once the month is over, responses: { '200': { description: Booked rows } } }
+  /pigmy/commission/{id}/pay:
+    post:
+      tags: [Pigmy]
+      summary: Pay one agent's commission in cash or to their savings
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The row, paid } }
 
 components:
   securitySchemes:

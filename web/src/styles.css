@@ -1208,3 +1208,30 @@ a.rep-card:hover { border-color: #1E5B4F; color: inherit; }
 .goto .ant-select { background: rgba(255,255,255,0.1) !important; border-color: rgba(255,255,255,0.22) !important; }
 .bk-head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
 .bk-head > .ant-descriptions { flex: 1 1 420px; min-width: 0; }
+
+/* ---------- Pigmy ---------- */
+.row-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.agent-page { max-width: 640px; }
+.agent-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
+.agent-list { display: grid; gap: 8px; }
+.agent-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px;
+  background: #fff; border: 1px solid #E4E9E3; border-radius: 10px; font: inherit; color: inherit; cursor: pointer; min-height: 60px; }
+.agent-row:active { background: #F3F7F2; }
+.agent-row:disabled { cursor: default; opacity: 0.7; }
+.agent-row.given { border-color: #B9DBC7; background: #F4FAF6; }
+.agent-row-main { display: grid; gap: 2px; min-width: 0; }
+.agent-row-main > strong { overflow-wrap: anywhere; }
+.agent-row-amt { flex: none; font-weight: 600; font-size: 15px; }
+.agent-row.given .agent-row-amt { color: #1F7A4D; }
+.collect-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.collect-quick .ant-btn { height: auto; padding: 8px 4px; line-height: 1.3; }
+.collect-drawer .ant-drawer-body { padding-bottom: 24px; }
+.sheet-table td { vertical-align: middle; }
+.sheet-actions { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.day-sheet-sign { margin-top: 48px; }
+.day-sheet-sign .sig-row { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; text-align: center; }
+.day-sheet-sign .sig-row > div > span { display: block; border-top: 1px solid #333; margin-bottom: 4px; }
+.agent-page .report-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.agent-page .report-kpis > div { padding: 8px 10px; }
+.agent-page .report-kpis > div > strong { font-size: 16px; }
+.agent-page .report-kpis > div > span { font-size: 12px; }
