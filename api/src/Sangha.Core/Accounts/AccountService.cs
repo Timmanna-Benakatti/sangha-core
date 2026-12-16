@@ -184,7 +184,8 @@ public static class AccountService
         var rows = (await conn.QueryAsync<ApprovalRow>(
             """
             SELECT r.id AS "Id", r.kind AS "Kind", r.amount AS "Amount", r.payload->>'accountNo' AS "AccountNo",
-                   s.owner_name AS "OwnerName", u.full_name AS "MakerName", r.reason AS "Reason", r.created_at AS "CreatedAt",
+                   coalesce(s.owner_name, (SELECT m.name_en FROM member m WHERE m.id = (r.payload->>'memberId')::bigint)) AS "OwnerName",
+                   u.full_name AS "MakerName", r.reason AS "Reason", r.created_at AS "CreatedAt",
                    r.payload::text AS "Payload"
               FROM txn_request r
               JOIN app_user u          ON u.id = r.maker_id
@@ -239,6 +240,16 @@ public static class AccountService
                 return new TxnResult("POSTED", posted.Id, posted.VoucherNo, requestId, 0m);
             }
 
+            if (req.Kind == Loans.GoldLoanService.RequestKind)
+            {
+                var loan = await Loans.GoldLoanService.ApproveAsync(conn, tx, ctx, requestId, req.Payload, req.MakerId);
+                await conn.ExecuteAsync(
+                    "UPDATE txn_request SET status = 'POSTED', checker_id = @checker, voucher_id = @voucherId, decided_at = now() WHERE id = @requestId",
+                    new { checker = ctx.UserId, voucherId = loan.Id, requestId }, tx);
+                await Audit.WriteAsync(conn, tx, ctx, "APPROVAL_APPROVED", "txn_request", requestId.ToString(), new { loan.VoucherNo });
+                return new TxnResult("POSTED", loan.Id, loan.VoucherNo, requestId, 0m);
+            }
+
             if (req.Kind == "MEMBER_CLOSURE")
             {
                 var closure = await Members.MemberService.ApproveClosureAsync(conn, tx, ctx, requestId, req.Payload, req.MakerId);
@@ -286,6 +297,7 @@ public static class AccountService
                  WHERE id = @requestId AND branch_id = @branchId AND status = 'PENDING' AND maker_id <> @checker
                 """, new { checker = ctx.UserId, reason = reason.Trim(), requestId, branchId = ctx.BranchId }, tx);
             if (rows == 0) throw DomainException.Conflict("NOT_PENDING", "This request is not pending, or it is your own");
+            await Loans.GoldLoanService.RejectAsync(conn, tx, requestId);
             await Audit.WriteAsync(conn, tx, ctx, "APPROVAL_REJECTED", "txn_request", requestId.ToString(), new { reason });
             return 0;
         });

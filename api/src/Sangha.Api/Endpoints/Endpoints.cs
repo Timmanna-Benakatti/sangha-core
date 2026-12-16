@@ -5,6 +5,7 @@ using Sangha.Core.Common;
 using Sangha.Core.Data;
 using Sangha.Core.Deposits;
 using Sangha.Core.Ledger;
+using Sangha.Core.Loans;
 using Sangha.Core.Members;
 using Sangha.Core.Platform;
 using Sangha.Core.Products;
@@ -463,6 +464,64 @@ public static class Endpoints
         });
 
         // ---------------- Manual vouchers and account heads ----------------
+        // ---------------- Gold loans ----------------
+        secured.MapGet("/gold/schemes", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            rc.Require("member.view");
+            return Results.Ok(await GoldLoanService.SchemesAsync(conn));
+        });
+        secured.MapPost("/gold/schemes", async (GoldScheme req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await GoldLoanService.SaveSchemeAsync(conn, rc, null, req));
+        });
+        secured.MapPut("/gold/schemes/{code}", async (string code, GoldScheme req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await GoldLoanService.SaveSchemeAsync(conn, rc, code.ToUpperInvariant(), req));
+        });
+        secured.MapGet("/gold/rates", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await GoldLoanService.RatesAsync(conn, rc));
+        });
+        secured.MapPost("/gold/rates", async (GoldRateInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await GoldLoanService.SetRateAsync(conn, rc, req));
+        });
+        secured.MapPost("/gold/quote", async (GoldQuoteInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await GoldLoanService.QuoteAsync(conn, rc, req));
+        });
+        secured.MapPost("/gold", async (GoldOpenInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await GoldLoanService.OpenAsync(conn, rc, req));
+        });
+        secured.MapGet("/gold", async (string? view, string? q, long? memberId, DateOnly? from, DateOnly? to, string? scheme, int? days, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await GoldLoanService.ListAsync(conn, rc, new GoldListQuery(view, q, memberId, from, to, scheme, days)));
+        });
+        secured.MapGet("/gold/{id:long}", async (long id, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await GoldLoanService.GetAsync(conn, rc, id));
+        });
+        secured.MapPost("/gold/{id:long}/pay", async (long id, GoldPayInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await GoldLoanService.PayAsync(conn, rc, id, req));
+        });
+        secured.MapPost("/gold/{id:long}/close", async (long id, GoldCloseInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await GoldLoanService.CloseAsync(conn, rc, id, req));
+        });
+
         secured.MapGet("/vouchers/options", async (ApiContext ctx) =>
         {
             var (conn, rc) = await ctx.ForBranchAsync();

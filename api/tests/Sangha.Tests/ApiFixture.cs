@@ -149,3 +149,8 @@ public sealed class FdFixture : ApiFixture
 {
     protected override string Code => "test-fd";
 }
+
+public sealed class GoldFixture : ApiFixture
+{
+    protected override string Code => "test-gold";
+}

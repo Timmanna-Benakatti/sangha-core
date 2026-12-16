@@ -33,7 +33,8 @@ INSERT INTO product (code, kind, name_en, name_kn, control_gl_code, account_pref
     '{"face_value":100,"min_shares":10,"max_shares":1000,"admission_fee":100,"admission_fee_gl":"4401"}'),
 ('SB', 'SAVINGS', 'Savings deposit', 'ಉಳಿತಾಯ ಠೇವಣಿ', '2101', 'SB',
     '{"min_balance":500,"min_opening":500,"approval_above":50000}'),
-('FD', 'FIXED',   'Fixed deposit',   'ನಿರಖು ಠೇವಣಿ',  '2102', 'FD', '{}');
+('FD', 'FIXED',   'Fixed deposit',   'ನಿರಖು ಠೇವಣಿ',  '2102', 'FD', '{}'),
+('GL', 'LOAN',    'Gold loan',       'ಬಂಗಾರ ಆಭರಣ ಸಾಲ', '3401', 'GL', '{}');
 
 INSERT INTO product_rate (product_id, effective_from, rate, senior_extra, approved_by) VALUES
 (2, '2026-10-30', 4.000, 0.500, 2);
@@ -45,6 +46,9 @@ INSERT INTO sub_account (account_no, branch_id, owner_type, user_id, owner_name,
 VALUES (next_account_no('TL', 1::smallint), 1, 'TELLER', 3, 'Clerk', '3102', '2026-10-30');
 
 SELECT open_day(1::smallint, '2026-10-30', 2);
+
+-- The day's gold rate (₹ per gram of 22 carat), set by the manager
+INSERT INTO gold_rate (effective_on, rate_22k, note, set_by) VALUES ('2026-10-30', 14200.00, 'Opening rate', 2);
 
 INSERT INTO member (member_no, home_branch_id, name_en, name_kn, gender, phone, joined_on, created_by) VALUES
 (next_member_no(1::smallint), 1, 'Ravi',      'ರವಿ',      'M', '9000000001', '2026-10-30', 3),
