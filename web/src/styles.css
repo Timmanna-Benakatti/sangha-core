@@ -837,6 +837,11 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
   .fd-member-head { border-bottom: 0; padding-bottom: 0; }
   .fd-member-head .ant-btn { display: none; }
   .fd-rows-title { margin-top: 0; }
+  /* In the band each column is narrow: labels may wrap, values (dates, numbers) stay on one line */
+  .fd-member .fd-rows > div { gap: 6px; align-items: baseline; }
+  .fd-member .fd-rows dt { flex: 0 1 auto; min-width: 0; }
+  .fd-member .fd-rows dd { flex: 0 0 auto; white-space: nowrap; }
+  .fd-member .fd-rows .stack dd { white-space: normal; flex: 1 1 auto; }
   .fd-summary-band, .fd-tile, .ant-tag { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
