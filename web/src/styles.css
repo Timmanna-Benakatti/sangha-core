@@ -707,11 +707,11 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
 .fd-nominee-list { display: grid; gap: 8px; }
 .fd-nominee-list > div { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; }
 .fd-close-bar .ant-card-body { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-@media (max-width: 1100px) {
+@media screen and (max-width: 1100px) {
   .fd-detail { grid-template-columns: minmax(0, 1fr); }
   .fd-cards-2 { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
   .fd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fd-tiles > .fd-tile:nth-child(n) { border-bottom: 1px solid #E4E9E3; border-right: 1px solid #E4E9E3; }
   .fd-tiles > .fd-tile:nth-child(2n) { border-right: 0; }
@@ -746,7 +746,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
 .fd-bond-ref { text-align: right; font-size: 10.5px; margin-top: 4px; }
 .fd-bond.is-closed::after { content: attr(data-closed); position: absolute; top: 48%; left: 50%; transform: translate(-50%, -50%) rotate(-16deg);
   font-size: 64px; font-weight: 700; color: rgba(179, 38, 30, .13); white-space: nowrap; pointer-events: none; }
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
   .fd-bond-frame { padding: 14px 12px; }
   .fd-bond-table th, .fd-bond-table td { display: block; width: auto; border-top: 0; }
   .fd-bond-signs { grid-template-columns: 1fr 1fr; }
@@ -782,3 +782,60 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
 .login-unknown { color: #B3261E; font-weight: 500; }
 .row-alert > td { background: #FDF3F2 !important; }
 .tab-count.is-alert { background: #FBE3E0; color: #B3261E; }
+
+/* Printing the bond: always the full table, whatever the paper width */
+@media print {
+  .fd-bond-table th, .fd-bond-table td { display: table-cell; }
+  .fd-bond-signs { grid-template-columns: 1fr 90px 1fr 1fr; }
+}
+
+/* Printing the FD details page: one A4 portrait sheet per page, no buttons, tables shown in full */
+@media print {
+  .fd-detail-page { max-width: none; padding: 0; }
+  .fd-detail-page .voucher-actions, .fd-detail-page .fd-close-bar, .fd-detail-page .ant-alert { display: none !important; }
+  .fd-detail { grid-template-columns: 200px minmax(0, 1fr); gap: 10px; font-size: 11px; }
+  .fd-member .ant-card-body { padding: 10px; }
+  .fd-member-photo { width: 64px; height: 64px; }
+  .fd-member .ant-avatar { width: 56px !important; height: 56px !important; line-height: 56px !important; font-size: 28px !important; }
+  .fd-member-name { font-size: 13px; }
+  .fd-rows > div { padding: 3px 0; }
+  .fd-main { gap: 10px; }
+  .fd-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fd-tile { padding: 6px 10px; }
+  .fd-tile > strong { font-size: 14px; }
+  .fd-summary-band { padding: 8px 12px; }
+  .fd-summary-band .ant-btn { display: none; }
+  .fd-cards-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .fd-detail-page .ant-card { break-inside: avoid; }
+  .fd-detail-page .ant-card:has(.fd-schedule), .fd-detail-page .ant-card:has(.fd-history) { break-inside: auto; }
+  .fd-detail-page .ant-table-row { break-inside: avoid; }
+  .fd-detail-page .ant-card-head { min-height: 0; padding: 4px 10px; font-size: 12px; }
+  .fd-detail-page .ant-card-body { padding: 6px 10px; }
+  .fd-detail-page .ant-table { font-size: 10.5px; }
+  .fd-detail-page .ant-table-content, .fd-detail-page .ant-table-body { overflow: visible !important; max-height: none !important; }
+  .fd-detail-page .ant-table-content > table, .fd-detail-page .ant-table-body > table { min-width: 0 !important; width: 100% !important; table-layout: auto !important; }
+  .fd-detail-page .ant-table-cell { padding: 3px 6px !important; }
+  /* The receipt button column is for the screen; details wrap so the table fits the paper */
+  .fd-detail-page .fd-history .ant-table-content { width: 100% !important; }
+  .fd-detail-page .fd-history .ant-table-content > table { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; }
+  .fd-history col { width: auto !important; }
+  .fd-detail-page .fd-history .ant-table-cell { white-space: normal !important; overflow-wrap: anywhere; font-size: 9.5px; padding: 3px 4px !important; }
+  .fd-history .num { white-space: normal; }
+  .fd-history .ant-tag { font-size: 9px; padding: 0 3px; margin: 0; }
+  .fd-history thead th:nth-child(1) { width: 10%; } .fd-history thead th:nth-child(2) { width: 18%; }
+  .fd-history thead th:nth-child(3) { width: 11%; } .fd-history thead th:nth-child(4) { width: 13%; }
+  .fd-history thead th:nth-child(5) { width: 10%; } .fd-history thead th:nth-child(6) { width: 13%; }
+  .fd-history thead th:nth-child(7) { width: 16%; } .fd-history thead th:nth-child(8) { width: 9%; }
+  .fd-schedule-wrap { max-height: none !important; overflow: visible !important; }
+  /* Member details become a band across the top so the tables get the full width of the paper */
+  .fd-detail { grid-template-columns: minmax(0, 1fr); }
+  .fd-member .ant-card-body { display: grid; grid-template-columns: 130px repeat(3, minmax(0, 1fr)); gap: 0 16px; align-items: start; }
+  .fd-member-head { border-bottom: 0; padding-bottom: 0; }
+  .fd-member-head .ant-btn { display: none; }
+  .fd-rows-title { margin-top: 0; }
+  .fd-summary-band, .fd-tile, .ant-tag { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* The interest schedule scrolls in its own box, its heading stays in view */
+.fd-schedule-wrap { max-height: 320px; overflow: auto; }
+.fd-schedule-wrap .ant-table-thead > tr > th { position: sticky; top: 0; z-index: 2; }

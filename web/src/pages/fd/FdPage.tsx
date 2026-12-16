@@ -2,7 +2,7 @@ import { ArrowLeftOutlined, EyeOutlined, FileProtectOutlined, PrinterOutlined, S
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Avatar, Button, Card, Skeleton, Space, Table, Tag, Tooltip } from 'antd'
 import dayjs from 'dayjs'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../../api/client'
@@ -39,6 +39,13 @@ export default function FdPage() {
     enabled: f?.status === 'ACTIVE',
   })
 
+  useEffect(() => {
+    const el = document.createElement('style')
+    el.textContent = '@page { size: A4 portrait; margin: 10mm; }'
+    document.head.appendChild(el)
+    return () => el.remove()
+  }, [])
+
   if (fd.isLoading) return <div className="page"><Skeleton active /></div>
   if (!f) return <div className="page"><Alert type="error" showIcon title={errorText(fd.error)} /></div>
   const q = quote.data
@@ -68,6 +75,7 @@ export default function FdPage() {
           <h1 className="page-title" style={{ margin: 0 }}>{t('fd.d.title')}</h1>
         </Space>
         <Space wrap>
+          <Button icon={<PrinterOutlined />} onClick={() => window.print()}>{t('fd.d.printPage')}</Button>
           {f.openVoucherId && <Button icon={<PrinterOutlined />} onClick={() => nav(`/vouchers/${f.openVoucherId}`)}>{t('fd.d.printReceipt')}</Button>}
           <Button type="primary" icon={<FileProtectOutlined />} onClick={() => nav(`/fd/${f.accountNo}/bond`)}>{t('fd.d.printBond')}</Button>
         </Space>
@@ -93,23 +101,27 @@ export default function FdPage() {
             </div>
             {member.isLoading ? <Skeleton active paragraph={{ rows: 6 }} /> : m && (
               <>
+                <div className="fd-member-part">
                 <dl className="fd-rows">
                   <div><dt>{t('fd.d.gender')}</dt><dd>{m.gender ? t(`fd.d.genders.${m.gender}`) : '—'}</dd></div>
                   <div><dt>{t('fd.d.dob')}</dt><dd className="num">{m.dateOfBirth ? `${date(m.dateOfBirth)} (${dayjs(today).diff(dayjs(m.dateOfBirth), 'year')})` : '—'}</dd></div>
                   <div><dt>{t('fd.d.fatherOrSpouse')}</dt><dd>{m.fatherOrSpouse || '—'}</dd></div>
                   <div><dt>{t('fd.d.mother')}</dt><dd>{m.motherName || '—'}</dd></div>
                 </dl>
+                </div><div className="fd-member-part">
                 <div className="fd-rows-title">{t('fd.d.contact')}</div>
                 <dl className="fd-rows">
                   <div><dt>{t('fd.d.mobile')}</dt><dd className="num">{m.phone ? <a href={`tel:${m.phone}`}>{m.phone}</a> : '—'}</dd></div>
                   <div><dt>{t('fd.d.email')}</dt><dd>{m.email || '—'}</dd></div>
                   <div className="stack"><dt>{t('fd.d.address')}</dt><dd>{addressText(m.addresses[0]) || name(m.addressEn ?? '', m.addressKn ?? '') || '—'}</dd></div>
                 </dl>
+                </div><div className="fd-member-part">
                 <div className="fd-rows-title">{t('fd.d.office')}</div>
                 <dl className="fd-rows">
                   <div><dt>{t('fd.d.memberSince')}</dt><dd className="num">{date(m.joinedOn)}</dd></div>
                   <div><dt>{t('fd.d.otherFds')}</dt><dd className="num">{m.accounts.filter(a => a.productKind === 'FIXED' && a.accountNo !== f.accountNo && a.status === 'ACTIVE').length}</dd></div>
                 </dl>
+                </div>
               </>
             )}
           </Card>
@@ -219,7 +231,7 @@ export default function FdPage() {
 
           {payout && (
             <Card size="small" title={t('fd.schedule')}>
-              <Table size="small" rowKey="no" pagination={false} dataSource={f.schedule} scroll={{ y: 280, x: 560 }}
+              <div className="fd-schedule-wrap"><Table className="fd-schedule" size="small" rowKey="no" pagination={false} dataSource={f.schedule}
                 columns={[
                   { title: '#', dataIndex: 'no', width: 50 },
                   { title: t('fd.periodCol'), render: (_, p) => <span className="num">{date(p.from)} – {date(p.to)}</span> },
@@ -228,12 +240,12 @@ export default function FdPage() {
                     title: '', width: 110, render: (_, p) => !dayjs(p.to).isAfter(dayjs(f.paidTill)) ? <Tag color="green">{t('fd.paid')}</Tag>
                       : today && !dayjs(p.to).isAfter(dayjs(today)) ? <Tag color="orange">{t('fd.due')}</Tag> : <span className="muted small">{t('fd.upcoming')}</span>,
                   },
-                ]} />
+                ]} /></div>
             </Card>
           )}
 
           <Card size="small" title={t('fd.d.history')} styles={{ body: { padding: 0 } }}>
-            <Table<FdTxn> size="small" rowKey="voucherId" pagination={false} dataSource={f.transactions} scroll={{ x: 1100 }}
+            <Table<FdTxn> className="fd-history" size="small" rowKey="voucherId" pagination={false} dataSource={f.transactions} scroll={{ x: 1100 }}
               rowClassName={r => r.reversed ? 'row-reversed' : ''}
               columns={[
                 { title: t('fd.d.when'), render: (_, r) => <div className="num">{date(r.businessDate)}<div className="small muted">{dayjs(r.postedAt).format('hh:mm A')}</div></div> },
@@ -242,10 +254,10 @@ export default function FdPage() {
                 { title: t('fd.principal'), align: 'right', render: (_, r) => <span className="num">{signed(r.principal)}</span> },
                 { title: t('fd.interest'), align: 'right', render: (_, r) => <span className="num">{Number(r.interest) === 0 ? '' : money(r.interest)}</span> },
                 { title: t('fd.d.via'), render: (_, r) => <span className="num">{r.via === 'CASH' ? t('fd.viaCash') : r.viaAccountNo ?? ''}</span> },
-                { title: t('fd.d.details'), width: 260, render: (_, r) => <span className="small">{r.narration}</span> },
+                { title: t('fd.d.details'), width: 260, className: 'fd-col-details', render: (_, r) => <span className="small">{r.narration}</span> },
                 { title: t('fd.d.byCol'), dataIndex: 'by' },
                 {
-                  title: t('fd.d.receipt'), align: 'center', render: (_, r) => (
+                  title: t('fd.d.receipt'), align: 'center', className: 'no-print', render: (_, r) => (
                     <Tooltip title={t('fd.d.printReceipt')}>
                       <Button size="small" shape="circle" icon={<EyeOutlined />} aria-label={t('fd.d.printReceipt')} onClick={() => nav(`/vouchers/${r.voucherId}`)} />
                     </Tooltip>
