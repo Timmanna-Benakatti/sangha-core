@@ -1,3 +1,4 @@
+using Sangha.Api.Backups;
 using Sangha.Api.Infrastructure;
 using Sangha.Api.Users;
 using Sangha.Core.Accounts;
@@ -82,6 +83,7 @@ public static class Endpoints
         }).AllowAnonymous().RequireRateLimiting("login");
 
         var secured = api.MapGroup("").RequireAuthorization();
+        secured.MapBackups();
 
         // Signing out (or being signed out after being idle) is recorded; the token simply expires
         secured.MapPost("/auth/logout", async (LogoutRequest? req, ApiContext ctx) =>

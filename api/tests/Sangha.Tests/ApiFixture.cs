@@ -32,6 +32,10 @@ public abstract class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetim
         builder.UseSetting("Demo:Code", Code);
         builder.UseSetting("Demo:Password", Password);
         builder.UseSetting("Auth:LoginsPerMinute", "10000");
+        // Tests take backups only when they ask for one
+        builder.UseSetting("Backup:Enabled", "false");
+        builder.UseSetting("Backup:Folder", Path.Combine(Path.GetTempPath(), "sangha-test-backups", Code));
+        builder.UseSetting("Backup:Key", "test passphrase for backups");
     }
 
     public async Task InitializeAsync()
@@ -213,4 +217,9 @@ public sealed class TermLoanFixture : ApiFixture
 public sealed class ReportFixture : ApiFixture
 {
     protected override string Code => "test-reports";
+}
+
+public sealed class BackupFixture : ApiFixture
+{
+    protected override string Code => "test-backup";
 }

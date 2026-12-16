@@ -38,6 +38,7 @@ const HeadsPage = lazy(() => import('./pages/books/HeadsPage'))
 const LedgerPage = lazy(() => import('./pages/books/LedgerPage'))
 const SanghaProfilePage = lazy(() => import('./pages/settings/SanghaProfilePage'))
 const OpeningBalancesPage = lazy(() => import('./pages/settings/OpeningBalancesPage'))
+const BackupsPage = lazy(() => import('./pages/settings/BackupsPage'))
 const FdSchemesPage = lazy(() => import('./pages/settings/FdSchemesPage'))
 const FdRegister = lazy(() => import('./pages/fd/FdRegister'))
 const FdPayouts = lazy(() => import('./pages/fd/FdPayouts'))
@@ -110,6 +111,7 @@ export default function App() {
           <Route path="settings" element={<Navigate to="/settings/profile" replace />} />
           <Route path="settings/profile" element={<Guard permission="settings.edit"><SanghaProfilePage /></Guard>} />
           <Route path="settings/opening" element={<Guard permission="settings.edit"><OpeningBalancesPage /></Guard>} />
+          <Route path="settings/backups" element={<Guard permission="settings.edit"><BackupsPage /></Guard>} />
           <Route path="settings/fd-schemes" element={<Guard permission="settings.edit"><FdSchemesPage /></Guard>} />
           <Route path="fd" element={<Guard permission="member.view"><FdRegister kind="active" /></Guard>} />
           <Route path="fd/new" element={<Guard permission="txn.post"><FdOpen /></Guard>} />

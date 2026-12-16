@@ -36,6 +36,13 @@ services:
       Auth__SigningKey: ${SIGNING_KEY:-local-development-signing-key-change-me-0123456789}
       Demo__AutoSeed: "true"
       Demo__Password: ${DEMO_PASSWORD:-Sangha@2026}
+      # Nightly backups (22:30 India time) go to the backups folder next to this file.
+      # Set BACKUP_KEY to a long passphrase to encrypt them, and keep that passphrase safe:
+      # without it the files cannot be opened.
+      Backup__Key: ${BACKUP_KEY:-}
+      Backup__Time: ${BACKUP_TIME:-22:30}
+    volumes:
+      - ./backups:/app/backups
     ports:
       - "${APP_PORT:-8080}:8080"
 

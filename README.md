@@ -105,3 +105,43 @@ Fixed, recurring and pigmy deposits; loans; interest runs; the pigmy agent app; 
 bank payments (NEFT, RTGS, IMPS, UPI); statutory reports; an admin screen for sanghas,
 branches, users and products; amount in words in Kannada. Kannada screen text should be
 reviewed by sangha staff before go-live.
+
+## Backups
+
+Every night at 22:30 (India time) the app copies the catalog and every sangha's database into the
+`backups` folder next to `docker-compose.yml`, one sub-folder per sangha. Each copy is checked as it is
+made. Old copies are removed automatically: the last 14 days, 8 Sundays and 12 month-starts are kept.
+If the computer was off at 22:30, a copy is taken a few minutes after the app next starts.
+
+Administrators see the backup history under **Settings › Backups**, can take a copy at any time and
+download it (for example to a USB drive). The Today page warns them if no backup has succeeded for a day.
+
+**Encryption.** Set a long passphrase before starting, and keep it somewhere safe and separate from the
+files. Without it the files cannot be opened by anyone.
+
+```
+# Windows PowerShell
+$env:BACKUP_KEY = "a long passphrase only the board knows"
+docker compose up -d
+```
+
+Settings (environment variables or `appsettings.json` under `Backup`):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `Backup__Key` | (none) | Passphrase that encrypts every file. Without it, files are written plain and the screen warns. |
+| `Backup__Time` | `22:30` | Time of the nightly copy, India time. |
+| `Backup__Folder` | `backups` | Where copies are written. |
+| `Backup__KeepDays` / `KeepWeeks` / `KeepMonths` | 14 / 8 / 12 | How many daily, Sunday and month-start copies to keep. |
+| `Backup__Enabled` | `true` | `false` stops the nightly copy (copies on request still work). |
+
+**Take a copy now** (all sanghas): `docker compose exec app dotnet Sangha.Api.dll backup`
+
+**Restore.** A copy is always restored into a *new* database, never over an existing one:
+
+```
+docker compose exec app dotnet Sangha.Api.dll restore /app/backups/sadguru-sai/sadguru-sai_20261216-223000.dump.enc sangha_sadguru_sai_restored
+```
+
+Check the restored data, then point the sangha at it in the catalog
+(`UPDATE sangha SET database_name = 'sangha_sadguru_sai_restored' WHERE code = 'sadguru-sai'`) and restart the app.

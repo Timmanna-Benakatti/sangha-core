@@ -1206,3 +1206,5 @@ a.rep-card:hover { border-color: #1E5B4F; color: inherit; }
 .goto .ant-select, .goto .ant-select * { color: rgba(255,255,255,0.85) !important; }
 .goto .ant-select-placeholder { color: rgba(255,255,255,0.6) !important; }
 .goto .ant-select { background: rgba(255,255,255,0.1) !important; border-color: rgba(255,255,255,0.22) !important; }
+.bk-head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.bk-head > .ant-descriptions { flex: 1 1 420px; min-width: 0; }

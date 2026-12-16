@@ -1,12 +1,14 @@
 import { Tabs } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useSession } from '../../auth/session'
 
 /** Tabs across the settings pages. */
 export function SettingsNav() {
   const { t } = useTranslation()
   const nav = useNavigate()
   const { pathname } = useLocation()
+  const { branch } = useSession()
   return (
     <Tabs
       className="no-print settings-nav"
@@ -22,6 +24,7 @@ export function SettingsNav() {
         { key: '/settings/gold', label: t('gold.s.tab') },
         { key: '/settings/deposit-loans', label: t('dl.s.tab') },
         { key: '/settings/opening', label: t('opening.tab') },
+        ...(branch?.role === 'ADMIN' ? [{ key: '/settings/backups', label: t('bk.tab') }] : []),
       ]}
     />
   )

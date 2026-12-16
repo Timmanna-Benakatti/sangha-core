@@ -4,6 +4,7 @@ import { Alert, App, Badge, Button, DatePicker, Empty, Modal, Segmented, Skeleto
 import dayjs, { type Dayjs } from 'dayjs'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useBackupStatus } from './settings/backups'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { useApprovals, useBranchSession, useDrawer } from '../api/queries'
@@ -86,6 +87,7 @@ export default function Today() {
   const name = useLocalName()
   const errorText = useErrorText()
   const nav = useNavigate()
+  const backups = useBackupStatus()
   const { auth, can, branch } = useSession()
   const session = useBranchSession()
   const drawer = useDrawer(can('txn.post'))
@@ -134,6 +136,11 @@ export default function Today() {
       </header>
 
       {!dayOpen && session.isSuccess && !date && <Alert type="warning" showIcon style={{ marginBottom: 16 }} title={t('day.notOpenHint')} />}
+      {backups.data && (backups.data.stale || backups.data.lastFailed) && (
+        <Alert type="error" showIcon style={{ marginBottom: 16 }}
+          title={backups.data.lastFailed ? t('bk.todayFailed') : t('bk.todayStale')}
+          action={<Button size="small" onClick={() => nav('/settings/backups')}>{t('bk.open')}</Button>} />
+      )}
       {dash.isError && <Alert type="error" showIcon title={errorText(dash.error)} />}
       {!d && dash.isLoading && <Skeleton active paragraph={{ rows: 10 }} />}
 

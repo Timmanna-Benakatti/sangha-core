@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using Sangha.Api;
+using Sangha.Api.Backups;
 using Sangha.Api.Endpoints;
 using Sangha.Api.Infrastructure;
 using Sangha.Core.Data;
@@ -16,6 +17,11 @@ builder.Services.AddSingleton(dbOptions);
 builder.Services.AddSingleton(sp => new Db(sp.GetRequiredService<DbOptions>()));
 builder.Services.AddSingleton(authOptions);
 builder.Services.AddSingleton<TokenService>();
+var backupOptions = builder.Configuration.GetSection("Backup").Get<BackupOptions>() ?? new BackupOptions();
+builder.Services.AddSingleton(backupOptions);
+builder.Services.AddSingleton<BackupService>();
+// Command-line runs (migrate, backup, restore) do their job and exit; only the server keeps the nightly timer
+if (args.Length == 0) builder.Services.AddHostedService<BackupScheduler>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ApiContext>();
 builder.Services.AddOpenApi();
@@ -56,10 +62,16 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(corsOrigins)
 
 var app = builder.Build();
 
-// Command-line tools: `migrate` upgrades every sangha; `demo` builds the demo sangha
+// Command-line tools: `migrate` upgrades every sangha; `demo` builds the demo sangha;
+// `backup` copies every database now; `restore <file> <new_database>` brings a copy back into a new database
 if (args.Length > 0 && args[0] is "migrate" or "demo")
 {
     await Setup.RunCommandAsync(app, args[0]);
+    return;
+}
+if (args.Length > 0 && args[0] is "backup" or "restore")
+{
+    Environment.ExitCode = await BackupCommands.RunAsync(app, args);
     return;
 }
 

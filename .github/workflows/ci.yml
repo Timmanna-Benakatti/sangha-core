@@ -56,13 +56,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build and start
-        run: docker compose up -d --build
+        run: |
+          mkdir -p backups && chmod 777 backups
+          BACKUP_KEY=ci-backup-passphrase docker compose up -d --build
       - name: Smoke test (first start)
         run: sh scripts/smoke-test.sh
       - name: Restart and test again (migrations must be safe to rerun)
         run: |
           docker compose restart app
           sh scripts/smoke-test.sh
+      - name: Backup inside the container, then restore the copy
+        run: |
+          BACKUP_KEY=ci-backup-passphrase docker compose exec -T app dotnet Sangha.Api.dll backup
+          ls -l backups/*/
+          f=$(ls backups/sadguru-sai/*.dump.enc | tail -1)
+          BACKUP_KEY=ci-backup-passphrase docker compose exec -T app dotnet Sangha.Api.dll restore "/app/$f" ci_restore_check
+          docker compose exec -T db psql -U sangha -d ci_restore_check -tAc "SELECT count(*) FROM member" | grep -E '^[1-9]'
       - name: Logs
         if: always()
         run: docker compose logs --no-color | tail -200
