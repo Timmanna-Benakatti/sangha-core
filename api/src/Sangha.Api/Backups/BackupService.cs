@@ -175,9 +175,34 @@ public sealed class BackupService(Db db, DbOptions dbOptions, BackupOptions opti
         finally { if (temp is not null) TryDelete(temp); }
     }
 
+    private string? _toolsFolder;
+
+    /// <summary>
+    /// The folder of pg_dump and pg_restore matching the server's major version: newer tools can write settings an
+    /// older server does not know (pg_restore 17 sends transaction_timeout, which 16 refuses). Uses Backup:ToolsFolder
+    /// when set, else the usual install folders on Linux and Windows, else whatever is on the PATH.
+    /// </summary>
+    private async Task<string?> ToolsFolderAsync(CancellationToken ct)
+    {
+        if (!string.IsNullOrWhiteSpace(options.ToolsFolder)) return options.ToolsFolder;
+        if (_toolsFolder is not null) return _toolsFolder.Length == 0 ? null : _toolsFolder;
+        await using var conn = await db.Catalog.OpenConnectionAsync(ct);
+        var major = (await conn.ExecuteScalarAsync<int>("SELECT current_setting('server_version_num')::int")) / 10000;
+        var candidates = new[]
+        {
+            $"/usr/lib/postgresql/{major}/bin",
+            $"/usr/pgsql-{major}/bin",
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PostgreSQL", major.ToString(CultureInfo.InvariantCulture), "bin"),
+        };
+        _toolsFolder = candidates.FirstOrDefault(d => File.Exists(Path.Combine(d, "pg_restore")) || File.Exists(Path.Combine(d, "pg_restore.exe"))) ?? "";
+        if (_toolsFolder.Length == 0) log.LogWarning("No PostgreSQL {Major} tools found; using pg_dump and pg_restore from the PATH", major);
+        return _toolsFolder.Length == 0 ? null : _toolsFolder;
+    }
+
     private async Task RunToolAsync(string tool, string[] args, string? password, CancellationToken ct)
     {
-        var exe = string.IsNullOrWhiteSpace(options.ToolsFolder) ? tool : Path.Combine(options.ToolsFolder, tool);
+        var folder = await ToolsFolderAsync(ct);
+        var exe = folder is null ? tool : Path.Combine(folder, OperatingSystem.IsWindows() ? tool + ".exe" : tool);
         var psi = new ProcessStartInfo(exe) { RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false };
         foreach (var a in args) psi.ArgumentList.Add(a);
         if (password is not null) psi.Environment["PGPASSWORD"] = password;
