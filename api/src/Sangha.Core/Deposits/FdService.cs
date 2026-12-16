@@ -23,7 +23,16 @@ public sealed record FdView(string AccountNo, long MemberId, string MemberNo, st
     string InterestMode, DateOnly OpenedOn, int TenureDays, DateOnly MaturityDate, decimal MaturityAmount, string? PayoutAccountNo,
     DateOnly PaidTill, decimal InterestPaid, string Status, DateOnly? ClosedOn, string? ClosureType, string? RenewedFrom, string? RenewedTo,
     long? OpenVoucherId, string? OpenVoucherNo, long? CloseVoucherId, string? CloseVoucherNo, string BranchCode, decimal Balance,
-    IReadOnlyList<PayoutPeriod> Schedule);
+    IReadOnlyList<PayoutPeriod> Schedule, string? OpenedBy, DateTimeOffset? OpenedAt, string? PaidVia, string? PaidFromAccountNo,
+    IReadOnlyList<FdTxn> Transactions);
+
+/// <summary>
+/// One voucher in an FD's life. Principal is what went into (+) or out of (−) the FD; Interest is FD interest
+/// paid (negative when interest paid earlier was taken back at an early closure). Via is the other side:
+/// CASH, SB (savings) or FD (renewal), with that account's number.
+/// </summary>
+public sealed record FdTxn(long VoucherId, string VoucherNo, DateTimeOffset PostedAt, DateOnly BusinessDate, string Kind, decimal Principal,
+    decimal Interest, string? Via, string? ViaAccountNo, string? Narration, string By, bool Reversed);
 
 public sealed record FdListItem(string AccountNo, long MemberId, string MemberNo, string MemberName, string? MemberNameKn, string SchemeCode,
     string SchemeNameEn, string SchemeNameKn, decimal Principal, decimal Rate, string InterestMode, DateOnly OpenedOn, int TenureDays,
@@ -243,10 +252,59 @@ public static class FdService
         var r = await conn.QuerySingleOrDefaultAsync<FdRow>(Select + " WHERE s.account_no = @accountNo", new { accountNo }, tx)
                 ?? throw DomainException.NotFound("Fixed deposit");
         var schedule = r.InterestMode == "CUMULATIVE" ? Array.Empty<PayoutPeriod>() : FdMath.PayoutSchedule(r.Principal, r.Rate, r.InterestMode, r.OpenedOn, r.MaturityDate);
+        var txns = await TransactionsAsync(conn, accountNo, tx);
+        var open = txns.FirstOrDefault(x => x.VoucherId == r.OpenVoucherId);
         return new FdView(r.AccountNo, r.MemberId, r.MemberNo, r.MemberName, r.MemberNameKn, r.FatherOrSpouse, r.SchemeCode, r.SchemeNameEn,
             r.SchemeNameKn, r.Principal, r.Rate, r.Premium, r.PremiumKind, r.InterestMode, r.OpenedOn, r.TenureDays, r.MaturityDate,
             r.MaturityAmount, r.PayoutAccountNo, r.PaidTill, r.InterestPaid, r.Status, r.ClosedOn, r.ClosureType, r.RenewedFrom, r.RenewedTo,
-            r.OpenVoucherId, r.OpenVoucherNo, r.CloseVoucherId, r.CloseVoucherNo, r.BranchCode, r.Balance, schedule);
+            r.OpenVoucherId, r.OpenVoucherNo, r.CloseVoucherId, r.CloseVoucherNo, r.BranchCode, r.Balance, schedule,
+            open?.By, open?.PostedAt, open?.Via, open?.ViaAccountNo, txns);
+    }
+
+    private sealed record TxnRow(long VoucherId, string VoucherNo, DateTime PostedAt, DateOnly BusinessDate, string EventCode, bool IsReversal,
+        bool Reversed, decimal Principal, decimal Interest, string? OtherAccountNo, string? OtherGl, string? Narration, string By);
+
+    /// <summary>The vouchers that touched this FD, plus the periodic interest vouchers paid for it into savings.</summary>
+    private static async Task<List<FdTxn>> TransactionsAsync(NpgsqlConnection conn, string accountNo, NpgsqlTransaction? tx)
+    {
+        var rows = await conn.QueryAsync<TxnRow>(
+            """
+            WITH fd AS (SELECT id, branch_id FROM sub_account WHERE account_no = @accountNo),
+            ids AS (
+                SELECT l.voucher_id AS id FROM voucher_line l, fd WHERE l.sub_account_id = fd.id
+                UNION
+                SELECT v.id FROM voucher v, fd WHERE v.branch_id = fd.branch_id AND v.event_code = 'FD_INTEREST' AND v.idempotency_key LIKE @key
+                UNION  -- reversals of the interest vouchers
+                SELECT r.id FROM voucher r JOIN voucher v ON v.id = r.reverses_voucher_id, fd
+                 WHERE v.branch_id = fd.branch_id AND v.event_code = 'FD_INTEREST' AND v.idempotency_key LIKE @key
+            )
+            SELECT v.id AS "VoucherId", v.voucher_no AS "VoucherNo", v.posted_at AS "PostedAt", v.business_date AS "BusinessDate",
+                   v.event_code AS "EventCode", v.reverses_voucher_id IS NOT NULL AS "IsReversal",
+                   EXISTS (SELECT 1 FROM voucher r WHERE r.reverses_voucher_id = v.id) AS "Reversed",
+                   coalesce((SELECT sum(l.credit - l.debit) FROM voucher_line l, fd WHERE l.voucher_id = v.id AND l.sub_account_id = fd.id), 0) AS "Principal",
+                   coalesce((SELECT sum(l.debit - l.credit) FROM voucher_line l WHERE l.voucher_id = v.id AND l.gl_code = @gl), 0) AS "Interest",
+                   o.account_no AS "OtherAccountNo", o.control_gl_code AS "OtherGl", v.narration AS "Narration", u.full_name AS "By"
+              FROM voucher v
+              JOIN app_user u ON u.id = v.maker_id
+              LEFT JOIN LATERAL (
+                  SELECT os.account_no, os.control_gl_code FROM voucher_line l JOIN sub_account os ON os.id = l.sub_account_id, fd
+                   WHERE l.voucher_id = v.id AND l.sub_account_id <> fd.id AND l.gl_code <> @gl ORDER BY l.line_no LIMIT 1) o ON true
+             WHERE v.id IN (SELECT id FROM ids)
+             ORDER BY v.posted_at, v.id
+            """, new { accountNo, key = $"FDINT-{accountNo}-%", gl = InterestGl }, tx);
+        return rows.Select(r => new FdTxn(r.VoucherId, r.VoucherNo, new DateTimeOffset(DateTime.SpecifyKind(r.PostedAt, DateTimeKind.Utc)), r.BusinessDate,
+            r.IsReversal ? "REVERSAL" : r.EventCode switch
+            {
+                "FD_OPEN" => "DEPOSIT",
+                "FD_INTEREST" => "INTEREST",
+                "FD_CLOSE" => "CLOSURE",
+                // A renewal voucher closes one FD and opens the next: which it is depends on this FD's side
+                "FD_RENEW" => r.Principal > 0 ? "DEPOSIT" : "RENEWAL",
+                _ => r.EventCode,
+            },
+            r.Principal, r.Interest,
+            r.OtherGl is null ? null : r.OtherGl == CashGl ? "CASH" : r.OtherGl == FdGl ? "FD" : "SB",
+            r.OtherGl == CashGl ? null : r.OtherAccountNo, r.Narration, r.By, r.Reversed)).ToList();
     }
 
     /// <summary>Views of the FD register.</summary>

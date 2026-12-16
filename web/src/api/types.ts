@@ -259,6 +259,13 @@ export interface FdView {
   paidTill: string; interestPaid: Money; status: 'ACTIVE' | 'CLOSED'; closedOn: string | null; closureType: 'MATURITY' | 'PREMATURE' | null
   renewedFrom: string | null; renewedTo: string | null; openVoucherId: number | null; openVoucherNo: string | null
   closeVoucherId: number | null; closeVoucherNo: string | null; branchCode: string; balance: Money; schedule: PayoutPeriod[]
+  openedBy: string | null; openedAt: string | null; paidVia: 'CASH' | 'SB' | 'FD' | null; paidFromAccountNo: string | null
+  transactions: FdTxn[]
+}
+export type FdTxnKind = 'DEPOSIT' | 'INTEREST' | 'CLOSURE' | 'RENEWAL' | 'REVERSAL'
+export interface FdTxn {
+  voucherId: number; voucherNo: string; postedAt: string; businessDate: string; kind: FdTxnKind | string; principal: Money; interest: Money
+  via: 'CASH' | 'SB' | 'FD' | null; viaAccountNo: string | null; narration: string | null; by: string; reversed: boolean
 }
 export interface FdListItem {
   accountNo: string; memberId: number; memberNo: string; memberName: string; memberNameKn: string | null; schemeCode: string

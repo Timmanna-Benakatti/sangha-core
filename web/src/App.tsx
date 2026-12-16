@@ -26,6 +26,7 @@ const OpeningBalancesPage = lazy(() => import('./pages/settings/OpeningBalancesP
 const FdSchemesPage = lazy(() => import('./pages/settings/FdSchemesPage'))
 const FdRegister = lazy(() => import('./pages/fd/FdRegister'))
 const FdPayouts = lazy(() => import('./pages/fd/FdPayouts'))
+const FdBond = lazy(() => import('./pages/fd/FdBond'))
 const FdPayoutLog = lazy(() => import('./pages/fd/FdPayoutLog'))
 const FdPage = lazy(() => import('./pages/fd/FdPage'))
 const FdOpen = lazy(() => import('./pages/fd/FdOpen'))
@@ -71,6 +72,7 @@ export default function App() {
           <Route path="fd/payout-log" element={<Guard permission="member.view"><FdPayoutLog /></Guard>} />
           <Route path="fd/premature" element={<Guard permission="member.view"><FdRegister kind="premature" /></Guard>} />
           <Route path="fd/matured" element={<Guard permission="member.view"><FdRegister kind="matured" /></Guard>} />
+          <Route path="fd/:accountNo/bond" element={<Guard permission="member.view"><FdBond /></Guard>} />
           <Route path="fd/near-maturity" element={<Guard permission="member.view"><FdRegister kind="soon" /></Guard>} />
           <Route path="fd/:accountNo" element={<Guard permission="member.view"><FdPage /></Guard>} />
           <Route path="members/:id/fd/new" element={<Guard permission="txn.post"><FdOpen /></Guard>} />

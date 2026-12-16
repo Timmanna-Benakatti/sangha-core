@@ -834,7 +834,7 @@ components:
       responses: { '200': { description: FD }, '422': { description: "VALIDATION, MIN_BALANCE, NO_CASH_DRAWER" } }
   /fd/{accountNo}:
     get:
-      summary: "One FD with its payout schedule"
+      summary: "One FD with its payout schedule, who opened it, how it was paid for (paidVia CASH/SB/FD), and every voucher in its life (transactions: DEPOSIT, INTEREST, CLOSURE, RENEWAL, REVERSAL)"
       parameters: [{ name: accountNo, in: path, required: true, schema: { type: string } }]
       responses: { '200': { description: FD } }
   /fd/{accountNo}/closure:

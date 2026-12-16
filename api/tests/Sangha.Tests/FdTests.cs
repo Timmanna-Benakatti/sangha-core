@@ -121,6 +121,26 @@ public sealed class FdTests(FdFixture api) : IClassFixture<FdFixture>
         Assert.Equal("FD", renewal.GetProperty("paidVia").GetString());
         Assert.Equal(earned - 161.46m, Dec(log.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("kind").GetString() == "PREMATURE").GetProperty("amount")));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await manager.GetAsync("/api/fd/payouts/log?from=2027-02-01&to=2027-01-01")).StatusCode);
+
+        // Each FD shows who opened it, how it was paid for, and every voucher in its life
+        static string[] Kinds(JsonElement v) => v.GetProperty("transactions").EnumerateArray().Select(x => x.GetProperty("kind").GetString()!).ToArray();
+        var misView = await (await manager.GetAsync($"/api/fd/{misNo}")).BodyAsync();
+        Assert.Equal("CASH", misView.GetProperty("paidVia").GetString());
+        Assert.False(string.IsNullOrEmpty(misView.GetProperty("openedBy").GetString()));
+        Assert.Equal(["DEPOSIT", "INTEREST", "CLOSURE"], Kinds(misView));
+        var misTx = misView.GetProperty("transactions").EnumerateArray().ToArray();
+        Assert.Equal(25000m, Dec(misTx[0].GetProperty("principal")));
+        Assert.Equal(161.46m, Dec(misTx[1].GetProperty("interest")));
+        Assert.Equal("SB-KLD-000003", misTx[1].GetProperty("viaAccountNo").GetString());
+        Assert.Equal(-25000m, Dec(misTx[2].GetProperty("principal")));
+        Assert.Equal(earned - 161.46m, Dec(misTx[2].GetProperty("interest")));
+        var shortView = await (await manager.GetAsync($"/api/fd/{shortNo}")).BodyAsync();
+        Assert.Equal(["DEPOSIT", "RENEWAL"], Kinds(shortView));
+        Assert.Equal(newNo, shortView.GetProperty("transactions")[1].GetProperty("viaAccountNo").GetString());
+        var newView = await (await manager.GetAsync($"/api/fd/{newNo}")).BodyAsync();
+        Assert.Equal(["DEPOSIT"], Kinds(newView));
+        Assert.Equal("FD", newView.GetProperty("paidVia").GetString());
+        Assert.Equal(shortNo, newView.GetProperty("paidFromAccountNo").GetString());
     }
 
     [Fact]
