@@ -22,7 +22,7 @@ public sealed record ApprovalLine(string GlCode, string NameEn, string NameKn, s
 
 public sealed record ApprovalDto(long Id, string Kind, decimal Amount, string? AccountNo, string? OwnerName,
     string MakerName, string? Reason, DateTime CreatedAt, string? VoucherKind = null, string? Party = null,
-    IReadOnlyList<ApprovalLine>? Lines = null, long? GoldLoanId = null);
+    IReadOnlyList<ApprovalLine>? Lines = null, long? GoldLoanId = null, long? TermLoanId = null);
 
 public sealed record DrawerDto(string AccountNo, decimal Balance);
 
@@ -203,6 +203,12 @@ public static class AccountService
                 return new ApprovalDto(r.Id, r.Kind, r.Amount, null, r.OwnerName, r.MakerName, r.Reason, r.CreatedAt,
                     GoldLoanId: gd.RootElement.GetProperty("loanId").GetInt64());
             }
+            if (r.Kind == Loans.TermLoanService.RequestKind)
+            {
+                using var td = JsonDocument.Parse(r.Payload);
+                return new ApprovalDto(r.Id, r.Kind, r.Amount, null, r.OwnerName, r.MakerName, r.Reason, r.CreatedAt,
+                    TermLoanId: td.RootElement.GetProperty("loanId").GetInt64());
+            }
             if (r.Kind != Ledger.ManualVouchers.RequestKind)
                 return new ApprovalDto(r.Id, r.Kind, r.Amount, r.AccountNo, r.OwnerName, r.MakerName, r.Reason, r.CreatedAt);
             using var doc = JsonDocument.Parse(r.Payload);
@@ -249,6 +255,16 @@ public static class AccountService
             if (req.Kind == Loans.GoldLoanService.RequestKind)
             {
                 var loan = await Loans.GoldLoanService.ApproveAsync(conn, tx, ctx, requestId, req.Payload, req.MakerId);
+                await conn.ExecuteAsync(
+                    "UPDATE txn_request SET status = 'POSTED', checker_id = @checker, voucher_id = @voucherId, decided_at = now() WHERE id = @requestId",
+                    new { checker = ctx.UserId, voucherId = loan.Id, requestId }, tx);
+                await Audit.WriteAsync(conn, tx, ctx, "APPROVAL_APPROVED", "txn_request", requestId.ToString(), new { loan.VoucherNo });
+                return new TxnResult("POSTED", loan.Id, loan.VoucherNo, requestId, 0m);
+            }
+
+            if (req.Kind == Loans.TermLoanService.RequestKind)
+            {
+                var loan = await Loans.TermLoanService.ApproveAsync(conn, tx, ctx, req.Payload, req.MakerId);
                 await conn.ExecuteAsync(
                     "UPDATE txn_request SET status = 'POSTED', checker_id = @checker, voucher_id = @voucherId, decided_at = now() WHERE id = @requestId",
                     new { checker = ctx.UserId, voucherId = loan.Id, requestId }, tx);
@@ -304,6 +320,7 @@ public static class AccountService
                 """, new { checker = ctx.UserId, reason = reason.Trim(), requestId, branchId = ctx.BranchId }, tx);
             if (rows == 0) throw DomainException.Conflict("NOT_PENDING", "This request is not pending, or it is your own");
             await Loans.GoldLoanService.RejectAsync(conn, tx, requestId);
+            await Loans.TermLoanService.RejectAsync(conn, tx, requestId);
             await Audit.WriteAsync(conn, tx, ctx, "APPROVAL_REJECTED", "txn_request", requestId.ToString(), new { reason });
             return 0;
         });

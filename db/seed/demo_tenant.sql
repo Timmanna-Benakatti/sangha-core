@@ -35,6 +35,8 @@ INSERT INTO product (code, kind, name_en, name_kn, control_gl_code, account_pref
     '{"min_balance":500,"min_opening":500,"approval_above":50000,"interest_frequency":"HALF_YEARLY","interest_from_day":10,"interest_round_rupee":true}'),
 ('FD', 'FIXED',   'Fixed deposit',   'ನಿರಖು ಠೇವಣಿ',  '2102', 'FD', '{}'),
 ('DL', 'LOAN', 'Loan against deposit', 'ಠೇವಣಿ ಆಧಾರಿತ ಸಾಲ', '3405', 'DL', '{"ltv":90,"margin":2,"penal":2,"min_amount":1000}'),
+('SL', 'LOAN', 'Surety loan', 'ಜಾಮೀನು ಸಾಲ', '3402', 'SL', '{"max_sureties_per_member":2}'),
+('VL', 'LOAN', 'Vehicle loan', 'ವಾಹನ ಸಾಲ', '3403', 'VL', '{"max_sureties_per_member":2}'),
 ('RD', 'RECURRING', 'Recurring deposit', 'ಆವರ್ತ ಠೇವಣಿ', '2103', 'RD', '{}'),
 ('GL', 'LOAN',    'Gold loan',       'ಬಂಗಾರ ಆಭರಣ ಸಾಲ', '3401', 'GL', '{}');
 
@@ -83,5 +85,12 @@ SELECT post_voucher(1::smallint, '2026-10-30', 'RECEIPT', 'SB_DEPOSIT_CASH', 'Sa
 UPDATE admission_charge SET amount = 100, is_active = true WHERE code = 'ADMISSION_FEE';
 UPDATE admission_charge SET amount = 50,  is_active = true, default_on = false WHERE code = 'KALYAN_FUND';
 UPDATE admission_charge SET amount = 100, is_active = true, default_on = false WHERE code = 'BUILDING_FUND';
+
+-- Member loan schemes (the migration adds them only where products already existed)
+INSERT INTO ln_scheme (code, name_en, name_kn, product_code, interest_gl, rate, min_amount, max_amount, max_months, min_sureties, max_sureties, sort) VALUES
+  ('PL',   'Personal loan (surety)', 'ವೈಯಕ್ತಿಕ ಸಾಲ (ಜಾಮೀನು)', 'SL', '4102', 13.000, 5000, 100000, 36, 2, 3, 10),
+  ('AGRI', 'Agricultural loan',      'ಕೃಷಿ ಸಾಲ',              'SL', '4102', 11.000, 5000, 200000, 24, 2, 3, 20),
+  ('TW',   'Two-wheeler loan',       'ದ್ವಿಚಕ್ರ ವಾಹನ ಸಾಲ',      'VL', '4103', 12.500, 10000, 150000, 48, 1, 2, 30)
+ON CONFLICT (code) DO NOTHING;
 
 COMMIT;

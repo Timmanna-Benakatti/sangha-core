@@ -204,3 +204,8 @@ public sealed class DepositLoanFixture : ApiFixture
 {
     protected override string Code => "test-dl";
 }
+
+public sealed class TermLoanFixture : ApiFixture
+{
+    protected override string Code => "test-loans";
+}

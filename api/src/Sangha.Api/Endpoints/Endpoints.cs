@@ -212,6 +212,58 @@ public static class Endpoints
             return Results.Ok(await RdService.CloseAsync(conn, rc, accountNo, req));
         });
 
+        // ---------------- Member loans with sureties ----------------
+        secured.MapGet("/loans/schemes", async (ApiContext ctx) =>
+        {
+            var (conn, _) = await ctx.ForBranchAsync();
+            return Results.Ok(await TermLoanService.SchemesAsync(conn));
+        });
+        secured.MapPost("/loans/schemes", async (LnScheme req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await TermLoanService.SaveSchemeAsync(conn, rc, null, req));
+        });
+        secured.MapPut("/loans/schemes/{code}", async (string code, LnScheme req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await TermLoanService.SaveSchemeAsync(conn, rc, code.ToUpperInvariant(), req));
+        });
+        secured.MapPost("/loans/quote", async (LnQuoteInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await TermLoanService.QuoteAsync(conn, rc, req));
+        });
+        secured.MapPost("/loans", async (LnApplyInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await TermLoanService.ApplyAsync(conn, rc, req));
+        });
+        secured.MapGet("/loans", async (string? view, string? q, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await TermLoanService.ListAsync(conn, rc, view, q));
+        });
+        secured.MapGet("/loans/{id:long}", async (long id, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await TermLoanService.GetAsync(conn, rc, id));
+        });
+        secured.MapPost("/loans/{id:long}/pay", async (long id, LnPayInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await TermLoanService.PayAsync(conn, rc, id, req));
+        });
+        secured.MapPost("/loans/{id:long}/close", async (long id, LnCloseInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await TermLoanService.CloseAsync(conn, rc, id, req));
+        });
+        secured.MapGet("/members/{memberId:long}/guarantees", async (long memberId, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await TermLoanService.GuaranteesAsync(conn, rc, memberId));
+        });
+
         // ---------------- Loans against deposits ----------------
         secured.MapGet("/dl/settings", async (ApiContext ctx) =>
         {
