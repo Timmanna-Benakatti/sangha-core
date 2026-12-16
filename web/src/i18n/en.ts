@@ -273,7 +273,7 @@ const en = {
     shares_one: '1 share', shares_other: '{{count}} shares', switchedOn: 'switched on', switchedOff: 'switched off',
     doc: { PHOTO: 'Photo', SIGNATURE: 'Signature', AADHAAR: 'Aadhaar card', PAN: 'PAN card', VOTER: 'Voter ID', DL: 'Driving licence' },
     actions: {
-      GOLD_LOAN_APPLIED: 'Entered a gold loan', GOLD_LOAN_SANCTIONED: 'Sanctioned a gold loan', GOLD_LOAN_PAYMENT: 'Gold loan payment', GOLD_LOAN_CLOSED: 'Closed a gold loan', GOLD_RATE_SET: 'Set the gold rate',
+      GOLD_PHOTO_ADDED: 'Gold loan photo added', GOLD_LOAN_APPLIED: 'Entered a gold loan', GOLD_LOAN_SANCTIONED: 'Sanctioned a gold loan', GOLD_LOAN_PAYMENT: 'Gold loan payment', GOLD_LOAN_CLOSED: 'Closed a gold loan', GOLD_RATE_SET: 'Set the gold rate',
       LOGIN: 'Signed in', LOGOUT: 'Signed out', LOGIN_FAILED: 'Sign-in failed', ACCOUNT_LOCKED: 'Account locked', PASSWORD_CHANGED: 'Changed password', DAY_OPEN: 'Opened the day', DAY_CLOSE: 'Closed the day',
       SETTING_CHANGED: 'Changed a setting', MEMBERS_EXPORTED: 'Downloaded member list', AUDIT_EXPORTED: 'Downloaded activity log', RECEIPT_PRINTED: 'Printed a receipt',
       FD_OPENED: 'Opened an FD', FD_CLOSED: 'Closed an FD', FD_RENEWED: 'Renewed an FD', FD_INTEREST_PAID: 'Paid FD interest',
@@ -298,6 +298,12 @@ const en = {
     footnote: 'Five wrong passwords in a row lock the account until an administrator or manager unlocks it. Click a staff account above to see only their entries.',
   },
   gold: {
+    p: {
+      title: 'Photos of the ornaments', take: 'Take photo', upload: 'Upload', remove: 'Remove photo', alt: 'Ornament photo {{n}}',
+      none: 'No photo yet. Lay the ornaments on a plain cloth with the packet slip and take a clear photo.',
+      noneSaved: 'No photos for this loan.', hint: 'At least one photo is needed, up to {{max}}. Take one of all the ornaments together, then close-ups of hallmarks or marks.',
+      needOne: 'Take at least one photo of the ornaments before saving.', added: 'Photo added', count_one: '{{count}} photo', count_other: '{{count}} photos',
+    },
     newLoan: 'New gold loan', newTitle: 'New gold loan', pickMember: 'Find the member who is pledging the gold.',
     rateToday: 'Gold rate', perGram22: 'per gram (22 carat)', rateSet: 'set for {{date}} by {{by}}', rateOld: 'Not set for today',
     rateFrom: 'rate of {{date}}', changeRate: 'Change rate', setRate: 'Set the rate', noRate: 'No gold rate has been set. The manager sets it in Settings › Gold loans before any gold loan.',
@@ -306,7 +312,7 @@ const en = {
     ornaments: 'Ornaments', addOrnament: 'Add ornament', kind: 'Ornament', description: 'Description', descriptionHint: 'e.g. 2 strands, with stones',
     pieces: 'Pieces', gross: 'Gross (g)', deduction: 'Less stones (g)', carat: 'Purity', net: 'Net (g)', value: 'Value', remove: 'Remove',
     weighHint: 'Weigh each ornament, take off stones, wax and thread, and test its purity before entering it.',
-    handling: 'Packet and appraiser', packetNo: 'Packet no.', appraiser: 'Appraiser', remarks: 'Remarks',
+    handling: 'Packet and appraiser', packetHint: 'Write this number on the packet. The next free number is filled in.', packetNo: 'Packet no.', appraiser: 'Appraiser', remarks: 'Remarks',
     valuation: 'Valuation', valuing: 'Valuing…', enterWeight: 'Enter the weight of each ornament to see what can be lent.',
     weights: 'Gross / net', fine22: 'In 22 carat', goldValue: 'Gold value', ltvLimit: '{{ltv}}% of value', perGramLimit: '₹ {{cap}} per gram', schemeLimit: 'Scheme maximum',
     eligible: 'Can be lent', loanAmount: 'Loan amount', useFull: 'Lend the full amount', months: 'Months',

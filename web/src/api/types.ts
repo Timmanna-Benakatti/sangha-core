@@ -330,16 +330,17 @@ export interface GoldTxn {
   penal: Money; fees: Money; via: 'CASH' | 'SB' | null; viaAccountNo: string | null; narration: string | null; by: string; reversed: boolean
 }
 export type GoldStatus = 'PENDING' | 'ACTIVE' | 'CLOSED' | 'REJECTED'
+export interface GoldPhoto { seq: number; caption: string | null; takenBy: string; takenAt: string }
 export interface GoldLoanView {
   id: number; accountNo: string | null; status: GoldStatus; memberId: number; memberNo: string; memberName: string; memberNameKn: string | null
   schemeCode: string; schemeNameEn: string; schemeNameKn: string; appliedOn: string; sanctionedOn: string | null; dueDate: string | null; months: number
   principal: Money; outstanding: Money; rate: Money; penalRate: Money; minInterestDays: number; goldRate: Money; grossWeight: Money
   netWeight: Money; fineWeight: Money; goldValue: Money; eligible: Money; processingFee: Money; appraisalFee: Money; disburseTo: 'CASH' | 'SB'
-  disburseAccountNo: string | null; packetNo: string | null; appraiser: string | null; remarks: string | null; interestPaid: Money; penalPaid: Money
+  disburseAccountNo: string | null; packetNo: string; appraiser: string | null; remarks: string | null; interestPaid: Money; penalPaid: Money
   closedOn: string | null; releasedTo: string | null; releasedAt: string | null; requestId: number | null; openVoucherId: number | null
   openVoucherNo: string | null; closeVoucherId: number | null; closeVoucherNo: string | null; createdBy: string; sanctionedBy: string | null
   branchCode: string; businessDate: string; todayGoldRate: Money | null; todayValue: Money | null; ltvNow: Money | null
-  dues: GoldDues | null; closingDues: GoldDues | null; items: GoldItem[]; transactions: GoldTxn[]
+  dues: GoldDues | null; closingDues: GoldDues | null; items: GoldItem[]; transactions: GoldTxn[]; photos: GoldPhoto[]
 }
 export type GoldView = 'ACTIVE' | 'PENDING' | 'OVERDUE' | 'SOON' | 'CLOSED' | 'ALL'
 export interface GoldListItem {

@@ -25,7 +25,10 @@ public sealed record GoldQuote(string SchemeCode, decimal GoldRate, DateOnly Rat
     decimal MonthlyInterest, decimal? Ltv, int MinInterestDays, string? Problem);
 
 public sealed record GoldOpenInput(long MemberId, string SchemeCode, decimal Amount, int? Months, IReadOnlyList<GoldItemInput> Items,
-    string DisburseTo, string? PacketNo, string? Appraiser, string? Remarks, string IdempotencyKey);
+    string DisburseTo, string? PacketNo, string? Appraiser, string? Remarks, string IdempotencyKey, IReadOnlyList<GoldPhotoInput>? Photos = null);
+public sealed record GoldPhotoInput(string ContentType, string Base64, string? Caption);
+public sealed record GoldPhoto(int Seq, string? Caption, string TakenBy, DateTime TakenAt);
+public sealed record NextPacket(string PacketNo);
 public sealed record GoldOpenResult(long Id, string Status, string? AccountNo, long? RequestId, long? VoucherId, string? VoucherNo);
 
 public sealed record GoldPayInput(decimal Amount, string Via, string IdempotencyKey);
@@ -42,7 +45,7 @@ public sealed record GoldLoanView(long Id, string? AccountNo, string Status, lon
     string? DisburseAccountNo, string? PacketNo, string? Appraiser, string? Remarks, decimal InterestPaid, decimal PenalPaid, DateOnly? ClosedOn,
     string? ReleasedTo, DateTime? ReleasedAt, long? RequestId, long? OpenVoucherId, string? OpenVoucherNo, long? CloseVoucherId, string? CloseVoucherNo,
     string CreatedBy, string? SanctionedBy, string BranchCode, DateOnly BusinessDate, decimal? TodayGoldRate, decimal? TodayValue, decimal? LtvNow,
-    GoldDues? Dues, GoldDues? ClosingDues, IReadOnlyList<GoldItem> Items, IReadOnlyList<GoldTxn> Transactions);
+    GoldDues? Dues, GoldDues? ClosingDues, IReadOnlyList<GoldItem> Items, IReadOnlyList<GoldTxn> Transactions, IReadOnlyList<GoldPhoto> Photos);
 
 public sealed record GoldListQuery(string? View = null, string? Q = null, long? MemberId = null, DateOnly? From = null, DateOnly? To = null,
     string? Scheme = null, int? Days = null);
@@ -246,8 +249,11 @@ public static class GoldLoanService
             var q = await BuildQuoteAsync(conn, tx, new GoldQuoteInput(req.SchemeCode, req.Items, req.Amount, req.Months), day);
             if (q.Problem is not null) throw new DomainException("NOT_ELIGIBLE", q.Problem);
             var scheme = (await SchemesAsync(conn, tx)).First(x => x.Code == q.SchemeCode);
-            var packet = string.IsNullOrWhiteSpace(req.PacketNo) ? null : req.PacketNo.Trim().ToUpperInvariant();
-            if (packet is not null && await conn.ExecuteScalarAsync<bool>(
+            var photos = ParsePhotos(req.Photos, required: true);
+            // Every pledge goes into a numbered packet; when none is typed the next free number is used
+            var packet = string.IsNullOrWhiteSpace(req.PacketNo) ? await NextPacketNoAsync(conn, tx, ctx.BranchId) : req.PacketNo.Trim().ToUpperInvariant();
+            if (packet.Length > 30) throw new DomainException("VALIDATION", "packet number is too long");
+            if (await conn.ExecuteScalarAsync<bool>(
                     "SELECT EXISTS (SELECT 1 FROM gold_loan WHERE branch_id = @b AND packet_no = @packet AND status IN ('PENDING','ACTIVE'))",
                     new { b = ctx.BranchId, packet }, tx))
                 throw DomainException.Conflict("PACKET_IN_USE", $"Packet {packet} already holds gold for another loan");
@@ -287,6 +293,8 @@ public static class GoldLoanService
                     INSERT INTO gold_loan_item (loan_id, seq, kind, description, pieces, gross_weight, deduction, net_weight, carat, fine_weight)
                     VALUES (@id, @Seq, @Kind, @Description, @Pieces, @GrossWeight, @Deduction, @NetWeight, @Carat, @FineWeight)
                     """, new { id, i.Seq, i.Kind, i.Description, i.Pieces, i.GrossWeight, i.Deduction, i.NetWeight, i.Carat, i.FineWeight }, tx);
+            for (var n = 0; n < photos.Count; n++)
+                await InsertPhotoAsync(conn, tx, id, n + 1, photos[n], ctx.UserId);
 
             if (ctx.Can("loan.sanction"))
             {
@@ -302,7 +310,7 @@ public static class GoldLoanService
                 {
                     b = ctx.BranchId, kind = RequestKind, amount = req.Amount, maker = ctx.UserId,
                     payload = JsonSerializer.Serialize(new { loanId = id, memberId = member.Id, drawer, idempotencyKey = req.IdempotencyKey }),
-                    reason = $"Gold loan: {q.NetWeight:0.000} g net, {q.Items.Count} ornament(s), packet {packet ?? "-"}",
+                    reason = $"Gold loan: {q.NetWeight:0.000} g net, {q.Items.Count} ornament(s), packet {packet}, {photos.Count} photo(s)",
                 }, tx);
             await conn.ExecuteAsync("UPDATE gold_loan SET request_id = @requestId WHERE id = @id", new { requestId, id }, tx);
             await Audit.WriteAsync(conn, tx, ctx, "GOLD_LOAN_APPLIED", "member", member.Id.ToString(),
@@ -565,7 +573,7 @@ public static class GoldLoanService
             v.GoldRate, v.GrossWeight, v.NetWeight, v.FineWeight, v.GoldValue, v.Eligible, v.ProcessingFee, v.AppraisalFee, v.DisburseTo,
             v.DisburseAccountNo, v.PacketNo, v.Appraiser, v.Remarks, v.InterestPaid, v.PenalPaid, v.ClosedOn, v.ReleasedTo, v.ReleasedAt,
             v.RequestId, v.OpenVoucherId, v.OpenVoucherNo, v.CloseVoucherId, v.CloseVoucherNo, v.CreatedBy, v.SanctionedBy, v.BranchCode, day,
-            today?.Rate, todayValue, ltv, dues, closingDues, items, txns);
+            today?.Rate, todayValue, ltv, dues, closingDues, items, txns, await PhotosOfAsync(conn, id));
     }
 
     private sealed record ViewRow(long Id, string? AccountNo, string Status, long MemberId, string MemberNo, string MemberName, string? MemberNameKn,
@@ -611,6 +619,90 @@ public static class GoldLoanService
     }
 
     public static readonly string[] Views = ["ACTIVE", "PENDING", "OVERDUE", "SOON", "CLOSED", "ALL"];
+
+    // ---- Packet numbers and photos of the ornaments ----
+
+    private const int MaxPhotos = 8;
+    private const int MaxPhotoBytes = 1_048_576;
+    private sealed record ParsedPhoto(string ContentType, byte[] Content, string? Caption);
+
+    public static async Task<NextPacket> NextPacketAsync(NpgsqlConnection conn, RequestContext ctx)
+    {
+        ctx.Require("txn.post");
+        return new NextPacket(await NextPacketNoAsync(conn, null, ctx.BranchId));
+    }
+
+    /// <summary>The number after the highest P-nnnn packet used at the branch.</summary>
+    private static async Task<string> NextPacketNoAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, short branchId)
+    {
+        var max = await conn.ExecuteScalarAsync<int?>(
+            @"SELECT max(substring(packet_no FROM '^P-(\d{1,8})$')::int) FROM gold_loan WHERE branch_id = @b", new { b = branchId }, tx) ?? 0;
+        return $"P-{max + 1:0000}";
+    }
+
+    private static List<ParsedPhoto> ParsePhotos(IReadOnlyList<GoldPhotoInput>? input, bool required)
+    {
+        var list = input ?? [];
+        if (required && list.Count == 0) throw new DomainException("PHOTO_REQUIRED", "Take at least one photo of the ornaments");
+        if (list.Count > MaxPhotos) throw new DomainException("VALIDATION", $"at most {MaxPhotos} photos for one loan");
+        var parsed = new List<ParsedPhoto>();
+        foreach (var p in list)
+        {
+            byte[] bytes;
+            try { bytes = Convert.FromBase64String(p.Base64 ?? ""); }
+            catch (FormatException) { throw new DomainException("VALIDATION", "a photo could not be read"); }
+            if (bytes.Length == 0 || bytes.Length > MaxPhotoBytes) throw new DomainException("VALIDATION", "each photo must be under 1 MB");
+            if (!Sangha.Core.Members.MemberService.LooksLike(bytes, p.ContentType)) throw new DomainException("VALIDATION", "photos must be JPG, PNG or WEBP images");
+            var caption = string.IsNullOrWhiteSpace(p.Caption) ? null : p.Caption.Trim();
+            if (caption is { Length: > 80 }) caption = caption[..80];
+            parsed.Add(new ParsedPhoto(p.ContentType, bytes, caption));
+        }
+        return parsed;
+    }
+
+    private static Task InsertPhotoAsync(NpgsqlConnection conn, NpgsqlTransaction tx, long loanId, int seq, ParsedPhoto p, long by) =>
+        conn.ExecuteAsync(
+            "INSERT INTO gold_loan_photo (loan_id, seq, caption, content_type, content, taken_by) VALUES (@loanId, @seq, @caption, @type, @content, @by)",
+            new { loanId, seq = (short)seq, caption = p.Caption, type = p.ContentType, content = p.Content, by }, tx);
+
+    private static async Task<IReadOnlyList<GoldPhoto>> PhotosOfAsync(NpgsqlConnection conn, long loanId) =>
+        (await conn.QueryAsync<GoldPhoto>(
+            """
+            SELECT p.seq::int AS "Seq", p.caption AS "Caption", u.full_name AS "TakenBy", p.taken_at AS "TakenAt"
+              FROM gold_loan_photo p JOIN app_user u ON u.id = p.taken_by
+             WHERE p.loan_id = @loanId ORDER BY p.seq
+            """, new { loanId })).ToList();
+
+    /// <summary>Adds a photo while the gold is with the sangha (waiting for sanction or running).</summary>
+    public static async Task<IReadOnlyList<GoldPhoto>> AddPhotoAsync(NpgsqlConnection conn, RequestContext ctx, long id, GoldPhotoInput input)
+    {
+        ctx.Require("txn.post");
+        var photo = ParsePhotos([input], required: true)[0];
+        await conn.InTransactionAsync(async tx =>
+        {
+            var loan = await conn.QuerySingleOrDefaultAsync<(long Id, string Status, long MemberId)?>(
+                "SELECT id, status, member_id FROM gold_loan WHERE id = @id AND branch_id = @b FOR UPDATE", new { id, b = ctx.BranchId }, tx)
+                ?? throw DomainException.NotFound("Gold loan");
+            if (loan.Status is not ("PENDING" or "ACTIVE")) throw DomainException.Conflict("LOAN_NOT_OPEN", "Photos can be added only while the gold is held");
+            var count = await conn.ExecuteScalarAsync<int>("SELECT count(*) FROM gold_loan_photo WHERE loan_id = @id", new { id }, tx);
+            if (count >= MaxPhotos) throw new DomainException("VALIDATION", $"at most {MaxPhotos} photos for one loan");
+            await InsertPhotoAsync(conn, tx, id, count + 1, photo, ctx.UserId);
+            await Audit.WriteAsync(conn, tx, ctx, "GOLD_PHOTO_ADDED", "member", loan.MemberId.ToString(), new { loanId = id, seq = count + 1 });
+            return 0;
+        });
+        return await PhotosOfAsync(conn, id);
+    }
+
+    public static async Task<(byte[] Content, string ContentType)> PhotoAsync(NpgsqlConnection conn, RequestContext ctx, long id, int seq)
+    {
+        ctx.Require("member.view");
+        var p = await conn.QuerySingleOrDefaultAsync<(byte[] Content, string ContentType)>(
+            """
+            SELECT p.content, p.content_type FROM gold_loan_photo p JOIN gold_loan l ON l.id = p.loan_id
+             WHERE p.loan_id = @id AND p.seq = @seq AND l.branch_id = @b
+            """, new { id, seq = (short)seq, b = ctx.BranchId });
+        return p.Content is null ? throw DomainException.NotFound("Photo") : p;
+    }
 
     public static async Task<GoldListResult> ListAsync(NpgsqlConnection conn, RequestContext ctx, GoldListQuery query)
     {

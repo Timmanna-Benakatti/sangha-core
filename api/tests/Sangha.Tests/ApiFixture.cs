@@ -154,3 +154,8 @@ public sealed class GoldFixture : ApiFixture
 {
     protected override string Code => "test-gold";
 }
+
+public sealed class GoldPhotoFixture : ApiFixture
+{
+    protected override string Code => "test-gold-photo";
+}

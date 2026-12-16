@@ -15,8 +15,12 @@ public sealed class GoldLoanTests(GoldFixture api) : IClassFixture<GoldFixture>
     private static object[] Chain(decimal grams, decimal deduction = 0, decimal carat = 22) =>
         [new { kind = "CHAIN", description = "Gold chain", pieces = 1, grossWeight = grams, deduction, carat }];
 
-    private static object Loan(long memberId, string amount, object[] items, string to, string? packet, string scheme = "GL12") =>
-        new { memberId, schemeCode = scheme, amount, months = (int?)null, items, disburseTo = to, packetNo = packet, appraiser = "Ramappa", remarks = (string?)null, idempotencyKey = Json.Key() };
+    private static readonly string Jpeg = Convert.ToBase64String([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46]);
+    private static object[] Photos(int n = 1) => Enumerable.Range(1, n).Select(i => (object)new { contentType = "image/jpeg", base64 = Jpeg, caption = $"Photo {i}" }).ToArray();
+
+    private static object Loan(long memberId, string amount, object[] items, string to, string? packet, string scheme = "GL12", object[]? photos = null) =>
+        new { memberId, schemeCode = scheme, amount, months = (int?)null, items, disburseTo = to, packetNo = packet, appraiser = "Ramappa", remarks = (string?)null,
+              idempotencyKey = Json.Key(), photos = photos ?? Photos() };
 
     [Fact]
     public async Task A_gold_loan_runs_its_whole_life_and_the_books_follow()
@@ -58,6 +62,8 @@ public sealed class GoldLoanTests(GoldFixture api) : IClassFixture<GoldFixture>
         var approveRes = await manager.PostAsync($"/api/approvals/{applied.GetProperty("requestId").GetInt64()}/approve", null);
         Assert.True(approveRes.StatusCode == HttpStatusCode.OK, await approveRes.Content.ReadAsStringAsync());
         var loan = await (await cashier.GetAsync($"/api/gold/{loanId}")).BodyAsync();
+        Assert.Equal(1, loan.GetProperty("photos").GetArrayLength());
+        Assert.Equal(HttpStatusCode.OK, (await cashier.GetAsync($"/api/gold/{loanId}/photos/1")).StatusCode);
         Assert.Equal("ACTIVE", loan.GetProperty("status").GetString());
         var loanNo = loan.GetProperty("accountNo").GetString()!;
         Assert.StartsWith("GL-KLD-", loanNo);
@@ -155,5 +161,44 @@ public sealed class GoldLoanTests(GoldFixture api) : IClassFixture<GoldFixture>
         await manager.PutAsJsonAsync("/api/gold/schemes/GL12", changed);
         var log = await (await manager.GetAsync("/api/audit?category=SETTINGS")).BodyAsync();
         Assert.Contains(log.GetProperty("items").EnumerateArray(), i => i.GetProperty("action").GetString() == "GOLD_RATE_SET");
+    }
+}
+
+/// <summary>Photos of the ornaments and packet numbers, on a sangha of their own so the loan counts above stay exact.</summary>
+public sealed class GoldPhotoTests(GoldPhotoFixture api) : IClassFixture<GoldPhotoFixture>
+{
+    private static readonly string Jpeg = Convert.ToBase64String([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46]);
+    private static object[] Photos(int n = 1) => Enumerable.Range(1, n).Select(i => (object)new { contentType = "image/jpeg", base64 = Jpeg, caption = $"Photo {i}" }).ToArray();
+    private static object[] Chain(decimal grams) => [new { kind = "CHAIN", description = "Gold chain", pieces = 1, grossWeight = grams, deduction = 0m, carat = 22m }];
+    private static object Loan(long memberId, string amount, object[] items, string to, string? packet, object[]? photos = null) =>
+        new { memberId, schemeCode = "GL12", amount, months = (int?)null, items, disburseTo = to, packetNo = packet, appraiser = "Ramappa", remarks = (string?)null,
+              idempotencyKey = Json.Key(), photos = photos ?? Photos() };
+
+    [Fact]
+    public async Task Every_pledge_has_photos_and_a_packet_number()
+    {
+        var manager = await api.LoginAsync("manager1");
+
+        // No photo, no loan
+        var none = await manager.PostAsJsonAsync("/api/gold", Loan(3, "10000", Chain(5m), "SB", null, photos: []));
+        Assert.Equal("PHOTO_REQUIRED", (await none.BodyAsync()).GetProperty("code").GetString());
+        var notImage = Loan(3, "10000", Chain(5m), "SB", null, photos: [new { contentType = "image/jpeg", base64 = Convert.ToBase64String("not an image"u8.ToArray()), caption = (string?)null }]);
+        Assert.Equal("VALIDATION", (await (await manager.PostAsJsonAsync("/api/gold", notImage)).BodyAsync()).GetProperty("code").GetString());
+
+        // A blank packet number takes the next free one
+        var next = (await (await manager.GetAsync("/api/gold/next-packet")).BodyAsync()).GetProperty("packetNo").GetString()!;
+        Assert.Matches(@"^P-\d{4}$", next);
+        var opened = await (await manager.PostAsJsonAsync("/api/gold", Loan(3, "10000", Chain(5m), "SB", null, photos: Photos(2)))).BodyAsync();
+        var id = opened.GetProperty("id").GetInt64();
+        var loan = await (await manager.GetAsync($"/api/gold/{id}")).BodyAsync();
+        Assert.Equal(next, loan.GetProperty("packetNo").GetString());
+        Assert.Equal(2, loan.GetProperty("photos").GetArrayLength());
+        Assert.NotEqual(next, (await (await manager.GetAsync("/api/gold/next-packet")).BodyAsync()).GetProperty("packetNo").GetString());
+
+        // More photos can be added while the gold is held
+        var added = await manager.PostAsJsonAsync($"/api/gold/{id}/photos", new { contentType = "image/jpeg", base64 = Jpeg, caption = "Hallmark" });
+        Assert.Equal(HttpStatusCode.OK, added.StatusCode);
+        Assert.Equal(3, (await added.BodyAsync()).GetArrayLength());
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"/api/gold/{id}/photos/9")).StatusCode);
     }
 }

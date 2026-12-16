@@ -516,6 +516,23 @@ public static class Endpoints
             var (conn, rc) = await ctx.ForBranchAsync();
             return Results.Ok(await GoldLoanService.PayAsync(conn, rc, id, req));
         });
+        secured.MapGet("/gold/next-packet", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await GoldLoanService.NextPacketAsync(conn, rc));
+        });
+        secured.MapPost("/gold/{id:long}/photos", async (long id, GoldPhotoInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await GoldLoanService.AddPhotoAsync(conn, rc, id, req));
+        });
+        secured.MapGet("/gold/{id:long}/photos/{seq:int}", async (long id, int seq, ApiContext ctx, HttpResponse response) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            var (content, contentType) = await GoldLoanService.PhotoAsync(conn, rc, id, seq);
+            response.Headers.CacheControl = "private, no-store";
+            return Results.File(content, contentType);
+        });
         secured.MapPost("/gold/{id:long}/close", async (long id, GoldCloseInput req, ApiContext ctx) =>
         {
             var (conn, rc) = await ctx.ForBranchAsync();

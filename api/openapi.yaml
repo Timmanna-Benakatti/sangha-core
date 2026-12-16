@@ -793,7 +793,7 @@ paths:
     post:
       tags: [Gold loans]
       summary: Pledge ornaments and pay out a loan
-      description: Posted at once when the user can sanction (loan.sanction); otherwise waits in Approvals as GOLD_LOAN.
+      description: Needs at least one photo (photos[]) of the ornaments (PHOTO_REQUIRED). A blank packetNo takes the next free number. Posted at once when the user can sanction (loan.sanction); otherwise waits in Approvals as GOLD_LOAN.
       parameters: [{ name: Idempotency-Key, in: header, required: true, schema: { type: string } }]
       responses:
         '200': { description: Loan (ACTIVE) or request (PENDING) }
@@ -822,6 +822,27 @@ paths:
         - { name: id, in: path, required: true, schema: { type: integer } }
         - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
       responses: { '200': { description: Voucher; loan CLOSED } }
+  /gold/next-packet:
+    get: { tags: [Gold loans], summary: The next free packet number (P-nnnn) at the branch, responses: { '200': { description: "{ packetNo }" } } }
+  /gold/{id}/photos:
+    post:
+      tags: [Gold loans]
+      summary: Add a photo of the ornaments while the gold is held (at most 8)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [contentType, base64], properties: { contentType: { type: string, enum: [image/jpeg, image/png, image/webp] }, base64: { type: string }, caption: { type: string } } }
+      responses: { '200': { description: All photos of the loan }, '409': { description: LOAN_NOT_OPEN } }
+  /gold/{id}/photos/{seq}:
+    get:
+      tags: [Gold loans]
+      summary: One photo of the ornaments
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: seq, in: path, required: true, schema: { type: integer } }
+      responses: { '200': { description: The image }, '404': { description: Not found } }
 
 components:
   securitySchemes:

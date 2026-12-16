@@ -11,6 +11,7 @@ import { useSession } from '../auth/session'
 import { Money } from '../components/Money'
 import { useErrorText, useLocalName } from '../i18n'
 import { amountInWords, formatMoney, toPaise } from '../lib/money'
+import { ApprovalGoldPhotos } from './gold/GoldPhotos'
 
 export default function Approvals() {
   const { t } = useTranslation()
@@ -87,6 +88,7 @@ export default function Approvals() {
                         <div><strong>{a.ownerName}</strong></div>
                         {a.reason && <div>{a.reason}</div>}
                         {a.goldLoanId && <Link to={`/gold/${a.goldLoanId}`}>{t('gold.checkOrnaments')}</Link>}
+                        {a.goldLoanId && <ApprovalGoldPhotos loanId={a.goldLoanId} />}
                       </div>
                     )}
                     <div className="muted" style={{ fontStyle: 'italic' }}>{amountInWords(toPaise(a.amount) ?? 0)}</div>

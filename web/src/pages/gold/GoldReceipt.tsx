@@ -11,6 +11,7 @@ import { Letterhead } from '../../components/Letterhead'
 import { useErrorText } from '../../i18n'
 import { amountInWords, formatMoney, toPaise } from '../../lib/money'
 import { addressText } from '../member/shared'
+import { useGoldPhotoUrls } from './photos'
 
 /**
  * The pledge receipt handed to the borrower: the ornaments as weighed and valued, the loan's terms, and
@@ -25,6 +26,9 @@ export default function GoldReceipt() {
   const l = loan.data
   const member = useQuery({ queryKey: ['member', String(l?.memberId)], queryFn: () => api<MemberDetail>(`/members/${l!.memberId}`), enabled: !!l })
   const m = member.data
+  // Up to four photos fit on the sheet; the rest stay on the loan page
+  const shown = (l?.photos ?? []).slice(0, 4)
+  const urls = useGoldPhotoUrls(l?.id ?? 0, shown)
 
   useEffect(() => {
     // No page margins, so the browser prints nothing outside the frame
@@ -67,10 +71,13 @@ export default function GoldReceipt() {
             <div className="kn" lang="kn">{kn('gold.r.title')}</div>
             <div className="en">{en('gold.r.title')}</div>
           </div>
-          <div className="fd-bond-refs">
+          <div className="fd-bond-refs gold-receipt-refs">
             <span>{L('gold.loanNo')}: <strong className="num">{l.accountNo ?? `#${l.id}`}</strong></span>
-            <span>{L('gold.packetNo')}: <strong className="num">{l.packetNo ?? '—'}</strong></span>
             <span>{L('gold.sanctionedOn')}: <strong className="num">{date(l.sanctionedOn ?? l.appliedOn)}</strong></span>
+            <div className="gold-receipt-packet">
+              <span>{L('gold.packetNo')}</span>
+              <strong className="num">{l.packetNo}</strong>
+            </div>
           </div>
 
           <table className="fd-bond-table">
@@ -137,6 +144,18 @@ export default function GoldReceipt() {
             </tbody>
           </table>
           <p className="gold-receipt-words">{amountInWords(toPaise(l.principal) ?? 0)}</p>
+
+          {shown.length > 0 && <>
+            <div className="fd-bond-section">{L('gold.p.title')}</div>
+            <div className="gold-receipt-photos">
+              {shown.map((p, i) => (
+                <figure key={p.seq}>
+                  {urls[i] ? <img src={urls[i]} alt="" /> : <div className="gold-photo-loading" />}
+                  <figcaption className="num">{p.seq}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </>}
 
           <p className="fd-bond-cert" lang="kn">{kn('gold.r.terms', terms)}</p>
           <p className="fd-bond-cert en">{en('gold.r.terms', terms)}</p>

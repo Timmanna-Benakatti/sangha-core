@@ -12,6 +12,9 @@ import { useSession } from '../../auth/session'
 import { MemberPicker } from '../../components/MemberPicker'
 import { useErrorText, useLocalName } from '../../i18n'
 import { formatMoney, newKey } from '../../lib/money'
+import type { PreparedImage } from '../../lib/image'
+import { GoldPhotoPicker } from './GoldPhotos'
+import { MAX_GOLD_PHOTOS } from './photos'
 
 interface Row extends Omit<GoldItemInput, 'grossWeight' | 'deduction'> { key: number; grossWeight: number | null; deduction: number | null }
 const CARATS = [24, 22, 20, 18]
@@ -43,7 +46,11 @@ function GoldForm({ memberId, onOtherMember }: { memberId: number; onOtherMember
   const [amount, setAmount] = useState<number | null>(null)
   const [months, setMonths] = useState<number | null>(null)
   const [to, setTo] = useState<'CASH' | 'SB'>('CASH')
-  const [packet, setPacket] = useState('')
+  const [packetTyped, setPacket] = useState<string | null>(null)
+  const [photos, setPhotos] = useState<PreparedImage[]>([])
+  // The next free packet number is offered; the clerk can type the number on the bag instead
+  const nextPacket = useQuery({ queryKey: ['gold-next-packet'], queryFn: () => api<{ packetNo: string }>('/gold/next-packet') })
+  const packet = packetTyped ?? nextPacket.data?.packetNo ?? ''
   const [appraiser, setAppraiser] = useState('')
   const [remarks, setRemarks] = useState('')
   const [key] = useState(() => newKey('gold'))
@@ -75,6 +82,7 @@ function GoldForm({ memberId, onOtherMember }: { memberId: number; onOtherMember
       body: {
         memberId, schemeCode, amount: amount ?? Number(q?.eligible ?? 0), months, items, disburseTo: to,
         packetNo: packet || null, appraiser: appraiser || null, remarks: remarks || null, idempotencyKey: key,
+        photos: photos.map(p => ({ contentType: p.contentType, base64: p.base64, caption: null })),
       },
     }),
     onSuccess: r => {
@@ -89,7 +97,7 @@ function GoldForm({ memberId, onOtherMember }: { memberId: number; onOtherMember
   const m = member.data
   const rateIsOld = !!latest && !!today && latest.effectiveOn < today
   const lend = amount ?? (q ? Number(q.eligible) : 0)
-  const canSubmit = !!q && !q.problem && items.length === rows.filter(r => r.grossWeight !== null).length && items.length > 0 && !submit.isPending
+  const canSubmit = !!q && !q.problem && items.length === rows.filter(r => r.grossWeight !== null).length && items.length > 0 && photos.length > 0 && !!packet.trim() && !submit.isPending
 
   if (member.isLoading || schemes.isLoading) return <div className="page"><Skeleton active /></div>
 
@@ -162,9 +170,16 @@ function GoldForm({ memberId, onOtherMember }: { memberId: number; onOtherMember
             <p className="muted small" style={{ margin: '8px 0 0' }}>{t('gold.weighHint')}</p>
           </Card>
 
+          <Card size="small" title={<span>{t('gold.p.title')} <span className="req-mark">*</span></span>} style={{ marginTop: 12 }}
+            extra={<span className="muted small num">{photos.length} / {MAX_GOLD_PHOTOS}</span>}>
+            <GoldPhotoPicker value={photos} onChange={setPhotos} />
+          </Card>
+
           <Card size="small" title={t('gold.handling')} style={{ marginTop: 12 }}>
             <div className="form-row three">
-              <label className="field"><span>{t('gold.packetNo')}</span><Input value={packet} onChange={e => setPacket(e.target.value.toUpperCase())} maxLength={30} placeholder="P-0001" /></label>
+              <label className="field"><span>{t('gold.packetNo')} <span className="req-mark">*</span></span>
+                <Input value={packet} onChange={e => setPacket(e.target.value.toUpperCase())} maxLength={30} className="num gold-packet-input" status={packet.trim() ? undefined : 'error'} />
+                <small className="muted">{t('gold.packetHint')}</small></label>
               <label className="field"><span>{t('gold.appraiser')}</span><Input value={appraiser} onChange={e => setAppraiser(e.target.value)} maxLength={120} /></label>
               <label className="field"><span>{t('gold.remarks')}</span><Input value={remarks} onChange={e => setRemarks(e.target.value)} maxLength={300} /></label>
             </div>
@@ -222,6 +237,7 @@ function GoldForm({ memberId, onOtherMember }: { memberId: number; onOtherMember
               onClick={() => submit.mutate()}>
               {sanctions ? t('gold.sanctionAndPay', { amount: formatMoney(q ? q.netPayout : '0') }) : t('gold.sendForSanction')}
             </Button>
+            {q && !q.problem && photos.length === 0 && <Alert type="warning" showIcon style={{ marginTop: 8 }} title={t('gold.p.needOne')} />}
             {!sanctions && <p className="muted small" style={{ margin: '6px 0 0' }}>{t('gold.managerSanctions')}</p>}
             {lend > 0 && q && <p className="muted small" style={{ margin: '6px 0 0' }}>{t('gold.loanOf', { amount: formatMoney(String(lend)) })}</p>}
           </Card>

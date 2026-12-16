@@ -12,6 +12,7 @@ import { useSession } from '../../auth/session'
 import { MemberSideCard } from '../../components/MemberSideCard'
 import { useErrorText, useLocalName } from '../../i18n'
 import { amountInWords, formatMoney, newKey, toPaise } from '../../lib/money'
+import { GoldPhotoGallery } from './GoldPhotos'
 
 const KIND_COLOR: Record<string, string> = { DISBURSE: 'blue', PAYMENT: 'green', CLOSURE: 'orange', REVERSAL: 'red' }
 
@@ -80,8 +81,10 @@ export default function GoldPage() {
             <div className="fd-summary-band">
               <div>
                 <div className="fd-summary-title">{t('gold.d.summary', { name: name(l.memberName, l.memberNameKn) })} {stateTag}</div>
-                <div className="fd-summary-sub"><span className="num">{l.accountNo ?? t('gold.d.application', { id: l.id })}</span> · {name(l.schemeNameEn, l.schemeNameKn)}
-                  {l.packetNo && <> · {t('gold.packetNo')} <span className="num">{l.packetNo}</span></>}</div>
+                <div className="fd-summary-sub"><span className="num">{l.accountNo ?? t('gold.d.application', { id: l.id })}</span> · {name(l.schemeNameEn, l.schemeNameKn)}</div>
+              </div>
+              <div className="gold-packet-badge" title={t('gold.packetNo')}>
+                <span>{t('gold.packetNo')}</span><strong className="num">{l.packetNo}</strong>
               </div>
             </div>
             <div className="fd-tiles">
@@ -113,6 +116,11 @@ export default function GoldPage() {
               </div>
             </div>
           </section>
+
+          <Card size="small" title={t('gold.p.title')} className="gold-photos-section" style={{ marginBottom: 12 }}
+            extra={<span className="muted small">{t('gold.p.count', { count: l.photos.length })}</span>}>
+            <GoldPhotoGallery loanId={l.id} photos={l.photos} canAdd={(l.status === 'ACTIVE' || l.status === 'PENDING') && can('txn.post')} />
+          </Card>
 
           <Card size="small" title={t('gold.ornaments')} styles={{ body: { padding: 0 } }}>
             <Table size="small" rowKey="seq" pagination={false} dataSource={l.items} scroll={{ x: 700 }}

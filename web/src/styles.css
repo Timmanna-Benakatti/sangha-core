@@ -915,3 +915,32 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
   .gold-receipt .fd-bond-cert { font-size: 10px; }
 }
 .gold-receipt-items td.num, .gold-receipt-items th:nth-child(n+3) { text-align: right; }
+
+/* ---- Gold loan photos and packet number ---- */
+.req-mark { color: #B3261E; }
+.gold-packet-input { font-size: 16px; font-weight: 600; letter-spacing: 0.04em; }
+.gold-photo-empty { display: flex; align-items: center; gap: 10px; padding: 18px 14px; border: 1px dashed #C9D2C8; border-radius: 8px; color: #5F6B66; background: #FAFBF9; }
+.gold-photo-empty .anticon { font-size: 22px; color: #A8863A; }
+.gold-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.gold-photo { position: relative; margin: 0; border: 1px solid #E4E9E3; border-radius: 8px; overflow: hidden; background: #fff; }
+.gold-photo .ant-image, .gold-photo .ant-image-img { display: block; width: 100%; height: 120px; object-fit: cover; }
+.gold-photo figcaption { padding: 4px 8px; font-size: 11px; color: #5F6B66; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gold-photo-remove { position: absolute; top: 4px; right: 4px; background: rgba(255,255,255,0.9) !important; }
+.gold-photo-loading { height: 120px; background: linear-gradient(90deg, #EEF2ED, #F7F9F6, #EEF2ED); }
+.gold-photo-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* Packet number: the number written on the bag in the locker, so it is the first thing staff look for */
+.fd-summary-band { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.gold-packet-badge { display: flex; flex-direction: column; align-items: center; padding: 6px 14px; border: 2px solid #A8863A; border-radius: 8px; background: #FBF6E9; color: #5A4718; min-width: 96px; }
+.gold-packet-badge span { font-size: 11px; }
+.gold-packet-badge strong { font-size: 20px; line-height: 1.2; letter-spacing: 0.04em; }
+
+/* On the receipt the packet number sits boxed at the top right of the sheet */
+.gold-receipt-refs { align-items: center; }
+.gold-receipt-packet { display: inline-flex; flex-direction: column; align-items: center; padding: 4px 12px; border: 2px solid #1E5B4F; border-radius: 6px; background: #fff; }
+.gold-receipt-packet span { font-size: 9.5px; color: #3D4A45; }
+.gold-receipt-packet strong { font-size: 18px; letter-spacing: 0.05em; color: #1E5B4F; }
+.gold-receipt-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.gold-receipt-photos figure { margin: 0; border: 1px solid #C9D2C8; position: relative; }
+.gold-receipt-photos img, .gold-receipt-photos .gold-photo-loading { display: block; width: 100%; height: 34mm; object-fit: cover; }
+.gold-receipt-photos figcaption { position: absolute; left: 4px; top: 4px; background: #fff; font-size: 10px; padding: 0 4px; border-radius: 3px; }
