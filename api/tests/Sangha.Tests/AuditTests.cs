@@ -44,9 +44,53 @@ public sealed class AuditTests(AuditFixture api) : IClassFixture<AuditFixture>
         await anon.PostAsJsonAsync("/api/auth/login", new { sangha = "test-audit", username = "nobody", password = "x" });
         await anon.PostAsJsonAsync("/api/auth/login", new { sangha = "test-audit", username = "clerk1", password = "wrong" });
         var manager = await api.LoginAsync("manager1");
-        var items = (await (await manager.GetAsync("/api/audit?category=SECURITY")).BodyAsync()).GetProperty("items").EnumerateArray().ToList();
-        Assert.Contains(items, i => i.GetProperty("action").GetString() == "LOGIN_FAILED" && (i.GetProperty("details").GetString() ?? "").Contains("nobody"));
-        Assert.Contains(items, i => i.GetProperty("action").GetString() == "LOGIN_FAILED" && i.GetProperty("userName").GetString() == "Clerk");
+        var items = (await (await manager.GetAsync("/api/audit?log=ACCESS&category=FAILED")).BodyAsync()).GetProperty("items").EnumerateArray().ToList();
+        Assert.Contains(items, i => i.GetProperty("action").GetString() == "LOGIN_FAILED" && (i.GetProperty("details").GetString() ?? "").Contains("nobody")
+            && i.GetProperty("details").GetString()!.Contains("UNKNOWN_USER"));
+        Assert.Contains(items, i => i.GetProperty("action").GetString() == "LOGIN_FAILED" && i.GetProperty("userName").GetString() == "Clerk"
+            && i.GetProperty("details").GetString()!.Contains("WRONG_PASSWORD"));
+    }
+
+    [Fact]
+    public async Task Sign_ins_passwords_and_lockouts_have_their_own_log()
+    {
+        var admin = await api.LoginAsync("admin");
+        var name = "lock" + Guid.NewGuid().ToString("N")[..6];
+        var created = await (await admin.PostAsJsonAsync("/api/users", new { username = name, fullName = "Lock Test", preferredLang = "kn", roles = new[] { new { branchId = 1, role = "CLERK" } } })).BodyAsync();
+        var id = created.GetProperty("user").GetProperty("id").GetInt64();
+
+        // Five wrong passwords lock the account; trying again while locked is recorded too
+        using var anon = api.CreateClient();
+        for (var i = 0; i < 5; i++)
+            await anon.PostAsJsonAsync("/api/auth/login", new { sangha = "test-audit", username = name, password = "wrong-" + i });
+        var blocked = await anon.PostAsJsonAsync("/api/auth/login", new { sangha = "test-audit", username = name, password = "wrong" });
+        Assert.Equal((HttpStatusCode)423, blocked.StatusCode);
+
+        var mine = (await (await admin.GetAsync($"/api/audit?log=ACCESS&userId={id}")).BodyAsync()).GetProperty("items").EnumerateArray().ToList();
+        Assert.Single(mine, i => i.GetProperty("action").GetString() == "ACCOUNT_LOCKED");
+        Assert.Equal(5, mine.Count(i => i.GetProperty("details").GetString()?.Contains("WRONG_PASSWORD") == true));
+        Assert.Single(mine, i => i.GetProperty("details").GetString()?.Contains("\"LOCKED\"") == true);
+
+        // Signing out is recorded, with whether the person or the idle timer did it
+        var clerk = await api.LoginAsync("clerk1");
+        Assert.Equal(HttpStatusCode.NoContent, (await clerk.PostAsJsonAsync("/api/auth/logout", new { reason = "IDLE" })).StatusCode);
+        var signins = await (await admin.GetAsync("/api/audit?log=ACCESS&category=SIGNIN")).BodyAsync();
+        Assert.Contains(signins.GetProperty("items").EnumerateArray(), i => i.GetProperty("action").GetString() == "LOGOUT" && i.GetProperty("details").GetString()!.Contains("IDLE"));
+        Assert.Equal(["FAILED", "PASSWORD", "SIGNIN", "USERS"], signins.GetProperty("categoryCounts").EnumerateObject().Select(c => c.Name).Order().ToArray());
+
+        // The transactions log no longer carries sign-ins, and each log only takes its own categories
+        var activity = await (await admin.GetAsync("/api/audit")).BodyAsync();
+        Assert.DoesNotContain(activity.GetProperty("items").EnumerateArray(), i => i.GetProperty("action").GetString() is "LOGIN" or "LOGIN_FAILED" or "LOGOUT");
+        Assert.False(activity.GetProperty("categoryCounts").TryGetProperty("SIGNIN", out _));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.GetAsync("/api/audit?category=SIGNIN")).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.GetAsync("/api/audit?log=ACCESS&category=MONEY")).StatusCode);
+
+        // Staff accounts: the locked one comes first
+        var accounts = (await (await admin.GetAsync("/api/audit/accounts")).BodyAsync()).EnumerateArray().ToList();
+        Assert.Equal(name, accounts[0].GetProperty("username").GetString());
+        Assert.Equal("LOCKED", accounts[0].GetProperty("status").GetString());
+        var clerkOnly = await api.LoginAsync("clerk1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await clerkOnly.GetAsync("/api/audit/accounts")).StatusCode);
     }
 
     [Fact]

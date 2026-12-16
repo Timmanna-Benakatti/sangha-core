@@ -13,6 +13,7 @@ const en = {
   },
   nav: {
     activity: 'Activity log', 
+    activityMenu: { txns: 'Transactions log', logins: 'Logins and security' },
     fd: 'Fixed deposits',
     fdMenu: { new: 'Create new FD', active: 'Active FD accounts', payouts: 'FD periodic payout', log: 'Interest payout logs', premature: 'Premature closure', matured: 'Matured FD list', soon: 'Near maturity (alerts)' },
     vouchers: 'New voucher', heads: 'Account heads',
@@ -256,6 +257,7 @@ const en = {
     byBranch: 'Branches today', byStaff: 'Staff today', staff: 'Staff', count: 'Entries', recent: 'Latest transactions', dayBook: 'Day book',
   },
   activity: {
+    txnTitle: 'Transactions and changes', txnIntro: 'Money, members, FDs, approvals, day open/close, settings and prints: what was done, to which member, when, and from which device. Entries can never be changed or deleted.', seeLogins: 'Sign-ins and passwords are in Logins and security.',
     fullLog: 'Full log', 
     title: 'Activity log', intro: 'Every action by every user: what was done, to which member, when, and from which device. Entries can never be changed or deleted.',
     cat: { ALL: 'All', MONEY: 'Money', MEMBER: 'Members', APPROVAL: 'Approvals', DAY: 'Day open/close', SECURITY: 'Sign-in', USERS: 'Staff users', SETTINGS: 'Settings & exports', PRINT: 'Prints', OTHER: 'Other' },
@@ -270,7 +272,7 @@ const en = {
     shares_one: '1 share', shares_other: '{{count}} shares', switchedOn: 'switched on', switchedOff: 'switched off',
     doc: { PHOTO: 'Photo', SIGNATURE: 'Signature', AADHAAR: 'Aadhaar card', PAN: 'PAN card', VOTER: 'Voter ID', DL: 'Driving licence' },
     actions: {
-      LOGIN: 'Signed in', LOGIN_FAILED: 'Wrong password', PASSWORD_CHANGED: 'Changed password', DAY_OPEN: 'Opened the day', DAY_CLOSE: 'Closed the day',
+      LOGIN: 'Signed in', LOGOUT: 'Signed out', LOGIN_FAILED: 'Sign-in failed', ACCOUNT_LOCKED: 'Account locked', PASSWORD_CHANGED: 'Changed password', DAY_OPEN: 'Opened the day', DAY_CLOSE: 'Closed the day',
       SETTING_CHANGED: 'Changed a setting', MEMBERS_EXPORTED: 'Downloaded member list', AUDIT_EXPORTED: 'Downloaded activity log', RECEIPT_PRINTED: 'Printed a receipt',
       FD_OPENED: 'Opened an FD', FD_CLOSED: 'Closed an FD', FD_RENEWED: 'Renewed an FD', FD_INTEREST_PAID: 'Paid FD interest',
       OPENING_SAVED: 'Saved opening balances', MEMBERS_IMPORTED: 'Brought in members', MEMBERS_IMPORT_CLEARED: 'Removed imported members', OPENING_POSTED: 'Posted opening balances', BRANCH_ADDED: 'Added a branch',
@@ -278,6 +280,20 @@ const en = {
       USER_CREATED: 'Added a staff user', USER_UPDATED: 'Changed a staff user', USER_LOCKED: 'Locked a staff user', USER_UNLOCKED: 'Unlocked a staff user',
       USER_DISABLED: 'Disabled a staff user', USER_ENABLED: 'Enabled a staff user', PASSWORD_RESET: 'Reset a password', DRAWER_OPENED: 'Gave a cash drawer',
     },
+  },
+  logins: {
+    title: 'Logins and security',
+    intro: 'Who signed in and out, failed sign-ins and why, password changes and resets, and changes to staff accounts.',
+    seeTxns: 'Money and member changes are in Transactions and changes.',
+    cat: { ALL: 'All', SIGNIN: 'Sign-in and sign-out', FAILED: 'Failed and locked', PASSWORD: 'Passwords', USERS: 'Staff accounts' },
+    accounts: 'Staff accounts', manageStaff: 'Manage staff users', staff: 'Staff', state: 'Status', active: 'Active', locked: 'Locked', disabled: 'Disabled',
+    lastSignIn: 'Last sign-in', failedNow: 'Wrong passwords in a row', passwordSet: 'Password last set', mustChange: 'Must change at next sign-in', never: 'Never',
+    lockedNow_one: '1 staff account is locked after too many wrong passwords: {{names}}', lockedNow_other: '{{count}} staff accounts are locked after too many wrong passwords: {{names}}',
+    unlockThere: 'Unlock in Staff users', event: 'Event', ip: 'IP address', device: 'Device',
+    search: 'Staff name, username tried, or IP address', noSuchUser: 'No such user',
+    reasons: { WRONG_PASSWORD: 'Wrong password', UNKNOWN_USER: 'Username does not exist', LOCKED: 'Tried while the account was locked', INACTIVE: 'Account is disabled', USER: 'Signed out', IDLE: 'Signed out after 20 minutes without use' },
+    lockedAfter_one: 'after 1 wrong password', lockedAfter_other: 'after {{count}} wrong passwords in a row',
+    footnote: 'Five wrong passwords in a row lock the account until an administrator or manager unlocks it. Click a staff account above to see only their entries.',
   },
   fd: {
     title: 'Fixed deposits', listIntro: 'Every FD of this branch: running, maturing soon, due for payment, and closed.',

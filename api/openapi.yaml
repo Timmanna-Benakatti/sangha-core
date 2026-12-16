@@ -692,9 +692,17 @@ components:
     get:
       summary: "Landing page: cash in/out for the day (drawer lines), by type, 30-day trend, branches, staff, position, things needing attention, latest vouchers. date (default the open day), allBranches (managers and auditors)"
       responses: { '200': { description: Dashboard }, '403': { description: All-branches view not allowed } }
+  /audit/accounts:
+    get:
+      summary: "Staff accounts for the login log: status, wrong passwords in a row, last sign-in, password last set (needs audit.view); locked accounts first"
+      responses: { '200': { description: Accounts } }
+  /auth/logout:
+    post:
+      summary: "Record signing out; reason USER or IDLE (signed out by the idle timer)"
+      responses: { '204': { description: Recorded } }
   /audit:
     get:
-      summary: "Activity log (needs audit.view): from, to (default last 7 days), category (MONEY, MEMBER, APPROVAL, DAY, SECURITY, SETTINGS, PRINT), userId, memberId, q, allBranches; with member, voucher, amount, IP and device"
+      summary: "Activity logs (needs audit.view). log=ACTIVITY (default; categories MONEY, MEMBER, APPROVAL, DAY, SETTINGS, PRINT, OTHER) or log=ACCESS (categories SIGNIN, FAILED, PASSWORD, USERS). Also from, to (default last 7 days), category, userId, memberId, q, allBranches; with member, voucher, amount, IP and device"
       responses: { '200': { description: Page of entries with category counts }, '403': { description: Not allowed } }
   /audit/export:
     get:

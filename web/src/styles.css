@@ -777,3 +777,8 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
   .fd-bond-ref { font-size: 9px; margin-top: 2px; }
   .fd-bond-frame, .fd-bond-table th, .fd-tile { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Login and security log */
+.login-unknown { color: #B3261E; font-weight: 500; }
+.row-alert > td { background: #FDF3F2 !important; }
+.tab-count.is-alert { background: #FBE3E0; color: #B3261E; }

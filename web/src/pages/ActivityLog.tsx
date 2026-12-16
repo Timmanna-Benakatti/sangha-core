@@ -12,13 +12,12 @@ import { useErrorText, useLocalName } from '../i18n'
 import { activityDetails, shortDevice } from '../lib/activityText'
 import { formatMoney } from '../lib/money'
 
-const CATS: (AuditCategory | 'ALL')[] = ['ALL', 'MONEY', 'MEMBER', 'APPROVAL', 'DAY', 'SECURITY', 'USERS', 'SETTINGS', 'PRINT']
+const CATS: (AuditCategory | 'ALL')[] = ['ALL', 'MONEY', 'MEMBER', 'APPROVAL', 'DAY', 'SETTINGS', 'PRINT']
 const TAG: Record<AuditCategory, string> = {
-  MONEY: 'green', MEMBER: 'blue', APPROVAL: 'gold', DAY: 'cyan', SECURITY: 'volcano', USERS: 'magenta', SETTINGS: 'purple', PRINT: 'default', OTHER: 'default',
+  MONEY: 'green', MEMBER: 'blue', APPROVAL: 'gold', DAY: 'cyan', SETTINGS: 'purple', PRINT: 'default', OTHER: 'default',
 }
 const PAGE = 50
-// Routine sign-ins stay grey so the eye goes to failed passwords and to money
-const tagColor = (e: AuditEntry) => e.action === 'LOGIN' ? 'default' : e.action === 'LOGIN_FAILED' ? 'red' : TAG[e.category]
+const tagColor = (e: AuditEntry) => TAG[e.category as AuditCategory] ?? 'default'
 
 /**
  * Who did what, when, to which member, and from which device. Every action that touches money or
@@ -89,8 +88,8 @@ export default function ActivityLog() {
     <div className="page page-wide">
       <div className="members-head">
         <div>
-          <h1 className="page-title" style={{ margin: 0 }}>{t('activity.title')}</h1>
-          <p className="muted" style={{ margin: '4px 0 0' }}>{t('activity.intro')}</p>
+          <h1 className="page-title" style={{ margin: 0 }}>{t('activity.txnTitle')}</h1>
+          <p className="muted" style={{ margin: '4px 0 0' }}>{t('activity.txnIntro')} <Link to="/activity/logins">{t('activity.seeLogins')}</Link></p>
         </div>
         <Space wrap>
           {check.data && (check.data.firstBrokenId === null

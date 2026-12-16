@@ -51,7 +51,11 @@ export function activityDetails(action: string, detailsJson: string | null, t: T
   const roles = str(get(d, 'roles')); if (roles) parts.push(roles.split(', ').map(r => t(`roles.${r}`, { defaultValue: r })).join(', '))
   const drawer = str(get(d, 'drawer')); if (drawer) parts.push(t('users.drawerNo', { no: drawer }))
   const text = str(get(d, 'text')); if (text) parts.push(`“${text}”`)
-  const reason = str(get(d, 'reason')); if (reason) parts.push(`${t('closure.reason')}: ${reason}`)
+  const reason = str(get(d, 'reason'))
+  if (reason === 'USER' && action === 'LOGOUT') { /* an ordinary sign-out needs no note */ }
+  else if (reason && (action === 'LOGIN_FAILED' || action === 'LOGOUT')) parts.push(t(`logins.reasons.${reason}`, { defaultValue: reason }))
+  else if (reason) parts.push(`${t('closure.reason')}: ${reason}`)
+  const attempts = get(d, 'attempts'); if (typeof attempts === 'number' && action === 'ACCOUNT_LOCKED') parts.push(t('logins.lockedAfter', { count: attempts }))
   const kind = str(get(d, 'kind')); if (kind && action.startsWith('DOCUMENT')) parts.push(t(`activity.doc.${kind}`, { defaultValue: kind }))
   if (kind && (action === 'VOUCHER_POSTED' || action === 'APPROVAL_REQUESTED')) parts.unshift(t(`vouchers.kinds.${kind}`, { defaultValue: kind }))
   const party = str(get(d, 'party')); if (party) parts.push(party)

@@ -18,6 +18,7 @@ public sealed record LoginRequest(string Sangha, string Username, string Passwor
 public sealed record OpenDayRequest(DateOnly BusinessDate);
 public sealed record ReasonRequest(string Reason);
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+public sealed record LogoutRequest(string? Reason);
 
 public static class Endpoints
 {
@@ -41,16 +42,26 @@ public static class Endpoints
             if (user is null)
             {
                 // Unknown usernames are logged too: many of them in a row means someone is guessing
-                await Audit.WriteAsync(conn, null, (long?)null, null, "LOGIN_FAILED", details: new { username = req.Username.Trim()[..Math.Min(60, req.Username.Trim().Length)] });
+                await Audit.WriteAsync(conn, null, (long?)null, null, "LOGIN_FAILED",
+                    details: new { reason = "UNKNOWN_USER", username = req.Username.Trim()[..Math.Min(60, req.Username.Trim().Length)] });
                 throw invalid;
             }
             if (user.Status == "LOCKED")
+            {
+                await Audit.WriteAsync(conn, null, user.Id, null, "LOGIN_FAILED", details: new { reason = "LOCKED" });
                 throw new DomainException("ACCOUNT_LOCKED", "Too many wrong passwords; ask the administrator to unlock your account", 423);
-            if (user.Status != "ACTIVE") throw invalid;
+            }
+            if (user.Status != "ACTIVE")
+            {
+                await Audit.WriteAsync(conn, null, user.Id, null, "LOGIN_FAILED", details: new { reason = "INACTIVE" });
+                throw invalid;
+            }
             if (!Passwords.Verify(user.PasswordHash, req.Password))
             {
-                await IdentityStore.RecordFailedLoginAsync(conn, user.Id);
-                await Audit.WriteAsync(conn, null, user.Id, null, "LOGIN_FAILED");
+                var locked = await IdentityStore.RecordFailedLoginAsync(conn, user.Id);
+                await Audit.WriteAsync(conn, null, user.Id, null, "LOGIN_FAILED", details: new { reason = "WRONG_PASSWORD" });
+                if (locked)
+                    await Audit.WriteAsync(conn, null, user.Id, null, "ACCOUNT_LOCKED", details: new { attempts = IdentityStore.MaxFailedLogins });
                 throw invalid;
             }
             await IdentityStore.RecordSuccessfulLoginAsync(conn, user.Id);
@@ -70,6 +81,15 @@ public static class Endpoints
         }).AllowAnonymous().RequireRateLimiting("login");
 
         var secured = api.MapGroup("").RequireAuthorization();
+
+        // Signing out (or being signed out after being idle) is recorded; the token simply expires
+        secured.MapPost("/auth/logout", async (LogoutRequest? req, ApiContext ctx) =>
+        {
+            var conn = await ctx.ConnectionAsync();
+            var reason = req?.Reason?.ToUpperInvariant() == "IDLE" ? "IDLE" : "USER";
+            await Audit.WriteAsync(conn, null, ctx.UserId, null, "LOGOUT", details: new { reason });
+            return Results.NoContent();
+        });
 
         secured.MapPost("/auth/change-password", async (ChangePasswordRequest req, ApiContext ctx) =>
         {
@@ -505,19 +525,27 @@ public static class Endpoints
         });
 
         secured.MapGet("/audit", async (DateOnly? from, DateOnly? to, string? category, long? userId, long? memberId, string? q,
-            bool? allBranches, int? page, int? pageSize, ApiContext ctx) =>
+            bool? allBranches, string? log, int? page, int? pageSize, ApiContext ctx) =>
         {
             var (conn, rc) = await ctx.ForBranchAsync();
             return Results.Ok(await AuditService.ListAsync(conn, rc,
-                new AuditFilter(from, to, category, userId, memberId, q, allBranches ?? false), page ?? 1, pageSize ?? 50));
+                new AuditFilter(from, to, category, userId, memberId, q, allBranches ?? false, log), page ?? 1, pageSize ?? 50));
+        });
+
+        secured.MapGet("/audit/accounts", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await AuditService.AccountsAsync(conn, rc));
         });
 
         secured.MapGet("/audit/export", async (DateOnly? from, DateOnly? to, string? category, long? userId, long? memberId, string? q,
-            bool? allBranches, ApiContext ctx) =>
+            bool? allBranches, string? log, ApiContext ctx) =>
         {
             var (conn, rc) = await ctx.ForBranchAsync();
-            var csv = await AuditService.ExportCsvAsync(conn, rc, new AuditFilter(from, to, category, userId, memberId, q, allBranches ?? false));
-            return Results.File(csv, "text/csv; charset=utf-8", $"activity-{DateTime.Now:yyyyMMdd-HHmm}.csv");
+            var filter = new AuditFilter(from, to, category, userId, memberId, q, allBranches ?? false, log);
+            var csv = await AuditService.ExportCsvAsync(conn, rc, filter);
+            var name = AuditService.IsAccessLog(filter) ? "logins" : "activity";
+            return Results.File(csv, "text/csv; charset=utf-8", $"{name}-{DateTime.Now:yyyyMMdd-HHmm}.csv");
         });
 
         secured.MapGet("/audit/verify", async (ApiContext ctx) =>

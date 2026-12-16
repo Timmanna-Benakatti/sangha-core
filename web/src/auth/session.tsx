@@ -12,7 +12,7 @@ interface SessionValue {
   auth: LoginResponse | null
   branch: BranchAccess | null
   signIn: (res: LoginResponse) => void
-  signOut: () => void
+  signOut: (reason?: 'USER' | 'IDLE') => void
   passwordChanged: () => void
   selectBranch: (id: number) => void
   can: (permission: string) => boolean
@@ -41,13 +41,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [auth, branchId],
   )
 
-  const signOut = useCallback(() => {
+  const token = auth?.token
+  const signOut = useCallback((reason?: 'USER' | 'IDLE') => {
+    // Record the sign-out (and whether the idle timer did it) while the token still works; never wait for it
+    if (reason && token)
+      void fetch('/api/auth/logout', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ reason }) }).catch(() => {})
     sessionStorage.removeItem(KEY)
     sessionStorage.removeItem(BRANCH_KEY)
     configureApi('', 0, () => {})
     queryClient.clear()
     setAuth(null)
-  }, [queryClient])
+  }, [queryClient, token])
 
   // Keep the API client pointed at the current token and branch
   configureApi(auth?.token ?? '', branch?.id ?? 0, signOut)

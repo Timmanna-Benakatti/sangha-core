@@ -52,13 +52,15 @@ public static class IdentityStore
         conn.QuerySingleAsync<SanghaProfile>(
             "SELECT code AS \"Code\", name_en AS \"NameEn\", name_kn AS \"NameKn\" FROM sangha_profile");
 
-    public static Task RecordFailedLoginAsync(NpgsqlConnection conn, long userId) =>
-        conn.ExecuteAsync(
+    /// <summary>Counts a wrong password; returns true when this one locked the account.</summary>
+    public static async Task<bool> RecordFailedLoginAsync(NpgsqlConnection conn, long userId) =>
+        await conn.ExecuteScalarAsync<string>(
             """
             UPDATE app_user SET failed_logins = failed_logins + 1,
                    status = CASE WHEN failed_logins + 1 >= @max THEN 'LOCKED' ELSE status END
              WHERE id = @userId
-            """, new { userId, max = MaxFailedLogins });
+            RETURNING status
+            """, new { userId, max = MaxFailedLogins }) == "LOCKED";
 
     public static Task RecordSuccessfulLoginAsync(NpgsqlConnection conn, long userId) =>
         conn.ExecuteAsync("UPDATE app_user SET failed_logins = 0, last_login_at = now() WHERE id = @userId", new { userId });

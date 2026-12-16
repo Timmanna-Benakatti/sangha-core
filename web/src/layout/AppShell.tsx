@@ -35,7 +35,7 @@ export function DayStrip() {
 // A counter PC is often left signed in; sign out after this long without a key press, click or touch
 const IDLE_MINUTES = 20
 
-function useIdleSignOut(signOut: () => void, notice: () => void) {
+function useIdleSignOut(signOut: (reason: 'IDLE') => void, notice: () => void) {
   const last = useRef(0)
   useEffect(() => {
     last.current = Date.now()
@@ -43,7 +43,7 @@ function useIdleSignOut(signOut: () => void, notice: () => void) {
     const events = ['keydown', 'pointerdown', 'wheel', 'touchstart'] as const
     events.forEach(e => window.addEventListener(e, touch, { passive: true }))
     const timer = window.setInterval(() => {
-      if (Date.now() - last.current > IDLE_MINUTES * 60_000) { notice(); signOut() }
+      if (Date.now() - last.current > IDLE_MINUTES * 60_000) { notice(); signOut('IDLE') }
     }, 30_000)
     return () => { events.forEach(e => window.removeEventListener(e, touch)); window.clearInterval(timer) }
   }, [signOut, notice])
@@ -62,12 +62,14 @@ export default function AppShell() {
   })
   const nav = useNavigate()
   const location = useLocation()
-  const [openKeys, setOpenKeys] = useState<string[]>(() => location.pathname.startsWith('/fd') ? ['fd-menu'] : [])
+  const sectionOf = (path: string) => path.startsWith('/fd') ? 'fd-menu' : path.startsWith('/activity') ? 'activity-menu' : null
+  const [openKeys, setOpenKeys] = useState<string[]>(() => { const k = sectionOf(location.pathname); return k ? [k] : [] })
   // Arriving on an FD screen (from a link or after sign-in) opens the FD menu
   const [seenPath, setSeenPath] = useState(location.pathname)
   if (seenPath !== location.pathname) {
     setSeenPath(location.pathname)
-    if (location.pathname.startsWith('/fd') && !openKeys.includes('fd-menu')) setOpenKeys([...openKeys, 'fd-menu'])
+    const k = sectionOf(location.pathname)
+    if (k && !openKeys.includes(k)) setOpenKeys([...openKeys, k])
   }
   const screens = Grid.useBreakpoint()
   const { modal } = App.useApp()
@@ -104,7 +106,13 @@ export default function AppShell() {
     can('report.view') && { key: '/books/heads', icon: <PartitionOutlined />, label: t('nav.heads') },
     can('report.view') && { key: '/reports/trial-balance', icon: <AuditOutlined />, label: t('nav.trialBalance') },
     can('report.view') && { key: '/reports/day-book', icon: <BookOutlined />, label: t('nav.dayBook') },
-    can('audit.view') && { key: '/activity', icon: <HistoryOutlined />, label: t('nav.activity') },
+    can('audit.view') && {
+      key: 'activity-menu', icon: <HistoryOutlined />, label: t('nav.activity'),
+      children: [
+        { key: '/activity', label: t('nav.activityMenu.txns') },
+        { key: '/activity/logins', label: t('nav.activityMenu.logins') },
+      ],
+    },
     can('user.manage') && { key: '/settings/users', icon: <IdcardOutlined />, label: t('nav.users') },
     can('settings.edit') && { key: '/settings', icon: <SettingOutlined />, label: t('nav.settings') },
   ].filter(Boolean) as MenuItem[]
@@ -122,7 +130,8 @@ export default function AppShell() {
       <Sider width={236} breakpoint="lg" collapsedWidth={screens.xs ? 0 : 72}
         onCollapse={collapsed => {
           // A collapsed menu forgets its open sections; on expanding, open the FD section again when on an FD screen
-          if (!collapsed && location.pathname.startsWith('/fd')) setOpenKeys(k => k.includes('fd-menu') ? k : [...k, 'fd-menu'])
+          const section = sectionOf(location.pathname)
+          if (!collapsed && section) setOpenKeys(k => k.includes(section) ? k : [...k, section])
         }}>
         <div className="brand">
           <div className="brand-name">{name(auth?.sangha.nameEn, auth?.sangha.nameKn)}</div>
@@ -164,7 +173,7 @@ export default function AppShell() {
                   onClick: () => setLanguage(i18n.language === 'kn' ? 'en' : 'kn'),
                 }]),
                 { key: 'password', icon: <KeyOutlined />, label: t('nav.changePassword'), onClick: () => nav('/account/password') },
-                { key: 'out', icon: <LogoutOutlined />, label: t('nav.signOut'), onClick: signOut },
+                { key: 'out', icon: <LogoutOutlined />, label: t('nav.signOut'), onClick: () => signOut('USER') },
               ],
             }}
           >

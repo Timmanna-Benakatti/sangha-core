@@ -164,13 +164,18 @@ export interface Dashboard {
 }
 
 // ---------- Activity log ----------
-export type AuditCategory = 'MONEY' | 'MEMBER' | 'APPROVAL' | 'DAY' | 'SECURITY' | 'USERS' | 'SETTINGS' | 'PRINT' | 'OTHER'
+export type AuditCategory = 'MONEY' | 'MEMBER' | 'APPROVAL' | 'DAY' | 'SETTINGS' | 'PRINT' | 'OTHER'
+export type AccessCategory = 'SIGNIN' | 'FAILED' | 'PASSWORD' | 'USERS'
+export interface StaffAccount {
+  id: number; name: string; username: string; status: 'ACTIVE' | 'LOCKED' | 'DISABLED' | string; failedLogins: number
+  lastLoginAt: string | null; passwordChangedAt: string | null; mustChangePassword: boolean; roles: string | null
+}
 export interface AuditEntry {
-  id: number; at: string; action: string; category: AuditCategory; userId: number | null; userName: string | null; role: Role | null
+  id: number; at: string; action: string; category: AuditCategory | AccessCategory; userId: number | null; userName: string | null; role: Role | null
   branchNameEn: string | null; branchNameKn: string | null; memberId: number | null; memberNo: string | null; memberName: string | null
   voucherId: number | null; voucherNo: string | null; amount: Money | null; details: string | null; clientIp: string | null; device: string | null
 }
-export interface AuditPage { items: AuditEntry[]; total: number; categoryCounts: Record<AuditCategory, number> }
+export interface AuditPage { items: AuditEntry[]; total: number; categoryCounts: Record<string, number> }
 
 export type UserStatus = 'ACTIVE' | 'LOCKED' | 'DISABLED'
 export interface StaffRole { branchId: number; branchCode: string; branchNameEn: string; branchNameKn: string; role: Role }

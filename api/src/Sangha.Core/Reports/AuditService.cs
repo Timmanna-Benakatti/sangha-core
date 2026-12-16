@@ -6,8 +6,16 @@ using Sangha.Core.Ledger;
 
 namespace Sangha.Core.Reports;
 
-/// <summary>Filters for the activity log. Empty means any.</summary>
-public sealed record AuditFilter(DateOnly? From, DateOnly? To, string? Category, long? UserId, long? MemberId, string? Q, bool AllBranches);
+/// <summary>
+/// Filters for the logs. Empty means any. Log picks which of the two logs: ACTIVITY (money, members, approvals,
+/// the day, settings, printing) or ACCESS (sign-ins, failed attempts, passwords, staff accounts).
+/// </summary>
+public sealed record AuditFilter(DateOnly? From, DateOnly? To, string? Category, long? UserId, long? MemberId, string? Q, bool AllBranches,
+    string? Log = null);
+
+/// <summary>A staff account as the login log shows it: when they last signed in and how their password stands.</summary>
+public sealed record StaffAccount(long Id, string Name, string Username, string Status, int FailedLogins, DateTime? LastLoginAt,
+    DateTime? PasswordChangedAt, bool MustChangePassword, string? Roles);
 
 public sealed record AuditEntry(long Id, DateTime At, string Action, string Category, long? UserId, string? UserName, string? Role,
     string? BranchNameEn, string? BranchNameKn, long? MemberId, string? MemberNo, string? MemberName,
@@ -19,7 +27,13 @@ public sealed record StaffOption(long Id, string Name);
 
 public static class AuditService
 {
-    public static readonly string[] Categories = ["MONEY", "MEMBER", "APPROVAL", "DAY", "SECURITY", "USERS", "SETTINGS", "PRINT", "OTHER"];
+    /// <summary>Categories of the transactions log.</summary>
+    public static readonly string[] ActivityCategories = ["MONEY", "MEMBER", "APPROVAL", "DAY", "SETTINGS", "PRINT", "OTHER"];
+    /// <summary>Categories of the login and security log.</summary>
+    public static readonly string[] AccessCategories = ["SIGNIN", "FAILED", "PASSWORD", "USERS"];
+
+    public static bool IsAccessLog(AuditFilter f) => string.Equals(f.Log, "ACCESS", StringComparison.OrdinalIgnoreCase);
+    private static string[] CategoriesOf(AuditFilter f) => IsAccessLog(f) ? AccessCategories : ActivityCategories;
 
     // Everything is derived in one CTE so filters, counts and the page all agree
     private const string Base =
@@ -31,8 +45,10 @@ public static class AuditService
                    WHEN a.action IN ('MEMBER_ADMITTED','MEMBER_UPDATED','MEMBER_NOTE','DOCUMENT_ADDED','DOCUMENT_REPLACED','CLOSURE_REQUESTED') THEN 'MEMBER'
                    WHEN a.action LIKE 'APPROVAL_%' THEN 'APPROVAL'
                    WHEN a.action IN ('DAY_OPEN','DAY_CLOSE') THEN 'DAY'
-                   WHEN a.action IN ('LOGIN','LOGIN_FAILED','PASSWORD_CHANGED') THEN 'SECURITY'
-                   WHEN a.action LIKE 'USER_%' OR a.action IN ('PASSWORD_RESET','DRAWER_OPENED') THEN 'USERS'
+                   WHEN a.action IN ('LOGIN','LOGOUT') THEN 'SIGNIN'
+                   WHEN a.action IN ('LOGIN_FAILED','ACCOUNT_LOCKED') THEN 'FAILED'
+                   WHEN a.action IN ('PASSWORD_CHANGED','PASSWORD_RESET') THEN 'PASSWORD'
+                   WHEN a.action LIKE 'USER_%' OR a.action = 'DRAWER_OPENED' THEN 'USERS'
                    WHEN a.action IN ('SETTING_CHANGED','MEMBERS_EXPORTED','AUDIT_EXPORTED','HEAD_ADDED','HEAD_UPDATED','BRANCH_ADDED','OPENING_SAVED','MEMBERS_IMPORTED','MEMBERS_IMPORT_CLEARED') THEN 'SETTINGS'
                    WHEN a.action = 'RECEIPT_PRINTED' THEN 'PRINT'
                    ELSE 'OTHER' END AS category,
@@ -56,7 +72,8 @@ public static class AuditService
 
     private const string Where =
         """
-         WHERE (@memberId::bigint IS NULL OR e.member_id = @memberId::bigint)
+         WHERE e.category = ANY(@logCategories)
+           AND (@memberId::bigint IS NULL OR e.member_id = @memberId::bigint)
            AND (@q = '' OR m.name_en ILIKE @contains OR m.member_no ILIKE @prefix OR e.v_no ILIKE @contains
                 OR u.full_name ILIKE @contains OR e.details::text ILIKE @contains)
         """;
@@ -78,7 +95,7 @@ public static class AuditService
 
         var counts = (await conn.QueryAsync<(string Category, int Count)>(
             Base + "SELECT e.category, count(*)::int" + Joins + Where + " GROUP BY e.category", args)).ToDictionary(c => c.Category, c => c.Count);
-        foreach (var c in Categories) counts.TryAdd(c, 0);
+        foreach (var c in CategoriesOf(f)) counts.TryAdd(c, 0);
 
         var catWhere = " AND (@category::text IS NULL OR e.category = @category::text)";
         var total = await conn.ExecuteScalarAsync<int>(Base + "SELECT count(*)::int" + Joins + Where + catWhere, args);
@@ -110,6 +127,21 @@ public static class AuditService
         return new AuditCheck(r.Checked, r.FirstBroken);
     }
 
+    /// <summary>Every staff account with its last sign-in, failed attempts and password state, for the login log.</summary>
+    public static async Task<IReadOnlyList<StaffAccount>> AccountsAsync(NpgsqlConnection conn, RequestContext ctx)
+    {
+        ctx.Require("audit.view");
+        return (await conn.QueryAsync<StaffAccount>(
+            """
+            SELECT u.id AS "Id", coalesce(u.full_name, u.username) AS "Name", u.username AS "Username", u.status AS "Status",
+                   u.failed_logins::int AS "FailedLogins", u.last_login_at AS "LastLoginAt", u.password_changed_at AS "PasswordChangedAt",
+                   u.must_change_password AS "MustChangePassword",
+                   (SELECT string_agg(DISTINCT r.role_code, ',') FROM user_branch_role r WHERE r.user_id = u.id) AS "Roles"
+              FROM app_user u
+             ORDER BY (u.status = 'LOCKED') DESC, u.failed_logins DESC, u.last_login_at DESC NULLS LAST, 2
+            """)).ToList();
+    }
+
     public static async Task<IReadOnlyList<StaffOption>> StaffAsync(NpgsqlConnection conn, RequestContext ctx)
     {
         ctx.Require("audit.view");
@@ -128,7 +160,7 @@ public static class AuditService
         foreach (var r in rows)
             sb.AppendLine(string.Join(',', new[] { r.Id.ToString(), r.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"), r.Category, r.Action,
                 r.UserName, r.Role, r.BranchNameEn, r.MemberNo, r.MemberName, r.VoucherNo, r.Amount?.ToString("0.00"), r.Details, r.ClientIp, r.Device }.Select(Csv)));
-        await Audit.WriteAsync(conn, null, ctx, "AUDIT_EXPORTED", null, null, new { rows = rows.Count, filter = f });
+        await Audit.WriteAsync(conn, null, ctx, "AUDIT_EXPORTED", null, null, new { rows = rows.Count, log = IsAccessLog(f) ? "ACCESS" : "ACTIVITY", filter = f });
         return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(sb.ToString())];
     }
 
@@ -141,7 +173,7 @@ public static class AuditService
         if (from > to) throw new DomainException("VALIDATION", "from date is after to date");
         if (f.MemberId is null && to.DayNumber - from.DayNumber > 366) throw new DomainException("VALIDATION", "choose at most one year at a time");
         var category = f.Category?.Trim().ToUpperInvariant() is { Length: > 0 } c && c != "ALL" ? c : null;
-        if (category is not null && !Categories.Contains(category)) throw new DomainException("VALIDATION", "unknown category");
+        if (category is not null && !CategoriesOf(f).Contains(category)) throw new DomainException("VALIDATION", "unknown category");
         var q = (f.Q ?? "").Trim();
         // Dates are the sangha's local days (India), stored as UTC instants
         var ist = TimeSpan.FromHours(5.5);
@@ -149,7 +181,7 @@ public static class AuditService
         {
             fromTs = new DateTimeOffset(from.ToDateTime(TimeOnly.MinValue), ist).UtcDateTime,
             toTs = new DateTimeOffset(to.AddDays(1).ToDateTime(TimeOnly.MinValue), ist).UtcDateTime,
-            allBranches = f.AllBranches, branchId = ctx.BranchId, userId = f.UserId, memberId = f.MemberId, category,
+            allBranches = f.AllBranches, branchId = ctx.BranchId, userId = f.UserId, memberId = f.MemberId, category, logCategories = CategoriesOf(f),
             q, contains = "%" + q + "%", prefix = q + "%", offset, pageSize
         };
     }

@@ -119,7 +119,7 @@ public sealed class UserAdminTests(UsersFixture api) : IClassFixture<UsersFixtur
         var (auditor, _) = await CreateAsync(admin, "AUDITOR");
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.PostAsJsonAsync($"/api/users/{auditor.GetProperty("id").GetInt64()}/drawers", new { branchId = 1 })).StatusCode);
 
-        var log = await (await admin.GetAsync("/api/audit?category=USERS")).BodyAsync();
+        var log = await (await admin.GetAsync("/api/audit?log=ACCESS&category=USERS")).BodyAsync();
         Assert.Contains(log.GetProperty("items").EnumerateArray(), i => i.GetProperty("action").GetString() == "DRAWER_OPENED");
     }
 }

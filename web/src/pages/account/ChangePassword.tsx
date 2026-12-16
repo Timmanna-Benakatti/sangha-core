@@ -64,7 +64,7 @@ export default function ChangePassword({ forced = false }: { forced?: boolean })
         </Form.Item>
         <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}>
           {forced
-            ? <Button onClick={signOut}>{t('nav.signOut')}</Button>
+            ? <Button onClick={() => signOut('USER')}>{t('nav.signOut')}</Button>
             : <Button onClick={() => nav(-1)}>{t('common.cancel')}</Button>}
           <Button type="primary" htmlType="submit" loading={save.isPending}>{t('password.save')}</Button>
         </div>
