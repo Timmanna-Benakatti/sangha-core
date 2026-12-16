@@ -20,7 +20,7 @@ export type RegisterKind = 'active' | 'premature' | 'matured' | 'soon'
 
 const TABS: Record<RegisterKind, FdListView[]> = {
   active: ['ACTIVE', 'CLOSED', 'ALL'],
-  premature: ['RUNNING', 'PREMATURE'],
+  premature: ['PREMATURE'],
   matured: ['MATURED', 'PAID'],
   soon: ['SOON'],
 }
@@ -67,13 +67,25 @@ export default function FdRegister({ kind }: { kind: RegisterKind }) {
 
   const exportCsv = () => {
     if (!d) return
+    if (kind === 'premature') {
+      const head = [t('fd.member'), t('fd.memberNo'), t('fd.fdNo'), t('fd.scheme'), t('fd.rate'), t('fd.principal'), t('fd.opens'), t('fd.closedOnCol'),
+        t('fd.ce.heldDays'), t('fd.period'), t('fd.ce.wasDue'), t('fd.ce.interestEarned'), t('fd.ce.paid'), t('fd.paidInto'), t('fd.ce.closedBy')]
+      const rows = d.items.map(r => [name(r.memberName, r.memberNameKn), r.memberNo, r.accountNo, name(r.schemeNameEn, r.schemeNameKn), Number(r.rate).toFixed(2),
+        r.principal, dayjs(r.openedOn).format('DD-MM-YYYY'), r.closedOn ? dayjs(r.closedOn).format('DD-MM-YYYY') : '', String(heldDays(r)), String(r.tenureDays),
+        dayjs(r.maturityDate).format('DD-MM-YYYY'), r.interestPaid, r.paidAtClosure ?? '', viaText(r), r.closedBy ?? ''])
+      download([head, ...rows])
+      return
+    }
     const head = [t('fd.member'), t('fd.memberNo'), t('fd.fdNo'), t('fd.opens'), t('fd.scheme'), t('fd.rate'), t('fd.principal'),
       t('fd.period'), t('fd.matures'), t('fd.maturityAmount'), t('fd.interestMode'), t('fd.status'), t('fd.closedOnCol'), t('fd.openedBy')]
     const rows = d.items.map(r => [name(r.memberName, r.memberNameKn), r.memberNo, r.accountNo, dayjs(r.openedOn).format('DD-MM-YYYY'),
       name(r.schemeNameEn, r.schemeNameKn), Number(r.rate).toFixed(2), r.principal, periodText(r.tenureDays, t),
       dayjs(r.maturityDate).format('DD-MM-YYYY'), r.maturityAmount, t(`fd.modes.${r.interestMode}`), statusText(r),
       r.closedOn ? dayjs(r.closedOn).format('DD-MM-YYYY') : '', r.openedBy ?? ''])
-    const csv = '﻿' + [head, ...rows].map(toCsvLine).join('\r\n') + '\r\n'
+    download([head, ...rows])
+  }
+  function download(lines: string[][]) {
+    const csv = '\uFEFF' + lines.map(toCsvLine).join('\r\n') + '\r\n'
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     a.download = `fd-${view.toLowerCase()}-${dayjs().format('YYYY-MM-DD')}.csv`
@@ -89,13 +101,52 @@ export default function FdRegister({ kind }: { kind: RegisterKind }) {
     return <Tag color={color}>{statusText(r)}</Tag>
   }
 
+  // Running FDs can be closed from the list: early (manager) before maturity, paid or renewed after it
   const action = (r: FdListItem) => {
-    if (view === 'RUNNING' && can('fd.close_early'))
-      return <Button size="small" danger onClick={e => { e.stopPropagation(); nav(`/fd/${r.accountNo}?close=1`) }}>{t('fd.closeEarly')}</Button>
-    if (view === 'MATURED' && can('txn.post'))
-      return <Button size="small" type="primary" onClick={e => { e.stopPropagation(); nav(`/fd/${r.accountNo}?close=1`) }}>{t('fd.payOrRenew')}</Button>
-    return null
+    if (r.status !== 'ACTIVE' || !d || kind === 'soon') return null
+    const go = (e: React.MouseEvent) => { e.stopPropagation(); nav(`/fd/${r.accountNo}?close=1`) }
+    if (r.maturityDate <= d.businessDate)
+      return can('txn.post') ? <Button size="small" type="primary" onClick={go}>{t('fd.payOrRenew')}</Button> : null
+    return can('fd.close_early') && kind === 'active' ? <Button size="small" danger onClick={go}>{t('fd.closeEarly')}</Button> : null
   }
+  const heldDays = (r: FdListItem) => r.closedOn ? dayjs(r.closedOn).diff(dayjs(r.openedOn), 'day') : 0
+  const viaText = (r: FdListItem) => r.paidVia === 'CASH' ? t('fd.viaCash') : r.paidVia === 'FD' ? t('fd.viaFd', { no: r.paidToAccountNo }) : r.paidToAccountNo ?? ''
+  const earlyTotals = kind === 'premature' && d ? {
+    paid: d.items.reduce((a, r) => a + Number(r.paidAtClosure ?? 0), 0),
+    interest: d.items.reduce((a, r) => a + Number(r.interestPaid), 0),
+  } : null
+
+  const memberCol = {
+    title: t('fd.member'), render: (_: unknown, r: FdListItem) => (
+      <div><Link to={`/members/${r.memberId}`} onClick={e => e.stopPropagation()}>{name(r.memberName, r.memberNameKn)}</Link>
+        <div className="num small muted">{r.memberNo}</div></div>
+    ),
+  }
+  const viewCol = {
+    title: '', align: 'right' as const, render: (_: unknown, r: FdListItem) => (
+      <Tooltip title={t('fd.view')}><Button size="small" shape="circle" icon={<EyeOutlined />} aria-label={t('fd.view')}
+        onClick={e => { e.stopPropagation(); nav(`/fd/${r.accountNo}`) }} /></Tooltip>
+    ),
+  }
+  const earlyColumns: ColumnsType<FdListItem> = [
+    memberCol,
+    { title: t('fd.fdNo'), render: (_, r) => <Link className="num" to={`/fd/${r.accountNo}`} onClick={e => e.stopPropagation()}>{r.accountNo}</Link> },
+    { title: t('fd.scheme'), render: (_, r) => <div>{name(r.schemeNameEn, r.schemeNameKn)}<div className="num small muted">{Number(r.rate).toFixed(2)}%</div></div> },
+    { title: t('fd.principal'), align: 'right', render: (_, r) => <span className="num">₹ {formatMoney(r.principal)}</span> },
+    { title: t('fd.opens'), render: (_, r) => <span className="num">{dayjs(r.openedOn).format('DD-MM-YYYY')}</span> },
+    {
+      title: t('fd.closedOnCol'), render: (_, r) => (
+        <div><span className="num">{r.closedOn ? dayjs(r.closedOn).format('DD-MM-YYYY') : ''}</span>
+          <div className="small muted">{t('fd.ce.heldOf', { held: heldDays(r), total: r.tenureDays })}</div></div>
+      ),
+    },
+    { title: t('fd.ce.wasDue'), render: (_, r) => <span className="num muted">{dayjs(r.maturityDate).format('DD-MM-YYYY')}</span> },
+    { title: t('fd.ce.interestEarned'), align: 'right', render: (_, r) => <span className="num">₹ {formatMoney(r.interestPaid)}</span> },
+    { title: t('fd.ce.paid'), align: 'right', render: (_, r) => <strong className="num">{r.paidAtClosure !== null ? `₹ ${formatMoney(r.paidAtClosure)}` : ''}</strong> },
+    { title: t('fd.paidInto'), render: (_, r) => <span className="num small">{viaText(r)}</span> },
+    { title: t('fd.ce.closedBy'), render: (_, r) => <span className="small">{r.closedBy}</span> },
+    viewCol,
+  ]
 
   const columns: ColumnsType<FdListItem> = [
     {
@@ -139,7 +190,8 @@ export default function FdRegister({ kind }: { kind: RegisterKind }) {
       <div className="members-head">
         <div>
           <h1 className="page-title" style={{ margin: 0 }}>{t(`fd.reg.${kind}.title`)}</h1>
-          <p className="muted" style={{ margin: '4px 0 0' }}>{t(`fd.reg.${kind}.intro`)}</p>
+          <p className="muted" style={{ margin: '4px 0 0' }}>{t(`fd.reg.${kind}.intro`)}
+            {kind === 'premature' && <> <Link to="/fd">{t('fd.ce.howTo')}</Link></>}</p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {kind === 'active' && can('settings.edit') && <Link to="/settings/fd-schemes"><Button>{t('fd.schemes')}</Button></Link>}
@@ -183,7 +235,12 @@ export default function FdRegister({ kind }: { kind: RegisterKind }) {
         <div className="fd-total">
           <span>{t('fd.found', { count: d.count })}</span>
           <span>{t('fd.principal')} <strong className="num">₹ {formatMoney(d.totalPrincipal)}</strong></span>
-          <span>{t('fd.maturityAmount')} <strong className="num">₹ {formatMoney(d.totalMaturity)}</strong></span>
+          {earlyTotals ? (
+            <>
+              <span>{t('fd.ce.interestEarned')} <strong className="num">₹ {formatMoney(earlyTotals.interest.toFixed(2))}</strong></span>
+              <span>{t('fd.ce.paid')} <strong className="num">₹ {formatMoney(earlyTotals.paid.toFixed(2))}</strong></span>
+            </>
+          ) : <span>{t('fd.maturityAmount')} <strong className="num">₹ {formatMoney(d.totalMaturity)}</strong></span>}
         </div>
       )}
 
@@ -221,7 +278,7 @@ export default function FdRegister({ kind }: { kind: RegisterKind }) {
         <Table<FdListItem> rowKey="accountNo" loading={list.isLoading} dataSource={d?.items} size="middle" scroll={{ x: 1100 }}
           pagination={(d?.items.length ?? 0) > 50 ? { pageSize: 50, showSizeChanger: false } : false}
           onRow={r => ({ onClick: () => nav(`/fd/${r.accountNo}`), style: { cursor: 'pointer' } })}
-          locale={{ emptyText: t(`fd.reg.${kind}.empty`) }} columns={columns} />
+          locale={{ emptyText: t(`fd.reg.${kind}.empty`) }} columns={kind === 'premature' ? earlyColumns : columns} />
       </Card>
       )}
     </div>

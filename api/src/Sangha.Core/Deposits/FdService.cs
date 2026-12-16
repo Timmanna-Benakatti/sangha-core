@@ -36,7 +36,8 @@ public sealed record FdTxn(long VoucherId, string VoucherNo, DateTimeOffset Post
 
 public sealed record FdListItem(string AccountNo, long MemberId, string MemberNo, string MemberName, string? MemberNameKn, string SchemeCode,
     string SchemeNameEn, string SchemeNameKn, decimal Principal, decimal Rate, string InterestMode, DateOnly OpenedOn, int TenureDays,
-    DateOnly MaturityDate, decimal MaturityAmount, decimal InterestPaid, string Status, DateOnly? ClosedOn, string? ClosureType, string? OpenedBy);
+    DateOnly MaturityDate, decimal MaturityAmount, decimal InterestPaid, string Status, DateOnly? ClosedOn, string? ClosureType, string? OpenedBy,
+    decimal? PaidAtClosure, string? PaidVia, string? PaidToAccountNo, string? ClosedBy);
 
 /// <summary>Filters for the FD registers. From/To are the opening date, or the closing date for the closed views.</summary>
 public sealed record FdListQuery(string? View = null, string? Q = null, long? MemberId = null, DateOnly? From = null, DateOnly? To = null,
@@ -343,10 +344,24 @@ public static class FdService
                    f.scheme_code AS "SchemeCode", sc.name_en AS "SchemeNameEn", sc.name_kn AS "SchemeNameKn", f.principal AS "Principal",
                    f.rate AS "Rate", f.interest_mode AS "InterestMode", f.opened_on AS "OpenedOn", f.tenure_days AS "TenureDays",
                    f.maturity_date AS "MaturityDate", f.maturity_amount AS "MaturityAmount", f.interest_paid AS "InterestPaid",
-                   f.status AS "Status", f.closed_on AS "ClosedOn", f.closure_type AS "ClosureType", u.full_name AS "OpenedBy"
+                   f.status AS "Status", f.closed_on AS "ClosedOn", f.closure_type AS "ClosureType", u.full_name AS "OpenedBy",
+                   -- What the closing voucher paid out: the deposit taken out of the FD plus the interest settled then
+                   CASE WHEN f.close_voucher_id IS NOT NULL THEN
+                     (SELECT coalesce(sum(l.debit - l.credit), 0) FROM voucher_line l WHERE l.voucher_id = f.close_voucher_id AND l.sub_account_id = s.id)
+                     + (SELECT coalesce(sum(l.debit - l.credit), 0) FROM voucher_line l WHERE l.voucher_id = f.close_voucher_id AND l.gl_code = @interestGl)
+                   END AS "PaidAtClosure",
+                   CASE WHEN pt.control_gl_code IS NULL THEN NULL WHEN pt.control_gl_code = @cashGl THEN 'CASH'
+                        WHEN pt.control_gl_code = @fdGl THEN 'FD' ELSE 'SB' END AS "PaidVia",
+                   CASE WHEN pt.control_gl_code = @cashGl THEN NULL ELSE pt.account_no END AS "PaidToAccountNo",
+                   cu.full_name AS "ClosedBy"
               FROM fd_account f JOIN sub_account s ON s.id = f.sub_account_id JOIN member m ON m.id = f.member_id
               JOIN fd_scheme sc ON sc.code = f.scheme_code
               LEFT JOIN voucher ov ON ov.id = f.open_voucher_id LEFT JOIN app_user u ON u.id = ov.maker_id
+              LEFT JOIN voucher cv ON cv.id = f.close_voucher_id LEFT JOIN app_user cu ON cu.id = cv.maker_id
+              LEFT JOIN LATERAL (
+                  SELECT ps.account_no, ps.control_gl_code FROM voucher_line l JOIN sub_account ps ON ps.id = l.sub_account_id
+                   WHERE l.voucher_id = f.close_voucher_id AND l.credit > 0 AND l.sub_account_id <> s.id AND l.gl_code <> @interestGl
+                   ORDER BY l.line_no LIMIT 1) pt ON f.close_voucher_id IS NOT NULL
              WHERE s.branch_id = @b AND {filter}
                AND (@memberId::bigint IS NULL OR f.member_id = @memberId::bigint)
                AND (@from::date IS NULL OR {dateCol} >= @from::date)
@@ -362,6 +377,7 @@ public static class FdService
             {
                 b = ctx.BranchId, day, soon, memberId = query.MemberId, from = query.From, to = query.To,
                 scheme = Blank(query.Scheme), mode = Blank(query.Mode), openedBy = query.OpenedBy, term, like = $"%{term}%",
+                interestGl = InterestGl, cashGl = CashGl, fdGl = FdGl,
             })).ToList();
         var counts = await conn.QuerySingleAsync<(int Active, int Soon, int Matured, int Closed, decimal Principal)>(
             """

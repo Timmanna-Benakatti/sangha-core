@@ -102,7 +102,14 @@ public sealed class FdTests(FdFixture api) : IClassFixture<FdFixture>
         Assert.Equal([fdNo], Nos(await (await manager.GetAsync("/api/fd?view=RUNNING&mode=CUMULATIVE&q=" + fdNo)).BodyAsync()));
         Assert.Equal([newNo], Nos(await (await manager.GetAsync("/api/fd?view=SOON&days=365")).BodyAsync()));
         Assert.Empty(Nos(await (await manager.GetAsync("/api/fd?view=SOON")).BodyAsync()));
-        Assert.Equal([misNo], Nos(await (await manager.GetAsync("/api/fd?view=PREMATURE")).BodyAsync()));
+        var early = (await (await manager.GetAsync("/api/fd?view=PREMATURE")).BodyAsync());
+        Assert.Equal([misNo], Nos(early));
+        var earlyRow = early.GetProperty("items")[0];
+        Assert.Equal(25000m + earned - 161.46m, Dec(earlyRow.GetProperty("paidAtClosure")));
+        Assert.Equal("SB", earlyRow.GetProperty("paidVia").GetString());
+        Assert.Equal("SB-KLD-000003", earlyRow.GetProperty("paidToAccountNo").GetString());
+        Assert.False(string.IsNullOrEmpty(earlyRow.GetProperty("closedBy").GetString()));
+        Assert.Equal(JsonValueKind.Null, bySchemeList.GetProperty("items")[0].GetProperty("paidVia").ValueKind);
         Assert.Equal([shortNo], Nos(await (await manager.GetAsync("/api/fd?view=PAID")).BodyAsync()));
         var cashierId = list.GetProperty("makers").EnumerateArray().Single(m => m.GetProperty("name").GetString() == bySchemeList.GetProperty("items")[0].GetProperty("openedBy").GetString()).GetProperty("id").GetInt64();
         Assert.Equal(4, (await (await manager.GetAsync($"/api/fd?view=ALL&openedBy={cashierId}")).BodyAsync()).GetProperty("count").GetInt32());

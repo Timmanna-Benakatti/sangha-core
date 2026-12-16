@@ -330,7 +330,7 @@ const en = {
     views: { ACTIVE: 'Running', RUNNING: 'Can be closed early', SOON: 'Maturing soon', MATURED: 'Waiting for payment', PAID: 'Paid at maturity', PREMATURE: 'Closed early', CLOSED: 'Closed', ALL: 'All' },
     reg: {
       active: { title: 'Active FD accounts', intro: 'Every FD of this branch. Filter by date, scheme, interest or who opened it; the bar shows the total of what is listed.', empty: 'No FDs match these filters.' },
-      premature: { title: 'Premature closure', intro: 'Close an FD before it matures, at the member\'s request. The manager sees the interest worked out before paying.', empty: 'No FDs here.' },
+      premature: { title: 'Premature closure', intro: 'FDs closed before their maturity date: how long each was held, the interest it earned at the reduced rate, and what was paid.', empty: 'No FD has been closed early in these dates.' },
       matured: { title: 'Matured FD list', intro: 'FDs whose period is over. Pay them into savings or cash, or renew them, from here.', empty: 'No matured FDs.' },
       soon: { title: 'Near maturity', intro: 'FDs maturing in the next few days. Call the members in time to ask whether they want the money or a renewal.', empty: 'No FDs mature in this period.' },
       payouts: { title: 'FD periodic payout', intro: 'Monthly and quarterly interest that has fallen due. It is paid into each member\'s savings account, one voucher per FD.', empty: 'No interest is due today.' },
@@ -365,6 +365,7 @@ const en = {
       seal: 'Seal of the society', president: 'President', closedMark: 'CLOSED',
       note: "Bring this bond when closing the deposit. Closing before maturity earns a reduced rate of interest as per the society's rules. This bond is not transferable.",
     },
+    ce: { heldOf: 'held {{held}} of {{total}} days', heldDays: 'Days held', wasDue: 'Was due on', interestEarned: 'Interest earned', paid: 'Paid at closure', closedBy: 'Closed by', howTo: 'To close an FD early, open Active FD accounts and choose Close early.' },
     howOften: 'How often', newFd: 'New FD', memberNo: 'Member no.', interestMode: 'Interest', status: 'Status', closedOnCol: 'Closed on', openedBy: 'Opened by', view: 'Open',
     closeEarly: 'Close early', payOrRenew: 'Pay or renew', daysLeft: 'Days left', window: 'Maturing within',
     maturedWaiting_one: '1 FD has matured and is waiting to be paid.', maturedWaiting_other: '{{count}} FDs have matured and are waiting to be paid.', seeMatured: 'See them',

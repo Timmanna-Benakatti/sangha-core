@@ -277,6 +277,7 @@ export interface FdListItem {
   schemeNameEn: string; schemeNameKn: string; principal: Money; rate: Money; interestMode: FdMode; openedOn: string; tenureDays: number
   maturityDate: string; maturityAmount: Money; interestPaid: Money; status: 'ACTIVE' | 'CLOSED'; closedOn: string | null
   closureType: 'MATURITY' | 'PREMATURE' | null; openedBy: string | null
+  paidAtClosure: Money | null; paidVia: 'CASH' | 'SB' | 'FD' | null; paidToAccountNo: string | null; closedBy: string | null
 }
 export type FdListView = 'ACTIVE' | 'RUNNING' | 'SOON' | 'MATURED' | 'CLOSED' | 'PREMATURE' | 'PAID' | 'ALL'
 export interface FdList {
