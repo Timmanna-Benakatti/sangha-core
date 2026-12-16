@@ -70,7 +70,7 @@ export default function AppShell() {
   })
   const nav = useNavigate()
   const location = useLocation()
-  const sectionOf = (path: string) => path.startsWith('/rd') ? 'rd-menu' : path.startsWith('/fd') ? 'fd-menu' : path.startsWith('/gold') || path === '/settings/gold' ? 'gold-menu' : path.startsWith('/activity') ? 'activity-menu' : null
+  const sectionOf = (path: string) => path.startsWith('/dl') ? 'dl-menu' : path.startsWith('/rd') ? 'rd-menu' : path.startsWith('/fd') ? 'fd-menu' : path.startsWith('/gold') || path === '/settings/gold' ? 'gold-menu' : path.startsWith('/activity') ? 'activity-menu' : null
   const [openKeys, setOpenKeys] = useState<string[]>(() => { const k = sectionOf(location.pathname); return k ? [k] : [] })
   // Arriving on an FD screen (from a link or after sign-in) opens the FD menu
   const [seenPath, setSeenPath] = useState(location.pathname)
@@ -124,6 +124,14 @@ export default function AppShell() {
         { key: '/rd/matured', label: t('nav.rdMenu.matured') },
         { key: '/rd/closed', label: t('nav.rdMenu.closed') },
       ].filter(Boolean) as MenuItem[],
+    },
+    can('member.view') && {
+      key: 'dl-menu', icon: <BankOutlined />, label: t('nav.dl'),
+      children: [
+        { key: '/dl', label: t('nav.dlMenu.active') },
+        { key: '/dl/overdue', label: t('nav.dlMenu.overdue') },
+        { key: '/dl/closed', label: t('nav.dlMenu.closed') },
+      ],
     },
     can('txn.approve') && { key: '/savings/interest', icon: <PercentageOutlined />, label: t('nav.sbInterest') },
     can('txn.post') && { key: '/books/new', icon: <FileTextOutlined />, label: t('nav.vouchers') },

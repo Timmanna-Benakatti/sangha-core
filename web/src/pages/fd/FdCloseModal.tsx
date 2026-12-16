@@ -8,6 +8,7 @@ import { useDrawer, useFdSchemes } from '../../api/queries'
 import type { FdCloseResult, FdClosureQuote, FdView } from '../../api/types'
 import { useErrorText, useLocalName } from '../../i18n'
 import { formatMoney, newKey } from '../../lib/money'
+import { LienDeduction } from '../dl/DepositLienPanel'
 
 /** Closing an FD: what today pays, where it goes (savings, cash, or a renewal), and doing it. */
 export function FdCloseModal({ f, open, onClose }: { f: FdView; open: boolean; onClose: () => void }) {
@@ -64,6 +65,7 @@ export function FdCloseModal({ f, open, onClose }: { f: FdView; open: boolean; o
             <div><dt>{t('fd.interestEarned')}</dt><dd className="num">₹ {formatMoney(q.interestEarned)}</dd></div>
             {Number(q.interestPaid) > 0 && <div><dt>{t('fd.alreadyPaid')}</dt><dd className="num">− ₹ {formatMoney(q.interestPaid)}</dd></div>}
             <div className="big"><dt>{t('fd.payable')}</dt><dd className="num">₹ {formatMoney(q.payable)}</dd></div>
+            <LienDeduction deposit={f.accountNo} payable={Number(q.payable)} />
           </dl>
           <div className="field-heading" style={{ marginTop: 12 }}>{t('fd.payTo')}</div>
           <Radio.Group value={to} onChange={e => setTo(e.target.value)} optionType="button"

@@ -12,6 +12,7 @@ import { useSession } from '../../auth/session'
 import { MemberSideCard } from '../../components/MemberSideCard'
 import { useErrorText, useLocalName } from '../../i18n'
 import { amountInWords, formatMoney, newKey, toPaise } from '../../lib/money'
+import { DepositLienPanel, LienDeduction } from '../dl/DepositLienPanel'
 
 const rs = (v: string | number | null | undefined) => `₹ ${formatMoney(String(v ?? 0))}`
 const date = (d: string | null | undefined) => d ? dayjs(d).format('DD-MM-YYYY') : '—'
@@ -96,6 +97,7 @@ function CloseModal({ r, open, onClose }: { r: RdView; open: boolean; onClose: (
         <div><dt>{t('rd.deposited', { count: r.instalmentsPaid })}</dt><dd className="num">{rs(c.deposited)}</dd></div>
         <div><dt>{t('rd.interestAt', { rate: Number(c.rateApplied).toFixed(2) })}</dt><dd className="num credit">+ {rs(c.interest)}</dd></div>
         <div className="big"><dt>{t('rd.payable')}</dt><dd className="num">{rs(c.payable)}</dd></div>
+        <LienDeduction deposit={r.accountNo} payable={Number(c.payable)} />
       </dl>
       {c.blocker && <Alert type="error" showIcon title={t('rd.managerOnly')} />}
       <div className="field-heading" style={{ marginTop: 12 }}>{t('rd.payTo')}</div>
@@ -155,6 +157,7 @@ export default function RdPage() {
         title={<>{t('rd.closedOn', { date: date(r.closedOn), type: t(`rd.ct.${r.closureType}`) })} · {t('rd.interestPaid', { amount: formatMoney(r.interestPaid) })}
           {r.closeVoucherId && <> · <Link to={`/books/vouchers/${r.closeVoucherId}`}>{r.closeVoucherNo}</Link></>}</>} />}
 
+      <DepositLienPanel deposit={r.accountNo} active={active} matured={d.matured} />
       <div className="fd-detail">
         <MemberSideCard memberId={r.memberId} memberNo={r.memberNo} nameEn={r.memberName} nameKn={r.memberNameKn} today={r.businessDate}
           otherLabel={t('rd.otherRds')} countOther={a => a.filter(x => x.productKind === 'RECURRING' && x.accountNo !== r.accountNo && x.status === 'ACTIVE').length} />

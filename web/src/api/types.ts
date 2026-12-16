@@ -428,3 +428,30 @@ export interface RdList {
   items: RdListItem[]; count: number; totalBalance: Money; monthlyCollection: Money; businessDate: string
   active: number; due: number; defaulted: number; matured: number; closed: number
 }
+
+// ---- Loans against deposits
+export interface DlSettings { ltv: Money; margin: Money; penal: Money; minAmount: Money }
+export interface DlQuote {
+  depositAccountNo: string; depositKind: 'FIXED' | 'RECURRING'; memberId: number; memberName: string; depositBalance: Money; depositRate: Money
+  depositMaturity: string; ltv: Money; eligible: Money; rate: Money; penalRate: Money; dueDate: string; minAmount: Money; lienLoanId: number | null
+  lienAccountNo: string | null; problem: string | null
+}
+export interface DlLien { id: number; accountNo: string; outstanding: Money; toSettle: Money; dueDate: string }
+export interface DlTxn {
+  voucherId: number; voucherNo: string; postedAt: string; businessDate: string; kind: 'DISBURSE' | 'PAYMENT' | 'CLOSURE' | 'FROM_DEPOSIT' | 'REVERSAL' | string
+  principal: Money; interest: Money; penal: Money; narration: string | null; by: string; reversed: boolean
+}
+export interface DlView {
+  id: number; accountNo: string; status: 'ACTIVE' | 'CLOSED'; memberId: number; memberNo: string; memberName: string; memberNameKn: string | null
+  depositAccountNo: string; depositKind: 'FIXED' | 'RECURRING'; depositStatus: string; depositBalance: Money; depositRate: Money; ltv: Money
+  sanctionedOn: string; dueDate: string; principal: Money; outstanding: Money; rate: Money; penalRate: Money; interestPaid: Money; penalPaid: Money
+  disburseTo: 'CASH' | 'SB'; closedOn: string | null; closedBy: 'REPAID' | 'DEPOSIT' | null; openVoucherId: number | null; openVoucherNo: string | null
+  closeVoucherId: number | null; closeVoucherNo: string | null; createdBy: string; businessDate: string; dues: GoldDues | null; closingDues: GoldDues | null
+  transactions: DlTxn[]
+}
+export interface DlListItem {
+  id: number; accountNo: string; memberId: number; memberNo: string; memberName: string; memberNameKn: string | null; depositAccountNo: string
+  depositKind: 'FIXED' | 'RECURRING'; sanctionedOn: string; dueDate: string; principal: Money; outstanding: Money; rate: Money; status: 'ACTIVE' | 'CLOSED'
+  closedOn: string | null; closedBy: 'REPAID' | 'DEPOSIT' | null
+}
+export interface DlList { items: DlListItem[]; count: number; totalOutstanding: Money; businessDate: string; active: number; overdue: number; closed: number }

@@ -967,9 +967,54 @@ paths:
   /rd/{accountNo}/close:
     post:
       tags: [Recurring deposits]
-      summary: Pay out at maturity, or close early (rd.close_early) at the savings rate less the penalty
+      summary: Pay out at maturity, or close early (rd.close_early) at the savings rate less the penalty; a loan against the RD is settled from it first (LOAN_EXCEEDS_DEPOSIT if it does not cover it)
       parameters: [{ name: accountNo, in: path, required: true, schema: { type: string } }]
       responses: { '200': { description: Voucher and amount paid }, '403': { description: Early closure needs the manager } }
+  /dl/settings:
+    get: { tags: [Loans against deposits], summary: "Share of the deposit lent, margin over its rate, penal rate, smallest loan", responses: { '200': { description: Settings } } }
+    put: { tags: [Loans against deposits], summary: Change the settings (settings.edit), responses: { '200': { description: Settings } } }
+  /dl/quote:
+    get:
+      tags: [Loans against deposits]
+      summary: How much can be lent against a deposit, at what rate, until when
+      parameters: [{ name: deposit, in: query, required: true, schema: { type: string } }]
+      responses: { '200': { description: Quote, with a problem text when nothing can be lent } }
+  /dl/lien/{deposit}:
+    get:
+      tags: [Loans against deposits]
+      summary: The running loan held against a deposit and what settles it today
+      parameters: [{ name: deposit, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Lien }, '204': { description: No loan against this deposit } }
+  /dl:
+    get:
+      tags: [Loans against deposits]
+      summary: Loans against deposits
+      parameters:
+        - { name: view, in: query, schema: { type: string, enum: [ACTIVE, OVERDUE, CLOSED, ALL] } }
+        - { name: q, in: query, schema: { type: string } }
+      responses: { '200': { description: Loans } }
+    post:
+      tags: [Loans against deposits]
+      summary: Lend against an FD or RD (loan.sanction); paid in cash or to savings
+      responses: { '200': { description: Loan }, '409': { description: NOT_ELIGIBLE } }
+  /dl/{id}:
+    get:
+      tags: [Loans against deposits]
+      summary: One loan with dues today and its vouchers
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Loan } }
+  /dl/{id}/pay:
+    post:
+      tags: [Loans against deposits]
+      summary: Part payment (penal, interest, then the loan)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Voucher and split }, '422': { description: USE_CLOSE } }
+  /dl/{id}/close:
+    post:
+      tags: [Loans against deposits]
+      summary: Collect everything due and release the deposit
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Voucher } }
 
 components:
   securitySchemes:

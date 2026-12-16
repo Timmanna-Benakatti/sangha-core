@@ -14,6 +14,7 @@ import { amountInWords, formatMoney, toPaise } from '../../lib/money'
 import { MemberSideCard } from '../../components/MemberSideCard'
 import { FdCloseModal } from './FdCloseModal'
 import { periodText } from './fdText'
+import { DepositLienPanel } from '../dl/DepositLienPanel'
 
 const KIND_COLOR: Record<string, string> = { DEPOSIT: 'green', INTEREST: 'blue', CLOSURE: 'orange', RENEWAL: 'cyan', REVERSAL: 'red' }
 
@@ -87,6 +88,7 @@ export default function FdPage() {
             {f.renewedTo && <> · {t('fd.renewedAs')} <Link to={`/fd/${f.renewedTo}`}>{f.renewedTo}</Link></>}</>} />
       )}
 
+      <DepositLienPanel deposit={f.accountNo} active={f.status === 'ACTIVE'} matured={daysLeft !== null && daysLeft <= 0} />
       <div className="fd-detail">
         <MemberSideCard memberId={f.memberId} memberNo={f.memberNo} nameEn={f.memberName} nameKn={f.memberNameKn} today={today}
           otherLabel={t('fd.d.otherFds')}
