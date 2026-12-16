@@ -209,3 +209,8 @@ public sealed class TermLoanFixture : ApiFixture
 {
     protected override string Code => "test-loans";
 }
+
+public sealed class ReportFixture : ApiFixture
+{
+    protected override string Code => "test-reports";
+}

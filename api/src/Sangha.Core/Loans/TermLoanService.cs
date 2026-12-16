@@ -279,6 +279,7 @@ public static class TermLoanService
                    accrued_till = @day, open_voucher_id = @v, sanctioned_by = @u
              WHERE id = @loanId
             """, new { subId, day, first = day.AddMonths(1), last = day.AddMonths(l.Months), v = voucher.Id, u = ctx.UserId, loanId }, tx);
+        await LinkAsync(conn, tx, loanId, voucher.Id);
         await Audit.WriteAsync(conn, tx, ctx, "LOAN_SANCTIONED", "voucher", voucher.VoucherNo, new { AccountNo = no, amount = l.Amount, months = l.Months, rate = l.Rate });
         return (voucher, no!);
     }
@@ -386,6 +387,7 @@ public static class TermLoanService
                     principal = split.Principal, day, interestLeft = closing ? 0 : dues.Interest - split.Interest, penalLeft = closing ? 0 : dues.Penal - split.Penal,
                     interest = split.Interest, penal = split.Penal, closing, v = voucher.Id, id,
                 }, tx);
+            await LinkAsync(conn, tx, id, voucher.Id);
             await Audit.WriteAsync(conn, tx, ctx, closing ? "LOAN_CLOSED" : "LOAN_PAYMENT", "voucher", voucher.VoucherNo,
                 new { AccountNo = l.AccountNo, amount = pay, principal = split.Principal, interest = split.Interest, penal = split.Penal });
             return new LnPayResult(voucher.Id, voucher.VoucherNo, split.Penal, split.Interest, split.Principal, l.Outstanding - split.Principal, closing);
@@ -433,9 +435,9 @@ public static class TermLoanService
                    coalesce((SELECT sum(x.credit - x.debit) FROM voucher_line x WHERE x.voucher_id = v.id AND x.gl_code = '4402'), 0) AS "Fees",
                    coalesce(u.full_name, u.username) AS "By"
               FROM voucher v JOIN app_user u ON u.id = v.maker_id
-             WHERE v.id IN (SELECT x.voucher_id FROM voucher_line x, acct WHERE x.sub_account_id = acct.id)
+             WHERE v.id IN (SELECT voucher_id FROM ln_voucher WHERE loan_id = @loanId)
              ORDER BY v.posted_at, v.id
-            """, new { a = l.AccountNo, ig = l.InterestGl })).Select(r => new LnTxn(r.VoucherId, r.VoucherNo, new DateTimeOffset(DateTime.SpecifyKind(r.PostedAt, DateTimeKind.Utc)),
+            """, new { a = l.AccountNo, ig = l.InterestGl, loanId = l.Id })).Select(r => new LnTxn(r.VoucherId, r.VoucherNo, new DateTimeOffset(DateTime.SpecifyKind(r.PostedAt, DateTimeKind.Utc)),
                 r.BusinessDate, r.IsReversal ? "REVERSAL" : r.EventCode switch { "LN_DISBURSE" => "DISBURSE", "LN_REPAY" => "PAYMENT", "LN_CLOSE" => "CLOSURE", _ => r.EventCode },
                 r.Loan, r.Interest, r.Penal, r.Fees, r.By, r.Reversed)).ToList();
         return new LnView(l.Id, l.AccountNo, l.Status, l.MemberId, l.MemberNo, l.MemberName, l.MemberNameKn, l.SchemeCode, l.SchemeNameEn, l.SchemeNameKn, l.Purpose,
@@ -495,4 +497,8 @@ public static class TermLoanService
         }
         return list;
     }
+
+    /// <summary>Links a voucher to its loan, so the loan's history finds it even when no line touches the loan account.</summary>
+    private static Task LinkAsync(NpgsqlConnection conn, NpgsqlTransaction tx, long loanId, long voucherId) =>
+        conn.ExecuteAsync("INSERT INTO ln_voucher (loan_id, voucher_id) VALUES (@loanId, @voucherId) ON CONFLICT DO NOTHING", new { loanId, voucherId }, tx);
 }

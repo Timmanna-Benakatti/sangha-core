@@ -894,10 +894,42 @@ public static class Endpoints
             return Results.Ok(await UserAdmin.OpenDrawerAsync(conn, rc, id, req));
         });
 
-        secured.MapGet("/reports/trial-balance", async (bool? consolidated, ApiContext ctx) =>
+        secured.MapGet("/reports/trial-balance", async (bool? consolidated, DateOnly? asOf, ApiContext ctx) =>
         {
             var (conn, rc) = await ctx.ForBranchAsync();
-            return Results.Ok(await ReportService.TrialBalanceAsync(conn, rc, consolidated ?? false));
+            return Results.Ok(asOf is { } d
+                ? await FinancialReports.TrialBalanceAsync(conn, rc, d, consolidated ?? false)
+                : await ReportService.TrialBalanceAsync(conn, rc, consolidated ?? false));
+        });
+        secured.MapGet("/reports/cash-book", async (DateOnly from, DateOnly to, bool? allBranches, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FinancialReports.CashBookAsync(conn, rc, from, to, allBranches ?? false));
+        });
+        secured.MapGet("/reports/receipts-payments", async (DateOnly from, DateOnly to, bool? allBranches, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FinancialReports.ReceiptsPaymentsAsync(conn, rc, from, to, allBranches ?? false));
+        });
+        secured.MapGet("/reports/profit-loss", async (DateOnly from, DateOnly to, bool? allBranches, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FinancialReports.ProfitLossAsync(conn, rc, from, to, allBranches ?? false));
+        });
+        secured.MapGet("/reports/loan-dcb", async (DateOnly from, DateOnly to, bool? allBranches, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await LoanMemberReports.DcbAsync(conn, rc, from, to, allBranches ?? false));
+        });
+        secured.MapGet("/members/{id:long}/statement", async (long id, DateOnly from, DateOnly to, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await LoanMemberReports.MemberStatementAsync(conn, rc, id, from, to));
+        });
+        secured.MapGet("/reports/balance-sheet", async (DateOnly asOf, bool? allBranches, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await FinancialReports.BalanceSheetAsync(conn, rc, asOf, allBranches ?? false));
         });
 
         secured.MapGet("/reports/day-book", async (DateOnly date, ApiContext ctx) =>
