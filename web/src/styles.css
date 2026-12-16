@@ -800,7 +800,8 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
   .fd-detail { grid-template-columns: 200px minmax(0, 1fr); gap: 10px; font-size: 11px; }
   .fd-member .ant-card-body { padding: 10px; }
   .fd-member-photo { width: 64px; height: 64px; }
-  .fd-member .ant-avatar { width: 56px !important; height: 56px !important; line-height: 56px !important; font-size: 28px !important; }
+  .fd-member .ant-avatar { width: 48px !important; height: 48px !important; line-height: 48px !important; font-size: 24px !important; }
+  .fd-member-photo { width: 52px !important; height: 52px !important; }
   .fd-member-name { font-size: 13px; }
   .fd-rows > div { padding: 3px 0; }
   .fd-main { gap: 10px; }
@@ -837,11 +838,16 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
   .fd-member-head { border-bottom: 0; padding-bottom: 0; }
   .fd-member-head .ant-btn { display: none; }
   .fd-rows-title { margin-top: 0; }
-  /* In the band each column is narrow: labels may wrap, values (dates, numbers) stay on one line */
-  .fd-member .fd-rows > div { gap: 6px; align-items: baseline; }
-  .fd-member .fd-rows dt { flex: 0 1 auto; min-width: 0; }
-  .fd-member .fd-rows dd { flex: 0 0 auto; white-space: nowrap; }
-  .fd-member .fd-rows .stack dd { white-space: normal; flex: 1 1 auto; }
+  /* In the band each column is narrow: small labels sit above their values, two to a row, so nothing collides */
+  .fd-member .ant-card-body { grid-template-columns: 110px repeat(3, minmax(0, 1fr)); gap: 0 14px; }
+  .fd-member .fd-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; }
+  .fd-member .fd-rows > div { display: block; padding: 0; border: 0; }
+  .fd-member .fd-rows dt { font-size: 8.5px; line-height: 1.2; color: #6B7772; }
+  .fd-member .fd-rows dd { font-size: 10.5px; line-height: 1.3; text-align: left; }
+  .fd-member .fd-rows .stack { grid-column: 1 / -1; }
+  .fd-member .fd-rows-title { font-size: 10px; margin-bottom: 3px; }
+  .fd-member-name { font-size: 11px; margin-top: 4px; }
+  .fd-member-head .num { font-size: 10px; }
   .fd-summary-band, .fd-tile, .ant-tag { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 

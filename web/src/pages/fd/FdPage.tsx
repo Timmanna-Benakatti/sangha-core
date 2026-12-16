@@ -102,6 +102,7 @@ export default function FdPage() {
             {member.isLoading ? <Skeleton active paragraph={{ rows: 6 }} /> : m && (
               <>
                 <div className="fd-member-part">
+                <div className="fd-rows-title">{t('fd.d.personal')}</div>
                 <dl className="fd-rows">
                   <div><dt>{t('fd.d.gender')}</dt><dd>{m.gender ? t(`fd.d.genders.${m.gender}`) : '—'}</dd></div>
                   <div><dt>{t('fd.d.dob')}</dt><dd className="num">{m.dateOfBirth ? `${date(m.dateOfBirth)} (${dayjs(today).diff(dayjs(m.dateOfBirth), 'year')})` : '—'}</dd></div>

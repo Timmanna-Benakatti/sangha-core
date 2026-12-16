@@ -337,7 +337,7 @@ const en = {
       log: { title: 'Interest payout logs', intro: 'Every FD interest payment: periodic payouts into savings, and interest settled when an FD was closed or renewed. Open a row to see its voucher.', empty: 'No interest paid in these dates.' },
     },
     d: {
-      printPage: 'Print this page', title: 'FD account details', printReceipt: 'Print receipt', printBond: 'Print bond', viewProfile: 'View profile',
+      personal: 'Personal', printPage: 'Print this page', title: 'FD account details', printReceipt: 'Print receipt', printBond: 'Print bond', viewProfile: 'View profile',
       gender: 'Gender', genders: { M: 'Male', F: 'Female', O: 'Other' }, dob: 'Date of birth', fatherOrSpouse: 'Father / spouse', mother: 'Mother',
       contact: 'Contact', mobile: 'Mobile', email: 'Email', address: 'Address', office: 'With the sangha', memberSince: 'Member since', otherFds: 'Other running FDs',
       summary: 'FD summary – {{name}}', deposit: 'Deposit', by: 'by {{name}}', closedOn: 'Closed on {{date}}',
