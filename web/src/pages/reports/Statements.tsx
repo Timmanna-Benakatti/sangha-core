@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Switch } from 'antd'
 import dayjs from 'dayjs'
-import { Fragment, useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { api } from '../../api/client'
@@ -11,37 +11,76 @@ import { useLocalName } from '../../i18n'
 import { fyLabel, useReportParams } from './period'
 import { Amt, ReportFrame } from './ReportFrame'
 
-interface Section { title: string; lines: StatementLine[]; total: string; prevTotal: string; totalLabel: string }
+/** One row of one side of a statement. */
+interface Row { kind: 'line' | 'head' | 'balance' | 'pad'; label: ReactNode; prev: number; cur: number }
 
-/** Particulars with this period and the one to compare; each statement line with its ledger heads under it. */
-function StatementTable({ sections, cur, prev, heads, footer }: { sections: Section[]; cur: string; prev: string; heads: boolean; footer?: React.ReactNode }) {
-  const name = useLocalName()
-  const { t } = useTranslation()
-  const head = (h: HeadAmount) => h.glCode.startsWith('PL-') ? name(h.nameEn, h.nameKn)
-    : <Link to={`/books/ledger/${h.glCode}`}>{name(h.nameEn, h.nameKn)}</Link>
+const n = (v: string | number | null | undefined) => Number(v ?? 0)
+
+/** A side's rows: each statement line, then (if wanted) its ledger heads indented under it. sign flips amounts for the other side. */
+function sideRows(lines: StatementLine[], heads: boolean, name: (en?: string | null, kn?: string | null) => string, prefix: string, sign = 1): Row[] {
+  const out: Row[] = []
+  for (const l of lines) {
+    const cur = sign * n(l.amount), prev = sign * n(l.previous)
+    if (!cur && !prev) continue
+    out.push({ kind: 'line', label: `${prefix}${name(l.nameEn, l.nameKn)}`, prev, cur })
+    if (heads) for (const h of l.heads) {
+      out.push({ kind: 'head', prev: sign * n(h.previous), cur: sign * n(h.amount),
+        label: h.glCode.startsWith('PL-') ? name(h.nameEn, h.nameKn) : <Link to={`/books/ledger/${h.glCode}`}>{name(h.nameEn, h.nameKn)}</Link> })
+    }
+  }
+  return out
+}
+
+const sum = (rows: Row[], k: 'prev' | 'cur') => rows.filter(r => r.kind !== 'head').reduce((s, r) => s + r[k], 0)
+
+function Cells({ r }: { r: Row }) {
+  if (r.kind === 'pad') return <><td /><td /><td /></>
+  return <><td className="r"><Amt v={r.prev} /></td><td className={r.kind === 'head' ? 'ts-head' : undefined}>{r.label}</td><td className="r"><Amt v={r.cur} strong={r.kind === 'balance'} /></td></>
+}
+
+/**
+ * The statement as auditors and general bodies read it in Karnataka: two sides next to each other,
+ * each with last year, the particulars and this year, totals on the same line. On a narrow screen the sides stack.
+ */
+function TwoSided({ left, right, leftTitle, rightTitle, prevLabel, curLabel, totalLabel }: {
+  left: Row[]; right: Row[]; leftTitle: string; rightTitle: string; prevLabel: string; curLabel: string; totalLabel: string
+}) {
+  const height = Math.max(left.length, right.length)
+  const pad = (rows: Row[]) => [...rows, ...Array.from({ length: height - rows.length }, () => ({ kind: 'pad' as const, label: '', prev: 0, cur: 0 }))]
+  const L = pad(left), R = pad(right)
+  const total = (rows: Row[]) => <><td className="r"><Amt v={sum(rows, 'prev')} strong /></td><td>{totalLabel}</td><td className="r"><Amt v={sum(rows, 'cur')} strong /></td></>
+  const head = (title: string) => <><th className="r">{prevLabel}</th><th>{title}</th><th className="r">{curLabel}</th></>
+  const cls = (r: Row) => r.kind === 'line' ? 'rt-line' : r.kind === 'head' ? 'rt-head' : r.kind === 'balance' ? 'rt-total' : ''
   return (
-    <div className="table-scroll">
-      <table className="report-table">
-        <thead><tr><th>{t('rep.particulars')}</th><th className="r">{cur}</th><th className="r">{prev}</th></tr></thead>
-        <tbody>
-          {sections.map(s => (
-            <Fragment key={s.title}>
-              <tr className="rt-section"><td colSpan={3}>{s.title}</td></tr>
-              {s.lines.filter(l => Number(l.amount) !== 0 || Number(l.previous) !== 0).map(l => (
-                <Fragment key={l.code}>
-                  <tr className="rt-line"><td>{name(l.nameEn, l.nameKn)}</td><td className="r"><Amt v={l.amount} /></td><td className="r"><Amt v={l.previous} /></td></tr>
-                  {heads && l.heads.map(h => (
-                    <tr key={h.glCode} className="rt-head"><td>{head(h)}</td><td className="r"><Amt v={h.amount} /></td><td className="r"><Amt v={h.previous} /></td></tr>
-                  ))}
-                </Fragment>
-              ))}
-              <tr className="rt-total"><td>{s.totalLabel}</td><td className="r"><Amt v={s.total} strong /></td><td className="r"><Amt v={s.prevTotal} strong /></td></tr>
-            </Fragment>
-          ))}
-          {footer}
-        </tbody>
-      </table>
-    </div>
+    <>
+      <div className="two-wide table-scroll">
+        <table className="report-table two-sided">
+          <colgroup><col className="ts-amt" /><col /><col className="ts-amt" /><col className="ts-gap" /><col className="ts-amt" /><col /><col className="ts-amt" /></colgroup>
+          <thead><tr>{head(leftTitle)}<th className="ts-gap" />{head(rightTitle)}</tr></thead>
+          <tbody>
+            {L.map((l, i) => (
+              <tr key={i} className="ts-row">
+                <Cells r={l} /><td className="ts-gap" /><Cells r={R[i]} />
+              </tr>
+            ))}
+            <tr className="rt-grand">{total(left)}<td className="ts-gap" />{total(right)}</tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="two-narrow">
+        {([[leftTitle, left], [rightTitle, right]] as const).map(([title, rows]) => (
+          <div key={title} className="table-scroll" style={{ marginBottom: 12 }}>
+            <table className="report-table">
+              <thead><tr>{head(title)}</tr></thead>
+              <tbody>
+                {rows.map((r, i) => <tr key={i} className={cls(r)}><Cells r={r} /></tr>)}
+                <tr className="rt-grand">{total(rows)}</tr>
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </div>
+    </>
   )
 }
 
@@ -53,7 +92,10 @@ function HeadsSwitch({ value, onChange }: { value: boolean; onChange: (v: boolea
 // ---------------------------------------------------------------------------
 
 export function ProfitLossPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  // "To" and "By" belong to the English form of the account; the Kannada form has no such words
+  const [to, by] = i18n.language === 'kn' ? ['', ''] : [t('rep.to'), t('rep.by')]
+  const name = useLocalName()
   const { branch } = useSession()
   const params = useReportParams('thisYear')
   const [heads, setHeads] = useState(true)
@@ -63,25 +105,30 @@ export function ProfitLossPage() {
     enabled: !!params.fromIso,
   })
   const d = q.data
-  const range = (a: string, b: string) => `${dayjs(a).format('DD-MM-YY')} – ${dayjs(b).format('DD-MM-YY')}`
-  const profit = d && Number(d.netProfit) >= 0
+  const profit = d && n(d.netProfit) >= 0
+  let left: Row[] = [], right: Row[] = []
+  if (d) {
+    left = sideRows(d.expenses, heads, name, to)
+    right = sideRows(d.income, heads, name, by)
+    // The net profit balances the expenditure side; a net loss balances the income side
+    const [cp, pp] = [n(d.netProfit), n(d.prevNetProfit)]
+    if (cp > 0 || pp > 0) left.push({ kind: 'balance', label: `${to}${t('rep.netProfit')}`, cur: Math.max(cp, 0), prev: Math.max(pp, 0) })
+    if (cp < 0 || pp < 0) right.push({ kind: 'balance', label: `${by}${t('rep.netLoss')}`, cur: Math.max(-cp, 0), prev: Math.max(-pp, 0) })
+  }
   return (
-    <ReportFrame title={t('rep.pl')} params={params} mode="period" loading={q.isLoading} error={q.error}>
+    <ReportFrame title={t('rep.pl')} params={params} mode="period" landscape signatures loading={q.isLoading} error={q.error}
+      subtitle={d ? t('rep.comparedWith', { from: dayjs(d.prevFrom).format('DD-MM-YYYY'), to: dayjs(d.prevTo).format('DD-MM-YYYY') }) : undefined}>
       {d && (
         <>
           <div className="report-kpis">
-            <div><span>{t('rep.income')}</span><strong className="num">₹ {Number(d.totalIncome).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong></div>
-            <div><span>{t('rep.expenses')}</span><strong className="num">₹ {Number(d.totalExpenses).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong></div>
+            <div><span>{t('rep.income')}</span><strong className="num">₹ {n(d.totalIncome).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong></div>
+            <div><span>{t('rep.expenses')}</span><strong className="num">₹ {n(d.totalExpenses).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong></div>
             <div className={profit ? 'good' : 'bad'}><span>{profit ? t('rep.netProfit') : t('rep.netLoss')}</span>
-              <strong className="num">₹ {Math.abs(Number(d.netProfit)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong></div>
+              <strong className="num">₹ {Math.abs(n(d.netProfit)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong></div>
           </div>
           <HeadsSwitch value={heads} onChange={setHeads} />
-          <StatementTable heads={heads} cur={range(d.from, d.to)} prev={range(d.prevFrom, d.prevTo)}
-            sections={[
-              { title: t('rep.income'), lines: d.income, total: d.totalIncome, prevTotal: d.prevIncome, totalLabel: t('rep.totalIncome') },
-              { title: t('rep.expenses'), lines: d.expenses, total: d.totalExpenses, prevTotal: d.prevExpenses, totalLabel: t('rep.totalExpenses') },
-            ]}
-            footer={<tr className="rt-grand"><td>{t('rep.netProfitLoss')}</td><td className="r"><Amt v={d.netProfit} strong /></td><td className="r"><Amt v={d.prevNetProfit} strong /></td></tr>} />
+          <TwoSided left={left} right={right} leftTitle={t('rep.expenditureSide')} rightTitle={t('rep.incomeSide')}
+            prevLabel={t('rep.prevYear')} curLabel={t('rep.curYear')} totalLabel={t('common.total')} />
         </>
       )}
     </ReportFrame>
@@ -92,6 +139,7 @@ export function ProfitLossPage() {
 
 export function BalanceSheetPage() {
   const { t } = useTranslation()
+  const name = useLocalName()
   const { branch } = useSession()
   const params = useReportParams('thisYear')
   const [heads, setHeads] = useState(true)
@@ -102,19 +150,30 @@ export function BalanceSheetPage() {
   })
   const d = q.data
   const balanced = d && d.totalLiabilities === d.totalAssets
+  let left: Row[] = [], right: Row[] = []
+  if (d) {
+    // Profit stays with capital and liabilities; a loss is shown on the assets side, as the auditor expects
+    const pl = d.capitalAndLiabilities.find(l => l.code === 'BS_CAP_PL')
+    const others = d.capitalAndLiabilities.filter(l => l.code !== 'BS_CAP_PL')
+    left = sideRows(others, heads, name, '')
+    right = sideRows(d.assets, heads, name, '')
+    if (pl) {
+      const [c, p] = [n(pl.amount), n(pl.previous)]
+      const plHeads = (sign: number): Row[] => heads ? pl.heads.map(h => ({ kind: 'head', label: name(h.nameEn, h.nameKn), cur: sign * n(h.amount), prev: sign * n(h.previous) })) : []
+      if (c > 0 || p > 0) left.push({ kind: 'line', label: t('rep.plProfit'), cur: Math.max(c, 0), prev: Math.max(p, 0) }, ...(c > 0 ? plHeads(1) : []))
+      if (c < 0 || p < 0) right.push({ kind: 'line', label: t('rep.plLoss'), cur: Math.max(-c, 0), prev: Math.max(-p, 0) }, ...(c < 0 ? plHeads(-1) : []))
+    }
+  }
   return (
-    <ReportFrame title={t('rep.bs')} params={params} mode="asOf" loading={q.isLoading} error={q.error}
+    <ReportFrame title={t('rep.bs')} params={params} mode="asOf" landscape signatures loading={q.isLoading} error={q.error}
       subtitle={params.asOf ? t('rep.fy', { fy: fyLabel(params.asOf) }) : undefined}>
       {d && (
         <>
           <Alert className="no-print" style={{ marginBottom: 12 }} type={balanced ? 'success' : 'error'} showIcon
             title={balanced ? t('rep.bsBalanced') : t('rep.bsUnbalanced')} />
           <HeadsSwitch value={heads} onChange={setHeads} />
-          <StatementTable heads={heads} cur={dayjs(d.asOf).format('DD-MM-YYYY')} prev={dayjs(d.prevAsOf).format('DD-MM-YYYY')}
-            sections={[
-              { title: t('rep.capLiab'), lines: d.capitalAndLiabilities, total: d.totalLiabilities, prevTotal: d.prevTotalLiabilities, totalLabel: t('rep.totalCapLiab') },
-              { title: t('rep.assets'), lines: d.assets, total: d.totalAssets, prevTotal: d.prevTotalAssets, totalLabel: t('rep.totalAssets') },
-            ]} />
+          <TwoSided left={left} right={right} leftTitle={t('rep.capLiab')} rightTitle={t('rep.assets')}
+            prevLabel={dayjs(d.prevAsOf).format('DD-MM-YYYY')} curLabel={dayjs(d.asOf).format('DD-MM-YYYY')} totalLabel={t('common.total')} />
           <p className="muted small">{t('rep.bsNote')}</p>
         </>
       )}
@@ -159,7 +218,7 @@ export function ReceiptsPaymentsPage() {
   const d = q.data
   const side = Number(d?.openingTotal ?? 0) + Number(d?.receiptTotal ?? 0)
   return (
-    <ReportFrame title={t('rep.rp')} params={params} mode="period" loading={q.isLoading} error={q.error}>
+    <ReportFrame title={t('rep.rp')} params={params} mode="period" signatures loading={q.isLoading} error={q.error}>
       {d && (
         <div className="rp-grid">
           <div className="table-scroll">

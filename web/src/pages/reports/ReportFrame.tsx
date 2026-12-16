@@ -1,11 +1,12 @@
-import { PrinterOutlined } from '@ant-design/icons'
-import { Alert, Button, DatePicker, Segmented, Select, Skeleton } from 'antd'
+import { FileExcelOutlined, PrinterOutlined } from '@ant-design/icons'
+import { Alert, App, Button, DatePicker, Segmented, Select, Skeleton, Space } from 'antd'
 import dayjs from 'dayjs'
-import type { ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSession } from '../../auth/session'
 import { Letterhead } from '../../components/Letterhead'
 import { useErrorText, useLocalName } from '../../i18n'
+import { downloadExcel } from './excel'
 import type { Preset, useReportParams } from './period'
 
 type Params = ReturnType<typeof useReportParams>
@@ -24,24 +25,40 @@ interface Props {
   noScope?: boolean
   loading?: boolean
   error?: unknown
+  /** Statements for the general body and the auditor carry signature lines on paper */
+  signatures?: boolean
+  /** File name for the Excel download, without extension */
+  fileName?: string
   children?: ReactNode
 }
 
 /** Title, period or date, branch scope and print, and on paper the letterhead with what the report covers. */
-export function ReportFrame({ title, params, mode, presets = ['today', 'thisMonth', 'lastMonth', 'thisYear', 'lastYear'], landscape, subtitle, noScope, loading, error, children }: Props) {
+export function ReportFrame({ title, params, mode, presets = ['today', 'thisMonth', 'lastMonth', 'thisYear', 'lastYear'], landscape, subtitle, noScope, loading, error, signatures, fileName, children }: Props) {
   const { t } = useTranslation()
   const name = useLocalName()
   const errorText = useErrorText()
   const { branch, auth } = useSession()
+  const { message } = App.useApp()
+  const root = useRef<HTMLDivElement>(null)
+  const [exporting, setExporting] = useState(false)
   const user = auth?.user
   const canAll = !noScope && (branch?.role === 'ADMIN' || branch?.role === 'MANAGER' || branch?.role === 'AUDITOR')
   const fmt = (d: dayjs.Dayjs | null) => d?.format('DD-MM-YYYY') ?? ''
   const covers = mode === 'asOf' ? t('rep.asOn', { date: fmt(params.asOf) })
     : params.fromIso === params.toIso ? fmt(params.from) : t('rep.fromTo', { from: fmt(params.from), to: fmt(params.to) })
   const scope = params.all ? t('reports.consolidated') : name(branch?.nameEn, branch?.nameKn)
+  const toExcel = async () => {
+    if (!root.current) return
+    setExporting(true)
+    try {
+      const stamp = mode === 'asOf' ? params.asOfIso : `${params.fromIso}_${params.toIso}`
+      await downloadExcel(root.current, { sangha: name(auth?.sangha.nameEn, auth?.sangha.nameKn), title, covers: `${covers} · ${scope}` },
+        `${(fileName ?? title).replace(/[^\p{L}\p{N} _-]/gu, '').trim()} ${stamp}.xlsx`)
+    } catch { message.error(t('rep.excelFailed')) } finally { setExporting(false) }
+  }
 
   return (
-    <div className={`page page-wide report${landscape ? ' report-landscape' : ''}`}>
+    <div ref={root} className={`page page-wide report${landscape ? ' report-landscape' : ''}`}>
       {landscape && <style>{'@media print { @page { size: A4 landscape; margin: 10mm; } }'}</style>}
       {!landscape && <style>{'@media print { @page { size: A4; margin: 12mm; } }'}</style>}
       <div className="report-print-head">
@@ -56,7 +73,10 @@ export function ReportFrame({ title, params, mode, presets = ['today', 'thisMont
           <h1 className="page-title" style={{ margin: 0 }}>{title}</h1>
           {subtitle && <div className="muted">{subtitle}</div>}
         </div>
-        <Button icon={<PrinterOutlined />} onClick={() => window.print()}>{t('common.print')}</Button>
+        <Space wrap>
+          <Button icon={<FileExcelOutlined />} loading={exporting} disabled={loading || !!error} onClick={toExcel}>{t('rep.excel')}</Button>
+          <Button icon={<PrinterOutlined />} onClick={() => window.print()}>{t('common.print')}</Button>
+        </Space>
       </div>
 
       <div className="report-tools no-print">
@@ -82,6 +102,14 @@ export function ReportFrame({ title, params, mode, presets = ['today', 'thisMont
 
       {error ? <Alert type="error" showIcon title={errorText(error)} /> : loading ? <Skeleton active /> : children}
 
+      {signatures && (
+        <div className="report-signatures">
+          <div className="sig-date">{t('rep.sig.place')}: {name(branch?.nameEn, branch?.nameKn)}<br />{t('rep.sig.date')}:</div>
+          <div className="sig-row">
+            {(['prepared', 'ceo', 'president', 'auditor'] as const).map(k => <div key={k}><span />{t(`rep.sig.${k}`)}</div>)}
+          </div>
+        </div>
+      )}
       <div className="report-print-foot">{t('rep.printed', { date: dayjs().format('DD-MM-YYYY HH:mm'), by: user?.fullName || user?.username || '' })}</div>
     </div>
   )
@@ -92,4 +120,10 @@ export function Amt({ v, strong }: { v: string | number | null | undefined; stro
   const n = Number(v ?? 0)
   const text = n === 0 ? '—' : `${n < 0 ? '(' : ''}${Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${n < 0 ? ')' : ''}`
   return <span className={`num${n < 0 ? ' debit' : ''}`} style={strong ? { fontWeight: 600 } : undefined}>{text}</span>
+}
+
+/** A movement with its sign: + adds to the balance, − takes from it. */
+export function Signed({ v }: { v: number }) {
+  if (!v) return null
+  return <span className={`num ${v > 0 ? 'credit' : 'debit'}`}>{v > 0 ? '+' : '−'}{Math.abs(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
 }

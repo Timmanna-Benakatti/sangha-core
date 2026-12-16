@@ -152,10 +152,13 @@ export default function AppShell() {
       children: [
         { key: '/reports', label: t('nav.repMenu.all') },
         { key: '/reports/cash-book', label: t('nav.repMenu.cash') },
+        { key: '/reports/cash-bank', label: t('nav.repMenu.cashBank') },
+        { key: '/reports/bank-book', label: t('nav.repMenu.bankBook') },
         { key: '/reports/day-book', label: t('nav.dayBook') },
         { key: '/reports/receipts-payments', label: t('nav.repMenu.rp') },
         { key: '/reports/profit-loss', label: t('nav.repMenu.pl') },
         { key: '/reports/balance-sheet', label: t('nav.repMenu.bs') },
+        { key: '/reports/accounts', label: t('nav.repMenu.accounts') },
         { key: '/reports/trial-balance', label: t('nav.trialBalance') },
         { key: '/reports/loan-dcb', label: t('nav.repMenu.dcb') },
       ],

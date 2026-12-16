@@ -1153,3 +1153,27 @@ a.rep-card:hover { border-color: #1E5B4F; color: inherit; }
   .report-table .rt-head td:first-child { padding-left: 16px; }
   .report-landscape .report-table .rt-head td { font-size: 9px; }
 }
+
+/* Two-sided statements (KCS layout): side by side when the page is wide, stacked when narrow */
+.two-narrow { display: none; }
+@container page (max-width: 900px) { .two-wide { display: none; } .two-narrow { display: block; } }
+.report-table.two-sided col.ts-amt { width: 13%; }
+.report-table.two-sided col.ts-gap, .report-table.two-sided .ts-gap { width: 10px; padding: 0; background: #F4F6F3; border: 0; }
+.report-table.two-sided td.ts-head { padding-left: 22px; color: #4A5551; font-size: 13px; }
+.report-table.two-sided .ts-row td { border-bottom: 1px solid #F1F3F0; }
+.report-table.two-sided .ts-row td:nth-child(2), .report-table.two-sided .ts-row td:nth-child(6) { font-weight: 500; }
+.report-table.two-sided .ts-row td.ts-head { font-weight: 400; }
+/* Signature lines: on paper only */
+.report-signatures { display: none; }
+@media print {
+  .two-wide { display: block !important; }
+  .two-narrow { display: none !important; }
+  .report-table.two-sided td.ts-head { font-size: 9px; padding-left: 12px; }
+  .report-table.two-sided .ts-gap { background: none; }
+  .report-signatures { display: block; margin-top: 18px; break-inside: avoid; font-size: 11px; }
+  .report-signatures .sig-date { margin-bottom: 36px; line-height: 1.8; }
+  .report-signatures .sig-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; text-align: center; }
+  .report-signatures .sig-row > div > span { display: block; border-top: 1px solid #333; margin-bottom: 4px; }
+}
+.wrap-segmented { max-width: 100%; }
+.wrap-segmented .ant-segmented-group { flex-wrap: wrap; }

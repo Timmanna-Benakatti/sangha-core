@@ -1,4 +1,4 @@
-import { BankOutlined, BookOutlined, FileTextOutlined, FundOutlined, ReconciliationOutlined, SolutionOutlined, SwapOutlined, TableOutlined, UserOutlined } from '@ant-design/icons'
+import { BankOutlined, BookOutlined, FileTextOutlined, FundOutlined, ReconciliationOutlined, SolutionOutlined, SwapOutlined, TableOutlined, UnorderedListOutlined, UserOutlined, WalletOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { Empty, Select, Tag } from 'antd'
 import dayjs from 'dayjs'
@@ -10,16 +10,11 @@ import type { CashBook, DcbRegister, DcbRow, DcbTotals, MemberStatement } from '
 import { useSession } from '../../auth/session'
 import { useLocalName } from '../../i18n'
 import { useReportParams } from './period'
-import { Amt, ReportFrame } from './ReportFrame'
+import { Amt, ReportFrame, Signed } from './ReportFrame'
 
 const d = (v: string) => dayjs(v).format('DD-MM-YYYY')
 const ds = (v: string) => dayjs(v).format('DD-MM-YY')
 
-/** A movement with its sign: + adds to the balance, − takes from it. */
-function Signed({ v }: { v: number }) {
-  if (!v) return null
-  return <span className={`num ${v > 0 ? 'credit' : 'debit'}`}>{v > 0 ? '+' : '−'}{Math.abs(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-}
 const money = (v: string | number) => `₹ ${Number(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 // ---------------------------------------------------------------------------
@@ -277,11 +272,14 @@ export function ReportsHome() {
     { title: t('rep.daily'), items: [
       { to: '/reports/cash-book', icon: <BankOutlined />, title: t('rep.cash'), text: t('rep.cashText') },
       { to: '/reports/day-book', icon: <BookOutlined />, title: t('reports.dayBook'), text: t('rep.dayBookText') },
+      { to: '/reports/cash-bank', icon: <WalletOutlined />, title: t('rep.cashBank'), text: t('rep.cashBankText') },
     ] },
     { title: t('rep.monthly'), items: [
       { to: '/reports/receipts-payments', icon: <SwapOutlined />, title: t('rep.rp'), text: t('rep.rpText') },
       { to: '/reports/loan-dcb', icon: <SolutionOutlined />, title: t('rep.dcb'), text: t('rep.dcbText') },
       { to: '/reports/cash-book?p=thisMonth', icon: <BankOutlined />, title: t('rep.cashMonth'), text: t('rep.cashMonthText') },
+      { to: '/reports/bank-book', icon: <BankOutlined />, title: t('rep.bankBook'), text: t('rep.bankBookText') },
+      { to: '/reports/accounts', icon: <UnorderedListOutlined />, title: t('rep.accountsRep'), text: t('rep.accountsText') },
     ] },
     { title: t('rep.annual'), items: [
       { to: '/reports/balance-sheet', icon: <ReconciliationOutlined />, title: t('rep.bs'), text: t('rep.bsText') },

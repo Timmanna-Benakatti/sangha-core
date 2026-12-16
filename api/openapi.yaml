@@ -1116,6 +1116,24 @@ paths:
         - { name: from, in: query, required: true, schema: { type: string, format: date } }
         - { name: to, in: query, required: true, schema: { type: string, format: date } }
       responses: { '200': { description: Accounts with opening, entries and closing balance } }
+  /reports/accounts:
+    get:
+      tags: [Reports]
+      summary: Every head with opening, debits, credits and closing; income and expense heads restart each financial year
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: allBranches, in: query, schema: { type: boolean } }
+      responses: { '200': { description: Heads by group } }
+  /reports/cash-bank:
+    get:
+      tags: [Reports]
+      summary: Cash and each bank account with opening, money in, money out and closing
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: allBranches, in: query, schema: { type: boolean } }
+      responses: { '200': { description: Cash and bank rows with totals } }
 
 components:
   securitySchemes:

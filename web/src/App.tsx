@@ -60,6 +60,9 @@ const ReportsHome = lazy(() => import('./pages/reports/Registers').then(m => ({ 
 const CashBookPage = lazy(() => import('./pages/reports/Registers').then(m => ({ default: m.CashBookPage })))
 const LoanDcbPage = lazy(() => import('./pages/reports/Registers').then(m => ({ default: m.LoanDcbPage })))
 const MemberStatementPage = lazy(() => import('./pages/reports/Registers').then(m => ({ default: m.MemberStatementPage })))
+const AccountsReportPage = lazy(() => import('./pages/reports/Books').then(m => ({ default: m.AccountsReportPage })))
+const CashBankPage = lazy(() => import('./pages/reports/Books').then(m => ({ default: m.CashBankPage })))
+const BankBookPage = lazy(() => import('./pages/reports/Books').then(m => ({ default: m.BankBookPage })))
 const ProfitLossPage = lazy(() => import('./pages/reports/Statements').then(m => ({ default: m.ProfitLossPage })))
 const BalanceSheetPage = lazy(() => import('./pages/reports/Statements').then(m => ({ default: m.BalanceSheetPage })))
 const ReceiptsPaymentsPage = lazy(() => import('./pages/reports/Statements').then(m => ({ default: m.ReceiptsPaymentsPage })))
@@ -146,6 +149,9 @@ export default function App() {
           <Route path="reports/profit-loss" element={<Guard permission="report.view"><ProfitLossPage /></Guard>} />
           <Route path="reports/balance-sheet" element={<Guard permission="report.view"><BalanceSheetPage /></Guard>} />
           <Route path="reports/loan-dcb" element={<Guard permission="report.view"><LoanDcbPage /></Guard>} />
+          <Route path="reports/accounts" element={<Guard permission="report.view"><AccountsReportPage /></Guard>} />
+          <Route path="reports/cash-bank" element={<Guard permission="report.view"><CashBankPage /></Guard>} />
+          <Route path="reports/bank-book" element={<Guard permission="report.view"><BankBookPage /></Guard>} />
           <Route path="members/:id/statement" element={<Guard permission="member.view"><MemberStatementPage /></Guard>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

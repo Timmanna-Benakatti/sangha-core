@@ -546,3 +546,10 @@ export interface MemberStatement {
   guarantees: { loanId: number; accountNo: string | null; borrowerName: string; borrowerNameKn: string | null; borrowerNo: string; outstanding: string; status: string }[]
   totalHeld: string; totalOwed: string
 }
+export interface AccountsRow {
+  groupCode: string; groupNameEn: string; groupNameKn: string; statement: 'BS' | 'PL'; glCode: string; nameEn: string; nameKn: string
+  opening: string; debit: string; credit: string; closing: string
+}
+export interface AccountsReport { from: string; to: string; allBranches: boolean; rows: AccountsRow[]; totalDebit: string; totalCredit: string }
+export interface MoneyRow { glCode: string; nameEn: string; nameKn: string; isCash: boolean; opening: string; in: string; out: string; closing: string }
+export interface CashBankPosition { from: string; to: string; allBranches: boolean; rows: MoneyRow[]; cashClosing: string; bankClosing: string; totalClosing: string }
