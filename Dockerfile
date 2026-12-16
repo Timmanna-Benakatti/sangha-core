@@ -20,15 +20,15 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 # the library keeps the log clean.
 # Backups use pg_dump and pg_restore; they come from PostgreSQL's own packages so the version
 # matches the database server (16), whatever version the base image's distribution ships.
-RUN apt-get update \
- && apt-get install -y --no-install-recommends libgssapi-krb5-2 ca-certificates curl \
- && install -d /usr/share/postgresql-common/pgdg \
- && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
- && . /etc/os-release \
- && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+# Nothing is fetched over HTTPS here: office networks that inspect HTTPS make such downloads fail
+# inside Docker. The repository's signing key is in this repo (fingerprint
+# B97B 0AFC AA1A 47F0 44F2 44A0 7FCC 7D46 ACCC 4CF8), and apt checks every package against it,
+# so plain HTTP is as safe as it is for Debian's own mirrors.
+COPY docker/pgdg-apt-key.asc /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+RUN . /etc/os-release \
+ && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] http://apt.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
  && apt-get update \
- && apt-get install -y --no-install-recommends postgresql-client-16 \
- && apt-get purge -y curl && apt-get autoremove -y \
+ && apt-get install -y --no-install-recommends libgssapi-krb5-2 postgresql-client-16 \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=api /out/app ./
