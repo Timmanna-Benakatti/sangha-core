@@ -9,6 +9,8 @@ import Today from './pages/Today'
 
 const Counter = lazy(() => import('./pages/Counter'))
 const CashPage = lazy(() => import('./pages/cash/CashPage'))
+const SavingsInterestPage = lazy(() => import('./pages/savings/SavingsInterestPage'))
+const SavingsInterestSettingsPage = lazy(() => import('./pages/settings/SavingsInterestSettingsPage'))
 const Members = lazy(() => import('./pages/Members'))
 const MemberDetail = lazy(() => import('./pages/MemberDetail'))
 const ReceiptPage = lazy(() => import('./pages/ReceiptPage'))
@@ -62,6 +64,8 @@ export default function App() {
           <Route index element={<Today />} />
           <Route path="counter" element={<Guard permission="txn.post"><Counter /></Guard>} />
           <Route path="cash" element={<Guard permission="txn.post"><CashPage /></Guard>} />
+          <Route path="savings/interest" element={<Guard permission="txn.approve"><SavingsInterestPage /></Guard>} />
+          <Route path="settings/savings-interest" element={<Guard permission="settings.edit"><SavingsInterestSettingsPage /></Guard>} />
           <Route path="members" element={<Guard permission="member.view"><Members /></Guard>} />
           <Route path="members/new" element={<Guard permission="member.create"><AdmitMember /></Guard>} />
           <Route path="members/quick" element={<Guard permission="member.create"><QuickAdmit /></Guard>} />

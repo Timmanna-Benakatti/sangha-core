@@ -32,7 +32,7 @@ INSERT INTO product (code, kind, name_en, name_kn, control_gl_code, account_pref
 ('SH', 'SHARE',   'Share capital',   'ಷೇರು ಬಂಡವಾಳ', '1101', 'SH',
     '{"face_value":100,"min_shares":10,"max_shares":1000,"admission_fee":100,"admission_fee_gl":"4401"}'),
 ('SB', 'SAVINGS', 'Savings deposit', 'ಉಳಿತಾಯ ಠೇವಣಿ', '2101', 'SB',
-    '{"min_balance":500,"min_opening":500,"approval_above":50000}'),
+    '{"min_balance":500,"min_opening":500,"approval_above":50000,"interest_frequency":"HALF_YEARLY","interest_from_day":10,"interest_round_rupee":true}'),
 ('FD', 'FIXED',   'Fixed deposit',   'ನಿರಖು ಠೇವಣಿ',  '2102', 'FD', '{}'),
 ('GL', 'LOAN',    'Gold loan',       'ಬಂಗಾರ ಆಭರಣ ಸಾಲ', '3401', 'GL', '{}');
 

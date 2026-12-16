@@ -1,5 +1,5 @@
 import {
-  WalletOutlined,
+  WalletOutlined, PercentageOutlined,
   AuditOutlined, BankOutlined, BookOutlined, CheckSquareOutlined, HomeOutlined, LogoutOutlined,
   SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, SafetyCertificateOutlined, UserOutlined, DownOutlined, GoldOutlined,
 } from '@ant-design/icons'
@@ -114,6 +114,7 @@ export default function AppShell() {
         },
       ].filter(Boolean) as MenuItem[],
     },
+    can('txn.approve') && { key: '/savings/interest', icon: <PercentageOutlined />, label: t('nav.sbInterest') },
     can('txn.post') && { key: '/books/new', icon: <FileTextOutlined />, label: t('nav.vouchers') },
     can('report.view') && { key: '/books/heads', icon: <PartitionOutlined />, label: t('nav.heads') },
     can('report.view') && { key: '/reports/trial-balance', icon: <AuditOutlined />, label: t('nav.trialBalance') },

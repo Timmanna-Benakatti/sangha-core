@@ -879,6 +879,49 @@ paths:
       tags: [Cash]
       summary: Give cash from the safe to a drawer (txn.approve)
       responses: { '200': { description: Voucher and the safe balance after }, '422': { description: SAFE_SHORT } }
+  /savings/interest/settings:
+    get: { tags: [Savings interest], summary: "Rate, senior extra, crediting frequency, lowest-balance day and rounding", responses: { '200': { description: Settings } } }
+    put:
+      tags: [Savings interest]
+      summary: Change savings interest settings (settings.edit); a new rate applies from the business date
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [frequency, fromDay, roundRupee, rate, seniorExtra]
+              properties:
+                frequency: { type: string, enum: [MONTHLY, QUARTERLY, HALF_YEARLY, YEARLY] }
+                fromDay: { type: integer, minimum: 1, maximum: 28 }
+                roundRupee: { type: boolean }
+                rate: { type: number }
+                seniorExtra: { type: number }
+      responses: { '200': { description: Settings } }
+  /savings/interest/preview:
+    get:
+      tags: [Savings interest]
+      summary: Every account's lowest balance per month and its interest for the next period (txn.approve)
+      parameters: [{ name: periodTo, in: query, schema: { type: string, format: date } }]
+      responses: { '200': { description: Preview, with the period ends now due } }
+  /savings/interest/runs:
+    get: { tags: [Savings interest], summary: Interest runs so far, responses: { '200': { description: Runs } } }
+    post:
+      tags: [Savings interest]
+      summary: Credit interest for the period ending periodTo in one voucher (Dr 5101, Cr each account)
+      responses: { '200': { description: Run with its lines }, '422': { description: PERIOD_NOT_DUE, NO_RATE } }
+  /savings/interest/runs/{id}:
+    get:
+      tags: [Savings interest]
+      summary: One run with every account's months and interest
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Run } }
+  /savings/interest/runs/{id}/reverse:
+    post:
+      tags: [Savings interest]
+      summary: Take back the latest run (reason required); its period can be run again
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Run, REVERSED }, '409': { description: NOT_LATEST_RUN, RUN_REVERSED } }
 
 components:
   securitySchemes:

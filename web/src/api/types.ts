@@ -371,3 +371,26 @@ export interface CashPosition {
   businessDate: string | null; dayOpen: boolean; safeBalance: Money; drawersTotal: Money; drawers: DrawerPosition[]
   today: CashHandover[]; canManage: boolean; myDrawer: string | null; denominations: string[]
 }
+
+// ---- Savings interest
+export type InterestFrequency = 'MONTHLY' | 'QUARTERLY' | 'HALF_YEARLY' | 'YEARLY'
+export interface SavingsRate { effectiveFrom: string; rate: Money; seniorExtra: Money; approvedBy: string | null }
+export interface SavingsInterestSettings {
+  frequency: InterestFrequency; fromDay: number; roundRupee: boolean; rate: Money; seniorExtra: Money; rateFrom: string | null; rateHistory: SavingsRate[]
+}
+export interface InterestMonth { month: string; minBalance: Money; rate: Money; interest: Money }
+export interface InterestLine {
+  accountNo: string; memberId: number; memberNo: string; memberName: string; memberNameKn: string | null; senior: boolean
+  balance: Money; months: InterestMonth[]; interest: Money
+}
+export interface InterestPreview {
+  periodFrom: string | null; periodTo: string | null; frequency: InterestFrequency; fromDay: number; roundRupee: boolean
+  lines: InterestLine[]; accounts: number; withoutInterest: number; total: Money; businessDate: string | null
+  dueEnds: string[]; nextEnd: string | null; problem: string | null
+}
+export interface InterestRun {
+  id: number; periodFrom: string; periodTo: string; frequency: InterestFrequency; fromDay: number; accounts: number; total: Money
+  status: 'POSTED' | 'REVERSED'; voucherId: number | null; voucherNo: string | null; runBy: string; runAt: string; businessDate: string
+  reversedBy: string | null; reversedAt: string | null; reverseReason: string | null; reverseVoucherId: number | null; reverseVoucherNo: string | null
+}
+export interface InterestRunDetail { run: InterestRun; lines: InterestLine[]; canReverse: boolean }

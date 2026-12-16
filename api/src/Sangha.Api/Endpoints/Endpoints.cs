@@ -160,6 +160,43 @@ public static class Endpoints
             return Results.Ok(await CashService.IssueAsync(conn, rc, req));
         });
 
+        // ---------------- Savings interest ----------------
+        secured.MapGet("/savings/interest/settings", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await SavingsInterestService.SettingsAsync(conn, rc));
+        });
+        secured.MapPut("/savings/interest/settings", async (SavingsInterestSettingsInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await SavingsInterestService.SaveSettingsAsync(conn, rc, req));
+        });
+        secured.MapGet("/savings/interest/preview", async (DateOnly? periodTo, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await SavingsInterestService.PreviewAsync(conn, rc, periodTo));
+        });
+        secured.MapGet("/savings/interest/runs", async (ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await SavingsInterestService.RunsAsync(conn, rc));
+        });
+        secured.MapPost("/savings/interest/runs", async (InterestPostInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await SavingsInterestService.PostAsync(conn, rc, req));
+        });
+        secured.MapGet("/savings/interest/runs/{id:long}", async (long id, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await SavingsInterestService.RunAsync(conn, rc, id));
+        });
+        secured.MapPost("/savings/interest/runs/{id:long}/reverse", async (long id, InterestReverseInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await SavingsInterestService.ReverseAsync(conn, rc, id, req));
+        });
+
         secured.MapPost("/day/close", async (ApiContext ctx) =>
         {
             var (conn, rc) = await ctx.ForBranchAsync();

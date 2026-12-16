@@ -978,3 +978,14 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
 .day-blockers { margin: 6px 0 0; padding-left: 18px; }
 .day-blockers li { margin: 4px 0; }
 .day-blocker-link { padding: 0; height: auto; white-space: normal; text-align: left; }
+
+/* ---- Savings interest ---- */
+.sbi-head-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 20px; align-items: center; }
+.sbi-total strong { font-size: 24px; color: #1F7A4D; }
+.sbi-settings { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.sbi-settings .ant-input-number { width: 100%; }
+.sbi-switch { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+.sbi-run-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+@media screen and (max-width: 900px) {
+  .sbi-head-grid, .sbi-settings, .sbi-run-sum { grid-template-columns: 1fr; }
+}
