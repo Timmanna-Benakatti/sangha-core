@@ -194,3 +194,8 @@ public sealed class SavingsInterestFixture : ApiFixture
 {
     protected override string Code => "test-sbint";
 }
+
+public sealed class RdFixture : ApiFixture
+{
+    protected override string Code => "test-rd";
+}

@@ -160,6 +160,58 @@ public static class Endpoints
             return Results.Ok(await CashService.IssueAsync(conn, rc, req));
         });
 
+        // ---------------- Recurring deposits ----------------
+        secured.MapGet("/rd/schemes", async (ApiContext ctx) =>
+        {
+            var (conn, _) = await ctx.ForBranchAsync();
+            return Results.Ok(await RdService.SchemesAsync(conn));
+        });
+        secured.MapPost("/rd/schemes", async (RdScheme req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await RdService.SaveSchemeAsync(conn, rc, null, req));
+        });
+        secured.MapPut("/rd/schemes/{code}", async (string code, RdScheme req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await RdService.SaveSchemeAsync(conn, rc, code.ToUpperInvariant(), req));
+        });
+        secured.MapPost("/rd/quote", async (RdQuoteInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await RdService.QuoteAsync(conn, rc, req));
+        });
+        secured.MapPost("/rd", async (RdOpenInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await RdService.OpenAsync(conn, rc, req));
+        });
+        secured.MapGet("/rd", async (string? view, string? q, string? scheme, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await RdService.ListAsync(conn, rc, new RdListQuery(view, q, scheme)));
+        });
+        secured.MapGet("/rd/{accountNo}", async (string accountNo, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await RdService.GetAsync(conn, rc, accountNo));
+        });
+        secured.MapPost("/rd/{accountNo}/pay", async (string accountNo, RdPayInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await RdService.PayAsync(conn, rc, accountNo, req));
+        });
+        secured.MapPost("/rd/{accountNo}/allow", async (string accountNo, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await RdService.AllowAsync(conn, rc, accountNo));
+        });
+        secured.MapPost("/rd/{accountNo}/close", async (string accountNo, RdCloseInput req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await RdService.CloseAsync(conn, rc, accountNo, req));
+        });
+
         // ---------------- Savings interest ----------------
         secured.MapGet("/savings/interest/settings", async (ApiContext ctx) =>
         {
