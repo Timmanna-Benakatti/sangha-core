@@ -16,6 +16,7 @@ const kn: Messages = {
     submit: 'ಲಾಗಿನ್ ಮಾಡಿ', sanghaHelp: 'ನಿರ್ವಾಹಕರು ನೀಡಿದ ಕೋಡ್, ಉದಾ: sadguru-sai',
   },
   nav: {
+    groups: { daily: 'ದೈನಂದಿನ ಕೆಲಸ', members: 'ಸದಸ್ಯರು', deposits: 'ಠೇವಣಿಗಳು', loans: 'ಸಾಲಗಳು', accounts: 'ಲೆಕ್ಕ ಮತ್ತು ವರದಿಗಳು', admin: 'ಆಡಳಿತ' }, goto: 'ಹುಡುಕಿ ಹೋಗಿ…  ( / )',
     ln: 'ಸದಸ್ಯರ ಸಾಲಗಳು', lnMenu: { new: 'ಹೊಸ ಸಾಲ', active: 'ಚಾಲ್ತಿ ಸಾಲಗಳು', pending: 'ಮಂಜೂರಾತಿಗೆ ಕಾಯುತ್ತಿವೆ', overdue: 'ಸುಸ್ತಿ', npa: 'ಎನ್‌ಪಿಎ', closed: 'ಮುಕ್ತಾಯಗೊಂಡವು' }, 
     dl: 'ಠೇವಣಿ ಆಧಾರಿತ ಸಾಲ', dlMenu: { active: 'ಚಾಲ್ತಿ ಸಾಲಗಳು', overdue: 'ಸುಸ್ತಿ', closed: 'ಮುಕ್ತಾಯಗೊಂಡವು' }, 
     rd: 'ಆವರ್ತ ಠೇವಣಿ', rdMenu: { new: 'ಹೊಸ ಆವರ್ತ ಠೇವಣಿ', active: 'ಚಾಲ್ತಿ ಠೇವಣಿಗಳು', due: 'ಬಾಕಿ ಕಂತುಗಳು', stopped: 'ನಿಲ್ಲಿಸಿದವು', matured: 'ಅವಧಿ ಮುಗಿದವು', closed: 'ಮುಕ್ತಾಯಗೊಂಡವು' }, 

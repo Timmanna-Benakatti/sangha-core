@@ -27,7 +27,7 @@ export const theme: ThemeConfig = {
     colorError: colors.debit,
     colorWarning: '#B26B00',
     fontFamily,
-    fontSize: 15,
+    fontSize: 14,
     borderRadius: 6,
     controlHeight: 38,
   },
@@ -40,6 +40,6 @@ export const theme: ThemeConfig = {
       itemHeight: 44,
     },
     Table: { headerBg: '#EEF2ED', rowHoverBg: '#F3F7F2' },
-    Card: { headerFontSize: 16 },
+    Card: { headerFontSize: 15 },
   },
 }

@@ -1,9 +1,9 @@
 import {
   WalletOutlined, PercentageOutlined, CalendarOutlined, SolutionOutlined,
   AuditOutlined, BankOutlined, CheckSquareOutlined, HomeOutlined, LogoutOutlined,
-  SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, SafetyCertificateOutlined, UserOutlined, DownOutlined, GoldOutlined,
+  SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, SafetyCertificateOutlined, UserOutlined, DownOutlined, GoldOutlined, SearchOutlined,
 } from '@ant-design/icons'
-import { App, Badge, Button, Dropdown, Grid, Layout, Menu, Segmented, Select, Space } from 'antd'
+import { App, Badge, Button, Dropdown, Grid, Layout, Menu, Segmented, Select, Space, type GetRef, type MenuProps } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -14,9 +14,15 @@ import { useApprovals, useBranchSession } from '../api/queries'
 import type { CashPosition, FdList } from '../api/types'
 import { useSession } from '../auth/session'
 import { setLanguage, useLocalName } from '../i18n'
+import { Letterhead } from '../components/Letterhead'
 
 const { Sider, Header, Content } = Layout
-type MenuItem = { key: string; icon?: React.ReactNode; label: React.ReactNode; children?: MenuItem[] }
+type MenuItem = { key: string; type?: 'group'; icon?: React.ReactNode; label: React.ReactNode; children?: MenuItem[] }
+
+/** Every screen the menu leads to, with the section it sits in. */
+function leaves(items: MenuItem[], parent?: MenuItem): { item: MenuItem; parent?: MenuItem }[] {
+  return items.flatMap(i => i.children ? leaves(i.children, i.type === 'group' ? parent : i) : [{ item: i, parent }])
+}
 
 export function DayStrip() {
   const { t } = useTranslation()
@@ -77,8 +83,11 @@ export default function AppShell() {
   if (seenPath !== location.pathname) {
     setSeenPath(location.pathname)
     const k = sectionOf(location.pathname)
-    if (k && !openKeys.includes(k)) setOpenKeys([...openKeys, k])
+    // One section open at a time: the one this screen belongs to
+    if (k && !openKeys.includes(k)) setOpenKeys([k])
   }
+  // A new screen starts at its top, wherever the last one was scrolled to
+  useEffect(() => { window.scrollTo({ top: 0, left: 0 }) }, [location.pathname])
   const screens = Grid.useBreakpoint()
   const { modal } = App.useApp()
   const idleNotice = useCallback(
@@ -86,116 +95,130 @@ export default function AppShell() {
   useIdleSignOut(signOut, idleNotice)
 
   const pendingCount = approvals.data?.length ?? 0
-  const items = [
-    { key: '/', icon: <HomeOutlined />, label: t('nav.today') },
-    can('txn.post') && { key: '/counter', icon: <SwapOutlined />, label: t('nav.counter') },
-    can('txn.post') && {
-      key: '/cash', icon: <WalletOutlined />,
-      label: <Space>{t('nav.cash')}{(cashAlerts.data ?? 0) > 0 && <Badge count={cashAlerts.data} size="small" color="#F4C04E" style={{ color: '#18211F' }} />}</Space>,
-    },
-    can('member.view') && { key: '/members', icon: <TeamOutlined />, label: t('nav.members') },
-    can('member.create') && { key: '/members/new', icon: <UserAddOutlined />, label: t('nav.admit') },
-    can('txn.post') && {
-      key: '/approvals', icon: <CheckSquareOutlined />,
-      label: <Space>{t('nav.approvals')}<Badge count={pendingCount} size="small" color="#F4C04E" style={{ color: '#18211F' }} /></Space>,
-    },
-    can('member.view') && {
-      key: 'fd-menu', icon: <SafetyCertificateOutlined />, label: t('nav.fd'),
-      children: [
-        can('txn.post') && { key: '/fd/new', label: t('nav.fdMenu.new') },
-        { key: '/fd', label: t('nav.fdMenu.active') },
-        { key: '/fd/payouts', label: t('nav.fdMenu.payouts') },
-        { key: '/fd/payout-log', label: t('nav.fdMenu.log') },
-        { key: '/fd/premature', label: t('nav.fdMenu.premature') },
-        { key: '/fd/matured', label: t('nav.fdMenu.matured') },
-        {
-          key: '/fd/near-maturity',
-          label: <Space>{t('nav.fdMenu.soon')}{(fdAlerts.data ?? 0) > 0 && <Badge count={fdAlerts.data} size="small" color="#F4C04E" style={{ color: '#18211F' }} />}</Space>,
-        },
-      ].filter(Boolean) as MenuItem[],
-    },
-    can('member.view') && {
-      key: 'rd-menu', icon: <CalendarOutlined />, label: t('nav.rd'),
-      children: [
-        can('txn.post') && { key: '/rd/new', label: t('nav.rdMenu.new') },
-        { key: '/rd', label: t('nav.rdMenu.active') },
-        { key: '/rd/due', label: t('nav.rdMenu.due') },
-        { key: '/rd/stopped', label: t('nav.rdMenu.stopped') },
-        { key: '/rd/matured', label: t('nav.rdMenu.matured') },
-        { key: '/rd/closed', label: t('nav.rdMenu.closed') },
-      ].filter(Boolean) as MenuItem[],
-    },
-    can('member.view') && {
-      key: 'ln-menu', icon: <SolutionOutlined />, label: t('nav.ln'),
-      children: [
-        can('txn.post') && { key: '/loans/new', label: t('nav.lnMenu.new') },
-        { key: '/loans', label: t('nav.lnMenu.active') },
-        { key: '/loans/pending', label: t('nav.lnMenu.pending') },
-        { key: '/loans/overdue', label: t('nav.lnMenu.overdue') },
-        { key: '/loans/npa', label: t('nav.lnMenu.npa') },
-        { key: '/loans/closed', label: t('nav.lnMenu.closed') },
-      ].filter(Boolean) as MenuItem[],
-    },
-    can('member.view') && {
-      key: 'dl-menu', icon: <BankOutlined />, label: t('nav.dl'),
-      children: [
-        { key: '/dl', label: t('nav.dlMenu.active') },
-        { key: '/dl/overdue', label: t('nav.dlMenu.overdue') },
-        { key: '/dl/closed', label: t('nav.dlMenu.closed') },
-      ],
-    },
-    can('txn.approve') && { key: '/savings/interest', icon: <PercentageOutlined />, label: t('nav.sbInterest') },
-    can('txn.post') && { key: '/books/new', icon: <FileTextOutlined />, label: t('nav.vouchers') },
-    can('report.view') && { key: '/books/heads', icon: <PartitionOutlined />, label: t('nav.heads') },
-    can('report.view') && {
-      key: 'rep-menu', icon: <AuditOutlined />, label: t('nav.reports'),
-      children: [
-        { key: '/reports', label: t('nav.repMenu.all') },
-        { key: '/reports/cash-book', label: t('nav.repMenu.cash') },
-        { key: '/reports/cash-bank', label: t('nav.repMenu.cashBank') },
-        { key: '/reports/bank-book', label: t('nav.repMenu.bankBook') },
-        { key: '/reports/day-book', label: t('nav.dayBook') },
-        { key: '/reports/receipts-payments', label: t('nav.repMenu.rp') },
-        { key: '/reports/profit-loss', label: t('nav.repMenu.pl') },
-        { key: '/reports/balance-sheet', label: t('nav.repMenu.bs') },
-        { key: '/reports/accounts', label: t('nav.repMenu.accounts') },
-        { key: '/reports/trial-balance', label: t('nav.trialBalance') },
-        { key: '/reports/loan-dcb', label: t('nav.repMenu.dcb') },
-      ],
-    },
-    can('member.view') && {
-      key: 'gold-menu', icon: <GoldOutlined />, label: t('nav.gold'),
-      children: [
-        can('txn.post') && { key: '/gold/new', label: t('nav.goldMenu.new') },
-        { key: '/gold', label: t('nav.goldMenu.active') },
-        { key: '/gold/pending', label: t('nav.goldMenu.pending') },
-        { key: '/gold/overdue', label: t('nav.goldMenu.overdue') },
-        { key: '/gold/closed', label: t('nav.goldMenu.closed') },
-        { key: '/settings/gold', label: t('nav.goldMenu.rate') },
-      ].filter(Boolean) as MenuItem[],
-    },
-    can('audit.view') && {
-      key: 'activity-menu', icon: <HistoryOutlined />, label: t('nav.activity'),
-      children: [
-        { key: '/activity', label: t('nav.activityMenu.txns') },
-        { key: '/activity/logins', label: t('nav.activityMenu.logins') },
-      ],
-    },
-    can('user.manage') && { key: '/settings/users', icon: <IdcardOutlined />, label: t('nav.users') },
-    can('settings.edit') && { key: '/settings', icon: <SettingOutlined />, label: t('nav.settings') },
-  ].filter(Boolean) as MenuItem[]
+  const groups = [
+    { key: 'g-daily', type: 'group' as const, label: t('nav.groups.daily'), children: [
+      { key: '/', icon: <HomeOutlined />, label: t('nav.today') },
+      can('txn.post') && { key: '/counter', icon: <SwapOutlined />, label: t('nav.counter') },
+      can('txn.post') && {
+        key: '/cash', icon: <WalletOutlined />,
+        label: <Space>{t('nav.cash')}{(cashAlerts.data ?? 0) > 0 && <Badge count={cashAlerts.data} size="small" color="#F4C04E" style={{ color: '#18211F' }} />}</Space>,
+      },
+      can('txn.post') && {
+        key: '/approvals', icon: <CheckSquareOutlined />,
+        label: <Space>{t('nav.approvals')}<Badge count={pendingCount} size="small" color="#F4C04E" style={{ color: '#18211F' }} /></Space>,
+      },
+    ] },
+    { key: 'g-members', type: 'group' as const, label: t('nav.groups.members'), children: [
+      can('member.view') && { key: '/members', icon: <TeamOutlined />, label: t('nav.members') },
+      can('member.create') && { key: '/members/new', icon: <UserAddOutlined />, label: t('nav.admit') },
+    ] },
+    { key: 'g-deposits', type: 'group' as const, label: t('nav.groups.deposits'), children: [
+      can('member.view') && {
+        key: 'fd-menu', icon: <SafetyCertificateOutlined />, label: t('nav.fd'),
+        children: [
+          can('txn.post') && { key: '/fd/new', label: t('nav.fdMenu.new') },
+          { key: '/fd', label: t('nav.fdMenu.active') },
+          { key: '/fd/payouts', label: t('nav.fdMenu.payouts') },
+          { key: '/fd/payout-log', label: t('nav.fdMenu.log') },
+          { key: '/fd/premature', label: t('nav.fdMenu.premature') },
+          { key: '/fd/matured', label: t('nav.fdMenu.matured') },
+          {
+            key: '/fd/near-maturity',
+            label: <Space>{t('nav.fdMenu.soon')}{(fdAlerts.data ?? 0) > 0 && <Badge count={fdAlerts.data} size="small" color="#F4C04E" style={{ color: '#18211F' }} />}</Space>,
+          },
+        ].filter(Boolean) as MenuItem[],
+      },
+      can('member.view') && {
+        key: 'rd-menu', icon: <CalendarOutlined />, label: t('nav.rd'),
+        children: [
+          can('txn.post') && { key: '/rd/new', label: t('nav.rdMenu.new') },
+          { key: '/rd', label: t('nav.rdMenu.active') },
+          { key: '/rd/due', label: t('nav.rdMenu.due') },
+          { key: '/rd/stopped', label: t('nav.rdMenu.stopped') },
+          { key: '/rd/matured', label: t('nav.rdMenu.matured') },
+          { key: '/rd/closed', label: t('nav.rdMenu.closed') },
+        ].filter(Boolean) as MenuItem[],
+      },
+      can('txn.approve') && { key: '/savings/interest', icon: <PercentageOutlined />, label: t('nav.sbInterest') },
+    ] },
+    { key: 'g-loans', type: 'group' as const, label: t('nav.groups.loans'), children: [
+      can('member.view') && {
+        key: 'ln-menu', icon: <SolutionOutlined />, label: t('nav.ln'),
+        children: [
+          can('txn.post') && { key: '/loans/new', label: t('nav.lnMenu.new') },
+          { key: '/loans', label: t('nav.lnMenu.active') },
+          { key: '/loans/pending', label: t('nav.lnMenu.pending') },
+          { key: '/loans/overdue', label: t('nav.lnMenu.overdue') },
+          { key: '/loans/npa', label: t('nav.lnMenu.npa') },
+          { key: '/loans/closed', label: t('nav.lnMenu.closed') },
+        ].filter(Boolean) as MenuItem[],
+      },
+      can('member.view') && {
+        key: 'gold-menu', icon: <GoldOutlined />, label: t('nav.gold'),
+        children: [
+          can('txn.post') && { key: '/gold/new', label: t('nav.goldMenu.new') },
+          { key: '/gold', label: t('nav.goldMenu.active') },
+          { key: '/gold/pending', label: t('nav.goldMenu.pending') },
+          { key: '/gold/overdue', label: t('nav.goldMenu.overdue') },
+          { key: '/gold/closed', label: t('nav.goldMenu.closed') },
+          { key: '/settings/gold', label: t('nav.goldMenu.rate') },
+        ].filter(Boolean) as MenuItem[],
+      },
+      can('member.view') && {
+        key: 'dl-menu', icon: <BankOutlined />, label: t('nav.dl'),
+        children: [
+          { key: '/dl', label: t('nav.dlMenu.active') },
+          { key: '/dl/overdue', label: t('nav.dlMenu.overdue') },
+          { key: '/dl/closed', label: t('nav.dlMenu.closed') },
+        ],
+      },
+    ] },
+    { key: 'g-accounts', type: 'group' as const, label: t('nav.groups.accounts'), children: [
+      can('txn.post') && { key: '/books/new', icon: <FileTextOutlined />, label: t('nav.vouchers') },
+      can('report.view') && { key: '/books/heads', icon: <PartitionOutlined />, label: t('nav.heads') },
+      can('report.view') && {
+        key: 'rep-menu', icon: <AuditOutlined />, label: t('nav.reports'),
+        children: [
+          { key: '/reports', label: t('nav.repMenu.all') },
+          { key: '/reports/cash-book', label: t('nav.repMenu.cash') },
+          { key: '/reports/cash-bank', label: t('nav.repMenu.cashBank') },
+          { key: '/reports/bank-book', label: t('nav.repMenu.bankBook') },
+          { key: '/reports/day-book', label: t('nav.dayBook') },
+          { key: '/reports/receipts-payments', label: t('nav.repMenu.rp') },
+          { key: '/reports/profit-loss', label: t('nav.repMenu.pl') },
+          { key: '/reports/balance-sheet', label: t('nav.repMenu.bs') },
+          { key: '/reports/accounts', label: t('nav.repMenu.accounts') },
+          { key: '/reports/trial-balance', label: t('nav.trialBalance') },
+          { key: '/reports/loan-dcb', label: t('nav.repMenu.dcb') },
+        ],
+      },
+    ] },
+    { key: 'g-admin', type: 'group' as const, label: t('nav.groups.admin'), children: [
+      can('audit.view') && {
+        key: 'activity-menu', icon: <HistoryOutlined />, label: t('nav.activity'),
+        children: [
+          { key: '/activity', label: t('nav.activityMenu.txns') },
+          { key: '/activity/logins', label: t('nav.activityMenu.logins') },
+        ],
+      },
+      can('user.manage') && { key: '/settings/users', icon: <IdcardOutlined />, label: t('nav.users') },
+      can('settings.edit') && { key: '/settings', icon: <SettingOutlined />, label: t('nav.settings') },
+    ] },
+  ]
+  const items = groups.map(g => ({ ...g, children: (g.children as (MenuItem | false | undefined)[]).filter(Boolean) as MenuItem[] }))
+    .filter(g => g.children.length > 0) as MenuItem[]
 
   // Receipts are opened from a member's passbook, so keep Members highlighted there
   const path = location.pathname.startsWith('/vouchers') ? '/members'
     : location.pathname.startsWith('/books/ledger') || location.pathname.startsWith('/books/vouchers') ? '/books/heads' : location.pathname
-  const selected = items
-    .flatMap(i => i.children ? i.children.map(c => c.key) : [i.key])
+  const destinations = leaves(items)
+  const selected = destinations.map(d => d.item.key)
     .filter(k => k === '/' ? path === '/' : path.startsWith(k))
     .sort((a, b) => b.length - a.length)[0] ?? '/'
 
   return (
     <Layout style={{ minHeight: '100%' }}>
-      <Sider width={236} breakpoint="lg" collapsedWidth={screens.xs ? 0 : 72}
+      <Sider width={236} breakpoint="lg" collapsedWidth={screens.xs ? 0 : 72} className="app-sider"
         onCollapse={collapsed => {
           // A collapsed menu forgets its open sections; on expanding, open the FD section again when on an FD screen
           const section = sectionOf(location.pathname)
@@ -206,8 +229,9 @@ export default function AppShell() {
           <div className="brand-name">{name(auth?.sangha.nameEn, auth?.sangha.nameKn)}</div>
           <div className="brand-sub">{t('app.tagline')}</div>
         </div>
-        <Menu theme="dark" mode="inline" selectedKeys={[selected]} items={items} onClick={e => nav(e.key)}
-          openKeys={openKeys} onOpenChange={setOpenKeys} />
+        <GoTo destinations={destinations} onGo={k => nav(k)} />
+        <Menu theme="dark" mode="inline" selectedKeys={[selected]} items={items as MenuProps['items']} onClick={e => nav(e.key)}
+          openKeys={openKeys} onOpenChange={keys => setOpenKeys(keys.filter(k => !openKeys.includes(k)).slice(-1))} />
       </Sider>
       <Layout>
         <Header style={{ display: 'flex', alignItems: 'center', gap: screens.sm ? 16 : 6, borderBottom: '1px solid #D7DDD6' }}>
@@ -252,6 +276,8 @@ export default function AppShell() {
           </Dropdown>
         </Header>
         <Content>
+          {/* Printed pages without their own letterhead get the sangha's */}
+          <div className="app-print-head"><Letterhead className="app-lh" branch={{ code: branch?.code }} /></div>
           <Outlet />
         </Content>
       </Layout>
@@ -264,4 +290,35 @@ function firstLetter(text: string | undefined): string {
   if (!text) return ''
   const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text.trim())[Symbol.iterator]().next()
   return seg.done ? '' : seg.value.segment
+}
+
+/** "Go to…": type part of any screen's name and jump there. The / key opens it. */
+function GoTo({ destinations, onGo }: { destinations: { item: MenuItem; parent?: MenuItem }[]; onGo: (key: string) => void }) {
+  const { t } = useTranslation()
+  const ref = useRef<GetRef<typeof Select>>(null)
+  const [value, setValue] = useState<string | null>(null)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) && !target.isContentEditable) {
+        e.preventDefault(); ref.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  const text = (n: React.ReactNode): string => typeof n === 'string' ? n
+    : Array.isArray(n) ? n.map(text).join(' ')
+    : n && typeof n === 'object' && 'props' in n ? text((n as { props: { children?: React.ReactNode } }).props.children) : ''
+  const options = destinations.map(({ item, parent }) => {
+    const label = parent ? `${text(parent.label)} › ${text(item.label)}` : text(item.label)
+    return { value: item.key, label: label.replace(/\s+/g, ' ').trim() }
+  })
+  return (
+    <div className="goto">
+      <Select ref={ref} showSearch value={value} placeholder={t('nav.goto')} aria-label={t('nav.goto')} options={options}
+        optionFilterProp="label" suffixIcon={<SearchOutlined />} popupMatchSelectWidth={280} style={{ width: '100%' }}
+        onChange={(k: string) => { setValue(null); onGo(k); ref.current?.blur() }} />
+    </div>
+  )
 }

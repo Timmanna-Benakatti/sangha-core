@@ -12,6 +12,7 @@ const en = {
     submit: 'Sign in', sanghaHelp: 'Given by your administrator, for example sadguru-sai',
   },
   nav: {
+    groups: { daily: 'Daily work', members: 'Members', deposits: 'Deposits', loans: 'Loans', accounts: 'Accounts and reports', admin: 'Administration' }, goto: 'Go to…  ( / )',
     ln: 'Member loans', lnMenu: { new: 'New loan', active: 'Running loans', pending: 'Waiting for sanction', overdue: 'Overdue', npa: 'NPA', closed: 'Closed loans' }, 
     dl: 'Loans against deposits', dlMenu: { active: 'Running loans', overdue: 'Past due', closed: 'Closed loans' }, 
     rd: 'Recurring deposits', rdMenu: { new: 'New RD', active: 'Running RDs', due: 'Instalments due', stopped: 'Stopped', matured: 'Matured', closed: 'Closed RDs' }, 

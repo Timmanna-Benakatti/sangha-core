@@ -75,7 +75,10 @@ export function DayBook() {
   return (
     <div className="page">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-        <h1 className="page-title" style={{ margin: 0 }}>{t('reports.dayBook')}</h1>
+        <div>
+          <h1 className="page-title" style={{ margin: 0 }}>{t('reports.dayBook')}</h1>
+          <div className="print-only">{day?.format('DD-MM-YYYY')} · {name(branch?.nameEn, branch?.nameKn)}</div>
+        </div>
         <Space className="no-print">
           <DatePicker value={day} onChange={setDate} format="DD MMM YYYY" allowClear={false} />
           <Button icon={<PrinterOutlined />} onClick={() => window.print()}>{t('common.print')}</Button>
