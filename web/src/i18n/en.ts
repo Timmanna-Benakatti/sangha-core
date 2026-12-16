@@ -466,6 +466,14 @@ const en = {
       verifyReturn: 'I have checked the {{count}} ornament(s), {{grams}} g net, from packet {{packet}} against the pledge receipt, and handed them back.',
       closedOk: 'Loan closed; the gold is recorded as returned',
     },
+    rn: {
+      title: 'Gold Ornaments Return Note', print: 'Print return note', notClosed: 'The return note is printed once the loan is closed and the gold handed back.',
+      returnedOn: 'Returned on', receivedBy: 'Received by', ornaments: 'Ornaments returned', checked: 'Checked', settlement: 'How the loan was settled',
+      repaidBefore: 'Repaid before closing', interestPaid: 'Interest paid', penalPaid: 'Penal interest paid', paidAtClose: 'Paid at closing',
+      totalPaid: 'Total paid', outstanding: 'Outstanding now', fullyRepaid: 'fully repaid', atPledge: 'When pledged', atReturn: 'When handed back',
+      ack: 'I, {{name}}, have received back the {{count}} ornament(s) listed above ({{pieces}} pieces, {{grams}} g net) from packet {{packet}} on {{date}}, checked them, and found them as pledged. The loan is fully repaid, and I have no further claim against the society for these ornaments.',
+      memberSign: 'Received by (member)', handedBy: 'Handed over by',
+    },
     r: {
       title: 'Gold Loan Pledge Receipt', print: 'Print pledge receipt', paperHint: 'A4, portrait', borrower: 'Borrower', fees: 'Fees deducted',
       borrowerSign: 'Borrower', manager: 'Manager / Secretary', returnedMark: 'GOLD RETURNED',

@@ -41,6 +41,7 @@ const FdOpen = lazy(() => import('./pages/fd/FdOpen'))
 const GoldNew = lazy(() => import('./pages/gold/GoldNew'))
 const GoldRegister = lazy(() => import('./pages/gold/GoldRegister'))
 const GoldPage = lazy(() => import('./pages/gold/GoldPage'))
+const GoldReturnNote = lazy(() => import('./pages/gold/GoldReturnNote'))
 const GoldReceipt = lazy(() => import('./pages/gold/GoldReceipt'))
 const GoldSettingsPage = lazy(() => import('./pages/settings/GoldSettingsPage'))
 const AdmissionChargesPage = lazy(() => import('./pages/settings/AdmissionChargesPage'))
@@ -97,6 +98,7 @@ export default function App() {
           <Route path="gold/all" element={<Guard permission="member.view"><GoldRegister key="ALL" view="ALL" /></Guard>} />
           <Route path="gold/:id" element={<Guard permission="member.view"><GoldPage /></Guard>} />
           <Route path="gold/:id/receipt" element={<Guard permission="member.view"><GoldReceipt /></Guard>} />
+          <Route path="gold/:id/return-note" element={<Guard permission="member.view"><GoldReturnNote /></Guard>} />
           <Route path="settings/gold" element={<Guard permission="member.view"><GoldSettingsPage /></Guard>} />
           <Route path="fd/payouts" element={<Guard permission="member.view"><FdPayouts /></Guard>} />
           <Route path="fd/payout-log" element={<Guard permission="member.view"><FdPayoutLog /></Guard>} />

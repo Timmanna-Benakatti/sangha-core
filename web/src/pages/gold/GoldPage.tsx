@@ -52,6 +52,7 @@ export default function GoldPage() {
         </Space>
         <Space wrap>
           {l.status !== 'REJECTED' && <Button icon={<FileProtectOutlined />} onClick={() => nav(`/gold/${l.id}/receipt`)}>{t('gold.d.printPledge')}</Button>}
+          {l.status === 'CLOSED' && <Button type="primary" icon={<FileProtectOutlined />} onClick={() => nav(`/gold/${l.id}/return-note`)}>{t('gold.rn.print')}</Button>}
           {l.status === 'ACTIVE' && can('txn.post') && <Button icon={<DollarOutlined />} onClick={() => setPaying(true)}>{t('gold.d.collect')}</Button>}
           {l.status === 'ACTIVE' && can('txn.post') && <Button type="primary" icon={<GiftOutlined />} onClick={() => setClosing(true)}>{t('gold.d.closeReturn')}</Button>}
         </Space>
