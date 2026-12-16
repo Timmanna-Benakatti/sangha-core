@@ -28,6 +28,9 @@ public sealed class GoldLoanTests(GoldFixture api) : IClassFixture<GoldFixture>
         // Valuation: 19.5 g net of 22 carat at ₹14,200; the per-gram cap of ₹10,000 sets the limit
         var quote = await (await cashier.PostAsJsonAsync("/api/gold/quote", new { schemeCode = "GL12", items = Chain(20m, 0.5m), amount = "100000" })).BodyAsync();
         Assert.Equal(19.5m, Dec(quote.GetProperty("fineWeight")));
+        var mixed = await (await cashier.PostAsJsonAsync("/api/gold/quote", new { schemeCode = "GL12", items = new object[] {
+            new { kind = "RING", description = (string?)null, pieces = 1, grossWeight = 6.2m, deduction = 0m, carat = 24m } } })).BodyAsync();
+        Assert.Equal("6.764", mixed.GetProperty("fineWeight").GetString());   // weights keep three places
         Assert.Equal(276900m, Dec(quote.GetProperty("goldValue")));
         Assert.Equal(195000m, Dec(quote.GetProperty("eligible")));
         Assert.Equal(250m, Dec(quote.GetProperty("processingFee")));
@@ -50,7 +53,8 @@ public sealed class GoldLoanTests(GoldFixture api) : IClassFixture<GoldFixture>
 
         // The manager sanctions it on the approvals page; cash goes out of the cashier's drawer, fees to income
         var approvals = (await (await manager.GetAsync("/api/approvals")).BodyAsync()).EnumerateArray().ToList();
-        Assert.Contains(approvals, a => a.GetProperty("kind").GetString() == GoldLoanService.RequestKind && a.GetProperty("ownerName").GetString() == "Ravi");
+        Assert.Contains(approvals, a => a.GetProperty("kind").GetString() == GoldLoanService.RequestKind && a.GetProperty("ownerName").GetString() == "Ravi"
+            && a.GetProperty("goldLoanId").GetInt64() == loanId);
         var approveRes = await manager.PostAsync($"/api/approvals/{applied.GetProperty("requestId").GetInt64()}/approve", null);
         Assert.True(approveRes.StatusCode == HttpStatusCode.OK, await approveRes.Content.ReadAsStringAsync());
         var loan = await (await cashier.GetAsync($"/api/gold/{loanId}")).BodyAsync();

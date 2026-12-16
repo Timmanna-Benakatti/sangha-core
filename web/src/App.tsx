@@ -31,6 +31,11 @@ const FdBond = lazy(() => import('./pages/fd/FdBond'))
 const FdPayoutLog = lazy(() => import('./pages/fd/FdPayoutLog'))
 const FdPage = lazy(() => import('./pages/fd/FdPage'))
 const FdOpen = lazy(() => import('./pages/fd/FdOpen'))
+const GoldNew = lazy(() => import('./pages/gold/GoldNew'))
+const GoldRegister = lazy(() => import('./pages/gold/GoldRegister'))
+const GoldPage = lazy(() => import('./pages/gold/GoldPage'))
+const GoldReceipt = lazy(() => import('./pages/gold/GoldReceipt'))
+const GoldSettingsPage = lazy(() => import('./pages/settings/GoldSettingsPage'))
 const AdmissionChargesPage = lazy(() => import('./pages/settings/AdmissionChargesPage'))
 const AdmitMember = lazy(() => import('./pages/admit/AdmitWizard'))
 const Approvals = lazy(() => import('./pages/Approvals'))
@@ -69,6 +74,16 @@ export default function App() {
           <Route path="settings/fd-schemes" element={<Guard permission="settings.edit"><FdSchemesPage /></Guard>} />
           <Route path="fd" element={<Guard permission="member.view"><FdRegister kind="active" /></Guard>} />
           <Route path="fd/new" element={<Guard permission="txn.post"><FdOpen /></Guard>} />
+          <Route path="gold/new" element={<Guard permission="txn.post"><GoldNew /></Guard>} />
+          <Route path="gold" element={<Guard permission="member.view"><GoldRegister key="ACTIVE" view="ACTIVE" /></Guard>} />
+          <Route path="gold/pending" element={<Guard permission="member.view"><GoldRegister key="PENDING" view="PENDING" /></Guard>} />
+          <Route path="gold/overdue" element={<Guard permission="member.view"><GoldRegister key="OVERDUE" view="OVERDUE" /></Guard>} />
+          <Route path="gold/due-soon" element={<Guard permission="member.view"><GoldRegister key="SOON" view="SOON" /></Guard>} />
+          <Route path="gold/closed" element={<Guard permission="member.view"><GoldRegister key="CLOSED" view="CLOSED" /></Guard>} />
+          <Route path="gold/all" element={<Guard permission="member.view"><GoldRegister key="ALL" view="ALL" /></Guard>} />
+          <Route path="gold/:id" element={<Guard permission="member.view"><GoldPage /></Guard>} />
+          <Route path="gold/:id/receipt" element={<Guard permission="member.view"><GoldReceipt /></Guard>} />
+          <Route path="settings/gold" element={<Guard permission="member.view"><GoldSettingsPage /></Guard>} />
           <Route path="fd/payouts" element={<Guard permission="member.view"><FdPayouts /></Guard>} />
           <Route path="fd/payout-log" element={<Guard permission="member.view"><FdPayoutLog /></Guard>} />
           <Route path="fd/premature" element={<Guard permission="member.view"><FdRegister kind="premature" /></Guard>} />

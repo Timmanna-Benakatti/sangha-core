@@ -854,3 +854,64 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-feature-sett
 /* The interest schedule scrolls in its own box, its heading stays in view */
 .fd-schedule-wrap { max-height: 320px; overflow: auto; }
 .fd-schedule-wrap .ant-table-thead > tr > th { position: sticky; top: 0; z-index: 2; }
+
+/* ---------- Gold loans ---------- */
+.gold-rate-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 9px 14px; border-radius: 8px;
+  background: #FBF6E8; border: 1px solid #E9D9A6; color: #4A3B10; margin-bottom: 12px; }
+.gold-rate-strip .anticon { color: #A8863A; font-size: 16px; }
+.gold-rate-strip.is-old { background: #FFF4E5; border-color: #F2C27B; }
+.gold-new-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.gold-new-side { position: sticky; top: 76px; }
+.gold-schemes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; width: 100%; }
+.gold-schemes .ant-radio-button-wrapper { height: auto; line-height: 1.35; padding: 8px 12px; border-radius: 8px !important; border-inline-start-width: 1px; }
+.gold-schemes .ant-radio-button-wrapper::before { display: none; }
+.gold-schemes .ant-radio-button-wrapper > span:last-child { display: grid; gap: 2px; }
+.gold-items { display: grid; gap: 6px; }
+.gold-items-head, .gold-item-row { display: grid; grid-template-columns: 118px minmax(90px, 1fr) 54px 88px 88px 76px 62px 92px 28px; gap: 6px; align-items: center; }
+.gold-item-row > .num:nth-last-child(2) { font-size: 13px; }
+.gold-items-head { font-size: 12px; color: #5F6B66; }
+.gold-item-row .ant-input-number, .gold-item-row .ant-select { width: 100%; }
+.gold-cell { display: block; min-width: 0; }
+.gold-cell-label { display: none; }
+.gold-item-row > .num { text-align: right; }
+.gold-new .field, .gold-valuation .field { display: grid; gap: 4px; margin-bottom: 8px; }
+.gold-new .field > span:first-child, .gold-valuation .field > span:first-child { font-size: 13px; color: #4A5551; }
+.gold-limits { margin-top: 10px; padding: 8px 10px; background: #F5F7F4; border-radius: 6px; display: grid; gap: 4px; font-size: 13px; }
+.gold-limits > div { display: flex; justify-content: space-between; gap: 8px; }
+.gold-limits .is-total { border-top: 1px solid #D7DDD6; padding-top: 6px; margin-top: 2px; font-size: 15px; }
+.gold-limits .is-total strong { color: #1F7A4D; }
+.gold-check { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; padding: 10px; background: #FBF6E8; border-radius: 6px; cursor: pointer; }
+.gold-check input { margin-top: 3px; }
+.fd-tile.is-alert { border-top-color: #B3261E; background: #FDF3F2; }
+.fd-rows-subtitle { font-weight: 600; color: #1E5B4F; margin-top: 10px; padding-bottom: 2px; }
+.gold-rate-set { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; }
+.gold-rate-big { font-size: 26px; font-weight: 600; color: #4A3B10; }
+.gold-rate-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* Fixed shares so the two-language headings wrap instead of pushing the table past the frame */
+.fd-bond-table.gold-receipt-items { table-layout: fixed; }
+.gold-receipt-items th, .gold-receipt-items td { width: auto !important; overflow-wrap: anywhere; }
+.gold-receipt-items th:nth-child(1) { width: 4% !important; } .gold-receipt-items th:nth-child(2) { width: 24% !important; }
+.gold-receipt-items th:nth-child(3) { width: 8% !important; } .gold-receipt-items th:nth-child(4) { width: 11% !important; }
+.gold-receipt-items th:nth-child(5) { width: 12% !important; } .gold-receipt-items th:nth-child(6) { width: 11% !important; }
+.gold-receipt-items th:nth-child(7) { width: 10% !important; } .gold-receipt-items th:nth-child(8) { width: 20% !important; }
+.gold-receipt-total td { background: #F3F6F2; }
+.gold-receipt-words { font-style: italic; margin: 4px 0 0; font-size: 12px; }
+.gold-receipt-returned { margin: 10px 0 0; padding: 6px 10px; border: 1px dashed #1F7A4D; color: #1F7A4D; font-size: 12px; }
+.fd-bond.gold-receipt.is-closed::after { font-size: 54px; }
+@media screen and (max-width: 1100px) {
+  .gold-new-grid { grid-template-columns: minmax(0, 1fr); }
+  .gold-new-side { position: static; }
+}
+@media screen and (max-width: 900px) {
+  .gold-items-head { display: none; }
+  .gold-item-row { grid-template-columns: 1fr 1fr 1fr; padding: 8px; border: 1px solid #E4E9E3; border-radius: 8px; align-items: end; }
+  .gold-item-row > :nth-child(2) { grid-column: span 2; }
+  .gold-cell-label { display: block; font-size: 11px; color: #5F6B66; margin-bottom: 2px; }
+}
+@media print {
+  /* The pledge receipt is A4 portrait */
+  .fd-bond.gold-receipt { width: 210mm; min-height: 296mm; padding: 9mm; }
+  .gold-receipt .fd-bond-table { font-size: 10.5px; }
+  .gold-receipt .fd-bond-cert { font-size: 10px; }
+}
+.gold-receipt-items td.num, .gold-receipt-items th:nth-child(n+3) { text-align: right; }

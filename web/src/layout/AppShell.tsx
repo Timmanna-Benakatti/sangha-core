@@ -1,6 +1,6 @@
 import {
   AuditOutlined, BankOutlined, BookOutlined, CheckSquareOutlined, HomeOutlined, LogoutOutlined,
-  SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, SafetyCertificateOutlined, UserOutlined, DownOutlined,
+  SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, SafetyCertificateOutlined, UserOutlined, DownOutlined, GoldOutlined,
 } from '@ant-design/icons'
 import { App, Badge, Button, Dropdown, Grid, Layout, Menu, Segmented, Select, Space } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -62,7 +62,7 @@ export default function AppShell() {
   })
   const nav = useNavigate()
   const location = useLocation()
-  const sectionOf = (path: string) => path.startsWith('/fd') ? 'fd-menu' : path.startsWith('/activity') ? 'activity-menu' : null
+  const sectionOf = (path: string) => path.startsWith('/fd') ? 'fd-menu' : path.startsWith('/gold') || path === '/settings/gold' ? 'gold-menu' : path.startsWith('/activity') ? 'activity-menu' : null
   const [openKeys, setOpenKeys] = useState<string[]>(() => { const k = sectionOf(location.pathname); return k ? [k] : [] })
   // Arriving on an FD screen (from a link or after sign-in) opens the FD menu
   const [seenPath, setSeenPath] = useState(location.pathname)
@@ -106,6 +106,17 @@ export default function AppShell() {
     can('report.view') && { key: '/books/heads', icon: <PartitionOutlined />, label: t('nav.heads') },
     can('report.view') && { key: '/reports/trial-balance', icon: <AuditOutlined />, label: t('nav.trialBalance') },
     can('report.view') && { key: '/reports/day-book', icon: <BookOutlined />, label: t('nav.dayBook') },
+    can('member.view') && {
+      key: 'gold-menu', icon: <GoldOutlined />, label: t('nav.gold'),
+      children: [
+        can('txn.post') && { key: '/gold/new', label: t('nav.goldMenu.new') },
+        { key: '/gold', label: t('nav.goldMenu.active') },
+        { key: '/gold/pending', label: t('nav.goldMenu.pending') },
+        { key: '/gold/overdue', label: t('nav.goldMenu.overdue') },
+        { key: '/gold/closed', label: t('nav.goldMenu.closed') },
+        { key: '/settings/gold', label: t('nav.goldMenu.rate') },
+      ].filter(Boolean) as MenuItem[],
+    },
     can('audit.view') && {
       key: 'activity-menu', icon: <HistoryOutlined />, label: t('nav.activity'),
       children: [

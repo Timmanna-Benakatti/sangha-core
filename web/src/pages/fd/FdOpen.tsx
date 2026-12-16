@@ -1,13 +1,14 @@
 import { ArrowLeftOutlined } from '@ant-design/icons'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Empty, Input, InputNumber, List, Radio, Segmented, Skeleton, Tag } from 'antd'
+import { Alert, App, Button, Card, Input, InputNumber, Radio, Segmented, Skeleton, Tag } from 'antd'
 import dayjs from 'dayjs'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../api/client'
+import { MemberPicker } from '../../components/MemberPicker'
 import { useDrawer, useFdSchemes } from '../../api/queries'
-import type { FdQuote, FdView, MemberDetail, MemberListResult } from '../../api/types'
+import type { FdQuote, FdView, MemberDetail } from '../../api/types'
 import { useErrorText, useLocalName } from '../../i18n'
 import { amountInWords, formatMoney, fromPaise, newKey, toPaise } from '../../lib/money'
 import { tenureText } from './fdText'
@@ -65,7 +66,7 @@ export default function FdOpen() {
     onError: e => message.error(errorText(e)),
   })
 
-  if (!id) return <PickMember onPick={setPicked} />
+  if (!id) return <MemberPicker title={t('fd.openTitle')} intro={t('fd.pickMember')} onPick={setPicked} />
   if (member.isLoading || schemes.isLoading) return <div className="page"><Skeleton active /></div>
   const m = member.data
   if (!m) return <div className="page"><Alert type="error" showIcon title={errorText(member.error)} /></div>
@@ -146,42 +147,6 @@ export default function FdOpen() {
             </Button>
           </Card>
         </div>
-      )}
-    </div>
-  )
-}
-
-/** Opened from the FD menu: find the member first. */
-function PickMember({ onPick }: { onPick: (id: number) => void }) {
-  const { t } = useTranslation()
-  const name = useLocalName()
-  const errorText = useErrorText()
-  const [q, setQ] = useState('')
-  const [term, setTerm] = useState('')
-  const found = useQuery({
-    queryKey: ['members', 'fd-pick', term],
-    queryFn: () => api<MemberListResult>(`/members?q=${encodeURIComponent(term)}&pageSize=10`),
-    enabled: term.length > 0,
-  })
-  const items = (found.data?.items ?? []).filter(m => m.status === 'ACTIVE')
-  return (
-    <div className="page" style={{ maxWidth: 720 }}>
-      <h1 className="page-title">{t('fd.openTitle')}</h1>
-      <p className="muted" style={{ marginTop: 0 }}>{t('fd.pickMember')}</p>
-      <Input.Search autoFocus size="large" placeholder={t('fd.pickSearch')} value={q} onChange={e => setQ(e.target.value)}
-        onSearch={v => setTerm(v.trim())} enterButton={t('common.search')} aria-label={t('fd.pickSearch')} />
-      {found.isError && <Alert type="error" showIcon title={errorText(found.error)} style={{ marginTop: 12 }} />}
-      {term && !found.isLoading && items.length === 0 && <Empty style={{ marginTop: 24 }} description={t('fd.noMemberFound')} />}
-      {items.length > 0 && (
-        <Card styles={{ body: { padding: 0 } }} style={{ marginTop: 12 }}>
-          <List dataSource={items} renderItem={m => (
-            <List.Item style={{ padding: '12px 16px', cursor: 'pointer' }} onClick={() => onPick(m.id)}
-              actions={[<Button key="pick" type="primary" onClick={e => { e.stopPropagation(); onPick(m.id) }}>{t('fd.choose')}</Button>]}>
-              <List.Item.Meta title={name(m.nameEn, m.nameKn)}
-                description={<span><span className="num">{m.memberNo}</span>{m.fatherOrSpouse ? ` · ${m.fatherOrSpouse}` : ''}{m.village ? ` · ${m.village}` : ''}{m.phone ? ` · ${m.phone}` : ''}</span>} />
-            </List.Item>
-          )} />
-        </Card>
       )}
     </div>
   )

@@ -1,6 +1,6 @@
-import { ArrowLeftOutlined, EyeOutlined, FileProtectOutlined, PrinterOutlined, StopOutlined, UserOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, EyeOutlined, FileProtectOutlined, PrinterOutlined, StopOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Avatar, Button, Card, Skeleton, Space, Table, Tag, Tooltip } from 'antd'
+import { Alert, Button, Card, Skeleton, Space, Table, Tag, Tooltip } from 'antd'
 import dayjs from 'dayjs'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -11,7 +11,7 @@ import type { FdClosureQuote, FdTxn, FdView, MemberDetail } from '../../api/type
 import { useSession } from '../../auth/session'
 import { useErrorText, useLocalName } from '../../i18n'
 import { amountInWords, formatMoney, toPaise } from '../../lib/money'
-import { addressText, useDocUrl } from '../member/shared'
+import { MemberSideCard } from '../../components/MemberSideCard'
 import { FdCloseModal } from './FdCloseModal'
 import { periodText } from './fdText'
 
@@ -33,7 +33,6 @@ export default function FdPage() {
   const f = fd.data
   const member = useQuery({ queryKey: ['member', String(f?.memberId)], queryFn: () => api<MemberDetail>(`/members/${f!.memberId}`), enabled: !!f })
   const m = member.data
-  const photo = useDocUrl(f?.memberId, 'PHOTO', !!m?.documents.includes('PHOTO'))
   const quote = useQuery({
     queryKey: ['fd-closure', accountNo], queryFn: () => api<FdClosureQuote>(`/fd/${accountNo}/closure`),
     enabled: f?.status === 'ACTIVE',
@@ -89,44 +88,9 @@ export default function FdPage() {
       )}
 
       <div className="fd-detail">
-        <aside className="fd-member">
-          <Card>
-            <div className="fd-member-head">
-              {photo.data
-                ? <img src={photo.data} alt="" className="fd-member-photo" />
-                : <Avatar size={88} icon={<UserOutlined />} style={{ background: '#E3EBE6', color: '#1E5B4F' }} />}
-              <div className="fd-member-name">{name(f.memberName, f.memberNameKn)}</div>
-              <div className="num muted">{f.memberNo}</div>
-              <Link to={`/members/${f.memberId}`}><Button size="small" style={{ marginTop: 8 }}>{t('fd.d.viewProfile')}</Button></Link>
-            </div>
-            {member.isLoading ? <Skeleton active paragraph={{ rows: 6 }} /> : m && (
-              <>
-                <div className="fd-member-part">
-                <div className="fd-rows-title">{t('fd.d.personal')}</div>
-                <dl className="fd-rows">
-                  <div><dt>{t('fd.d.gender')}</dt><dd>{m.gender ? t(`fd.d.genders.${m.gender}`) : '—'}</dd></div>
-                  <div><dt>{t('fd.d.dob')}</dt><dd className="num">{m.dateOfBirth ? `${date(m.dateOfBirth)} (${dayjs(today).diff(dayjs(m.dateOfBirth), 'year')})` : '—'}</dd></div>
-                  <div><dt>{t('fd.d.fatherOrSpouse')}</dt><dd>{m.fatherOrSpouse || '—'}</dd></div>
-                  <div><dt>{t('fd.d.mother')}</dt><dd>{m.motherName || '—'}</dd></div>
-                </dl>
-                </div><div className="fd-member-part">
-                <div className="fd-rows-title">{t('fd.d.contact')}</div>
-                <dl className="fd-rows">
-                  <div><dt>{t('fd.d.mobile')}</dt><dd className="num">{m.phone ? <a href={`tel:${m.phone}`}>{m.phone}</a> : '—'}</dd></div>
-                  <div><dt>{t('fd.d.email')}</dt><dd>{m.email || '—'}</dd></div>
-                  <div className="stack"><dt>{t('fd.d.address')}</dt><dd>{addressText(m.addresses[0]) || name(m.addressEn ?? '', m.addressKn ?? '') || '—'}</dd></div>
-                </dl>
-                </div><div className="fd-member-part">
-                <div className="fd-rows-title">{t('fd.d.office')}</div>
-                <dl className="fd-rows">
-                  <div><dt>{t('fd.d.memberSince')}</dt><dd className="num">{date(m.joinedOn)}</dd></div>
-                  <div><dt>{t('fd.d.otherFds')}</dt><dd className="num">{m.accounts.filter(a => a.productKind === 'FIXED' && a.accountNo !== f.accountNo && a.status === 'ACTIVE').length}</dd></div>
-                </dl>
-                </div>
-              </>
-            )}
-          </Card>
-        </aside>
+        <MemberSideCard memberId={f.memberId} memberNo={f.memberNo} nameEn={f.memberName} nameKn={f.memberNameKn} today={today}
+          otherLabel={t('fd.d.otherFds')}
+          countOther={accounts => accounts.filter(a => a.productKind === 'FIXED' && a.accountNo !== f.accountNo && a.status === 'ACTIVE').length} />
 
         <main className="fd-main">
           <section className="fd-summary">

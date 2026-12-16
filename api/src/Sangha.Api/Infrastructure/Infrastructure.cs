@@ -27,8 +27,9 @@ public sealed class MoneyJsonConverter : JsonConverter<decimal>
         return reader.GetDecimal();
     }
 
+    // Money always shows two places; gram weights (three places) and rates keep what they have, up to four
     public override void Write(Utf8JsonWriter writer, decimal value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString("0.00", CultureInfo.InvariantCulture));
+        writer.WriteStringValue(value.ToString("0.00##", CultureInfo.InvariantCulture));
 }
 
 public sealed class AuthOptions

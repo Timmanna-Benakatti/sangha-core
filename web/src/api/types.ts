@@ -60,7 +60,7 @@ export interface TxnResult {
 export interface Approval {
   id: number; kind: string; amount: Money; accountNo: string | null; ownerName: string | null
   makerName: string; reason: string | null; createdAt: string
-  voucherKind?: VoucherKind | null; party?: string | null; lines?: ApprovalLine[] | null
+  voucherKind?: VoucherKind | null; party?: string | null; lines?: ApprovalLine[] | null; goldLoanId?: number | null
 }
 export interface TrialBalance {
   asOf: string; totalDebit: Money; totalCredit: Money
@@ -301,3 +301,56 @@ export interface FdClosureQuote {
   allowed: boolean; blocker: string | null
 }
 export interface FdCloseResult { accountNo: string; voucherId: number; voucherNo: string; payable: Money; newAccountNo: string | null }
+
+// ---------------- Gold loans ----------------
+export interface GoldScheme {
+  code: string; nameEn: string; nameKn: string; rate: Money; penalRate: Money; maxMonths: number; maxLtv: Money; perGramCap: Money | null
+  minAmount: Money; maxAmount: Money | null; processingPct: Money; processingMin: Money; appraisalFee: Money; minInterestDays: number
+  isActive: boolean; sort: number
+}
+export interface GoldRateEntry { id: number; effectiveOn: string; rate22k: Money; note: string | null; setBy: string; setAt: string }
+export const GOLD_KINDS = ['CHAIN', 'NECKLACE', 'MANGALSUTRA', 'BANGLE', 'BRACELET', 'RING', 'EARRING', 'NOSE_RING', 'ANKLET', 'PENDANT', 'COIN', 'OTHER'] as const
+export type GoldKind = typeof GOLD_KINDS[number]
+export interface GoldItemInput { kind: GoldKind; description: string | null; pieces: number; grossWeight: number; deduction: number; carat: number }
+export interface GoldItem {
+  seq: number; kind: GoldKind; description: string | null; pieces: number; grossWeight: Money; deduction: Money; netWeight: Money
+  carat: Money; fineWeight: Money; value: Money
+}
+export interface GoldQuote {
+  schemeCode: string; goldRate: Money; rateDate: string; items: GoldItem[]; grossWeight: Money; netWeight: Money; fineWeight: Money
+  goldValue: Money; ltvLimit: Money; perGramLimit: Money | null; schemeLimit: Money | null; eligible: Money; amount: Money | null
+  processingFee: Money; appraisalFee: Money; netPayout: Money; rate: Money; penalRate: Money; months: number; dueDate: string
+  monthlyInterest: Money; ltv: Money | null; minInterestDays: number; problem: string | null
+}
+export interface GoldOpenResult { id: number; status: 'ACTIVE' | 'PENDING'; accountNo: string | null; requestId: number | null; voucherId: number | null; voucherNo: string | null }
+export interface GoldDues { asOf: string; principal: Money; interest: Money; penal: Money; total: Money; days: number; overdueDays: number; minimumApplied: boolean }
+export type GoldTxnKind = 'DISBURSE' | 'PAYMENT' | 'CLOSURE' | 'REVERSAL'
+export interface GoldTxn {
+  voucherId: number; voucherNo: string; postedAt: string; businessDate: string; kind: GoldTxnKind | string; principal: Money; interest: Money
+  penal: Money; fees: Money; via: 'CASH' | 'SB' | null; viaAccountNo: string | null; narration: string | null; by: string; reversed: boolean
+}
+export type GoldStatus = 'PENDING' | 'ACTIVE' | 'CLOSED' | 'REJECTED'
+export interface GoldLoanView {
+  id: number; accountNo: string | null; status: GoldStatus; memberId: number; memberNo: string; memberName: string; memberNameKn: string | null
+  schemeCode: string; schemeNameEn: string; schemeNameKn: string; appliedOn: string; sanctionedOn: string | null; dueDate: string | null; months: number
+  principal: Money; outstanding: Money; rate: Money; penalRate: Money; minInterestDays: number; goldRate: Money; grossWeight: Money
+  netWeight: Money; fineWeight: Money; goldValue: Money; eligible: Money; processingFee: Money; appraisalFee: Money; disburseTo: 'CASH' | 'SB'
+  disburseAccountNo: string | null; packetNo: string | null; appraiser: string | null; remarks: string | null; interestPaid: Money; penalPaid: Money
+  closedOn: string | null; releasedTo: string | null; releasedAt: string | null; requestId: number | null; openVoucherId: number | null
+  openVoucherNo: string | null; closeVoucherId: number | null; closeVoucherNo: string | null; createdBy: string; sanctionedBy: string | null
+  branchCode: string; businessDate: string; todayGoldRate: Money | null; todayValue: Money | null; ltvNow: Money | null
+  dues: GoldDues | null; closingDues: GoldDues | null; items: GoldItem[]; transactions: GoldTxn[]
+}
+export type GoldView = 'ACTIVE' | 'PENDING' | 'OVERDUE' | 'SOON' | 'CLOSED' | 'ALL'
+export interface GoldListItem {
+  id: number; accountNo: string | null; memberId: number; memberNo: string; memberName: string; memberNameKn: string | null; schemeCode: string
+  schemeNameEn: string; schemeNameKn: string; status: GoldStatus; appliedOn: string; sanctionedOn: string | null; dueDate: string | null
+  principal: Money; outstanding: Money; rate: Money; netWeight: Money; fineWeight: Money; packetNo: string | null; closedOn: string | null
+  interestPaid: Money; createdBy: string; releasedTo: string | null
+}
+export interface GoldList {
+  items: GoldListItem[]; count: number; totalPrincipal: Money; totalOutstanding: Money; totalNetWeight: Money; businessDate: string; days: number
+  active: number; pending: number; overdue: number; dueSoon: number; closed: number; activeOutstanding: Money; activeNetWeight: Money
+  todayGoldRate: Money | null; todayRateDate: string | null
+}
+export interface GoldPayResult { voucherId: number; voucherNo: string; penal: Money; interest: Money; principal: Money; outstanding: Money; closed: boolean }

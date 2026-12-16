@@ -3,6 +3,7 @@ import { App, Button, Card, Empty, Input, List, Space, Tag, Typography } from 'a
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { useApprovals } from '../api/queries'
 import type { Approval, TxnResult } from '../api/types'
@@ -81,6 +82,13 @@ export default function Approvals() {
                       </div>
                     )}
                     {a.kind === 'MEMBER_CLOSURE' && a.reason && <div className="approval-reason">{a.reason}</div>}
+                    {a.kind === 'GOLD_LOAN' && (
+                      <div className="approval-reason">
+                        <div><strong>{a.ownerName}</strong></div>
+                        {a.reason && <div>{a.reason}</div>}
+                        {a.goldLoanId && <Link to={`/gold/${a.goldLoanId}`}>{t('gold.checkOrnaments')}</Link>}
+                      </div>
+                    )}
                     <div className="muted" style={{ fontStyle: 'italic' }}>{amountInWords(toPaise(a.amount) ?? 0)}</div>
                     <Typography.Text type="secondary">{t('approvals.maker')}: {a.makerName}, {dayjs(a.createdAt).format('DD MMM, hh:mm A')}</Typography.Text>
                   </>

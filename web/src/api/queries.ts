@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '../auth/session'
 import { api, apiBlobUrl } from './client'
-import type { AdmissionCharge, Approval, FdScheme, SanghaProfile, Session } from './types'
+import type { GoldRateEntry, GoldScheme, AdmissionCharge, Approval, FdScheme, SanghaProfile, Session } from './types'
 
 /** Session info for the selected branch, including the business day. */
 export function useBranchSession() {
@@ -58,6 +58,15 @@ export function useLogoUrl(profile: SanghaProfile | undefined) {
     enabled: !!profile?.hasLogo,
     staleTime: Infinity,
   })
+}
+
+export function useGoldSchemes() {
+  return useQuery({ queryKey: ['gold-schemes'], queryFn: () => api<GoldScheme[]>('/gold/schemes'), staleTime: 60_000 })
+}
+
+/** Gold rates, newest first; the first is the one in force. */
+export function useGoldRates() {
+  return useQuery({ queryKey: ['gold-rates'], queryFn: () => api<GoldRateEntry[]>('/gold/rates'), staleTime: 60_000 })
 }
 
 export function useFdSchemes() {

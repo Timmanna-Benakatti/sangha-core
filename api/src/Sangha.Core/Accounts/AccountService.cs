@@ -22,7 +22,7 @@ public sealed record ApprovalLine(string GlCode, string NameEn, string NameKn, s
 
 public sealed record ApprovalDto(long Id, string Kind, decimal Amount, string? AccountNo, string? OwnerName,
     string MakerName, string? Reason, DateTime CreatedAt, string? VoucherKind = null, string? Party = null,
-    IReadOnlyList<ApprovalLine>? Lines = null);
+    IReadOnlyList<ApprovalLine>? Lines = null, long? GoldLoanId = null);
 
 public sealed record DrawerDto(string AccountNo, decimal Balance);
 
@@ -197,6 +197,12 @@ public static class AccountService
             .ToDictionary(g => g.Code);
         return rows.Select(r =>
         {
+            if (r.Kind == Loans.GoldLoanService.RequestKind)
+            {
+                using var gd = JsonDocument.Parse(r.Payload);
+                return new ApprovalDto(r.Id, r.Kind, r.Amount, null, r.OwnerName, r.MakerName, r.Reason, r.CreatedAt,
+                    GoldLoanId: gd.RootElement.GetProperty("loanId").GetInt64());
+            }
             if (r.Kind != Ledger.ManualVouchers.RequestKind)
                 return new ApprovalDto(r.Id, r.Kind, r.Amount, r.AccountNo, r.OwnerName, r.MakerName, r.Reason, r.CreatedAt);
             using var doc = JsonDocument.Parse(r.Payload);
