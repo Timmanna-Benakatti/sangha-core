@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../../api/client'
 import { useErrorText, useLocalName } from '../../i18n'
 import type { PgScheme } from '../pigmy/types'
-import { SettingsNav } from './SettingsNav'
 
 const blank: PgScheme = {
   code: '', nameEn: '', nameKn: '', months: 12, rate: '4', minDaily: '10', prematureMinMonths: 6, prematureDeduction: '3', prematureRateCut: '1', isActive: true, sort: 100, commissionRecoveryMonths: 6,
@@ -34,7 +33,6 @@ export default function PigmySchemesPage() {
   )
   return (
     <div className="page page-wide">
-      <SettingsNav />
       <div className="voucher-actions">
         <h1 className="page-title" style={{ margin: 0, flex: 1 }}>{t('pg.s.title')}</h1>
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setEdit({ s: blank, isNew: true })}>{t('rd.s.add')}</Button>

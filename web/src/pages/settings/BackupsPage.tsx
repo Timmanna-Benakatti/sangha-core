@@ -5,7 +5,6 @@ import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
 import { api, apiBlobUrl } from '../../api/client'
 import { useErrorText } from '../../i18n'
-import { SettingsNav } from './SettingsNav'
 import type { BackupStatus, BackupRun } from './backups'
 
 const size = (b: number | null) => b === null ? '' : b < 1024 * 1024 ? `${(b / 1024).toFixed(0)} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`
@@ -39,7 +38,6 @@ export default function BackupsPage() {
 
   return (
     <div className="page page-wide">
-      <SettingsNav />
       <h1 className="page-title">{t('bk.title')}</h1>
       <p className="muted" style={{ marginTop: -6 }}>{t('bk.intro')}</p>
       {status.isError && <Alert type="error" showIcon title={errorText(status.error)} />}

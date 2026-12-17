@@ -8,7 +8,6 @@ import { Link } from 'react-router-dom'
 import { api } from '../../api/client'
 import { useErrorText } from '../../i18n'
 import { SMS_CODES, type SmsMode, type SmsSettings, type SmsTemplate } from '../sms/types'
-import { SettingsNav } from './SettingsNav'
 
 type Form = Omit<SmsSettings, 'activeSince' | 'hasGatewayKey' | 'remindersOn' | 'problems'> & { gatewayKey: string | null }
 
@@ -34,7 +33,7 @@ export default function SmsSettingsPage() {
     onSuccess: r => { message.success(t('sms.ran', r)); void qc.invalidateQueries({ queryKey: ['sms'] }) },
     onError: e => message.error(errorText(e)),
   })
-  if (settings.isLoading || !f || !s) return <div className="page page-wide"><SettingsNav /><Skeleton active /></div>
+  if (settings.isLoading || !f || !s) return <div className="page page-wide"><Skeleton active /></div>
   const text = (k: keyof Form, label: string, extra: { placeholder?: string; maxLength?: number; lang?: string; hint?: string } = {}) => (
     <label className="field"><span>{label}</span>
       <Input value={(f[k] as string | null) ?? ''} placeholder={extra.placeholder} maxLength={extra.maxLength} lang={extra.lang}
@@ -50,7 +49,6 @@ export default function SmsSettingsPage() {
 
   return (
     <div className="page page-wide">
-      <SettingsNav />
       <div className="voucher-actions">
         <h1 className="page-title" style={{ margin: 0, flex: 1 }}>{t('sms.title')}</h1>
         <Link to="/sms">{t('sms.outbox')}</Link>

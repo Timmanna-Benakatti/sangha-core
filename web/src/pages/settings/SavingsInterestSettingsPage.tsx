@@ -7,7 +7,6 @@ import { api } from '../../api/client'
 import type { InterestFrequency, SavingsInterestSettings } from '../../api/types'
 import { useErrorText } from '../../i18n'
 import { formatMoney } from '../../lib/money'
-import { SettingsNav } from './SettingsNav'
 
 const FREQS: InterestFrequency[] = ['MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'YEARLY']
 
@@ -33,7 +32,6 @@ export default function SavingsInterestSettingsPage() {
 
   return (
     <div className="page page-wide">
-      <SettingsNav />
       <h1 className="page-title">{t('sbi.s.title')}</h1>
       {q.isLoading || !v ? <Skeleton active /> : (
         <div className="sbi-settings">

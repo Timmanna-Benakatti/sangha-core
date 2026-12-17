@@ -10,7 +10,6 @@ import type { GoldRateEntry, GoldScheme } from '../../api/types'
 import { useSession } from '../../auth/session'
 import { useErrorText, useLocalName } from '../../i18n'
 import { formatMoney } from '../../lib/money'
-import { SettingsNav } from './SettingsNav'
 
 type NumKeys = 'rate' | 'penalRate' | 'maxLtv' | 'perGramCap' | 'minAmount' | 'maxAmount' | 'processingPct' | 'processingMin' | 'appraisalFee'
 type Fields = Omit<GoldScheme, NumKeys> & { [K in NumKeys]: number | null }
@@ -62,8 +61,7 @@ export default function GoldSettingsPage() {
 
   return (
     <div className="page" style={{ maxWidth: 1100 }}>
-      <h1 className="page-title">{t('nav.settings')}</h1>
-      <SettingsNav />
+      <h1 className="page-title">{t('gold.s.tab')}</h1>
 
       <Card title={t('gold.s.rateTitle')} size="small">
         <div className="gold-rate-set">

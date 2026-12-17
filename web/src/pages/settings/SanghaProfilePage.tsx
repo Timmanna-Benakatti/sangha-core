@@ -11,7 +11,6 @@ import { useSession } from '../../auth/session'
 import { Letterhead } from '../../components/Letterhead'
 import { useErrorText, useLocalName } from '../../i18n'
 import { loadImage } from '../../lib/image'
-import { SettingsNav } from './SettingsNav'
 
 type ProfileFields = Omit<SanghaProfile, 'code' | 'hasLogo' | 'version' | 'branches' | 'registeredOn'> & { registeredOn: Dayjs | null }
 type BranchFields = Pick<BranchProfile, 'nameEn' | 'nameKn' | 'addressEn' | 'addressKn' | 'pinCode' | 'phone'>
@@ -90,8 +89,7 @@ export default function SanghaProfilePage() {
 
   return (
     <div className="page" style={{ maxWidth: 980 }}>
-      <h1 className="page-title">{t('nav.settings')}</h1>
-      <SettingsNav />
+      <h1 className="page-title">{t('profile.title')}</h1>
       <p className="muted" style={{ maxWidth: '72ch' }}>{t('profile.intro')}</p>
 
       <Card className="letterhead-preview" title={t('profile.preview')} style={{ marginBottom: 16 }}>

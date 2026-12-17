@@ -13,7 +13,6 @@ import { useSession } from '../../auth/session'
 import { useErrorText, useLocalName } from '../../i18n'
 import { parseCsv, rowsToObjects, toCsvLine } from '../../lib/csv'
 import { formatMoney, fromPaise, toPaise } from '../../lib/money'
-import { SettingsNav } from './SettingsNav'
 
 const COLUMNS = ['old_member_no', 'name_en', 'name_kn', 'father_or_spouse', 'gender', 'date_of_birth', 'phone', 'address_kn', 'address_en',
   'joined_on', 'shares', 'share_amount', 'savings_balance'] as const
@@ -143,8 +142,7 @@ export default function OpeningBalancesPage() {
 
   return (
     <div className="page opening-page" style={{ maxWidth: 1080 }}>
-      <h1 className="page-title">{t('nav.settings')}</h1>
-      <SettingsNav />
+      <h1 className="page-title">{t('opening.tab')}</h1>
       <div className="page-head">
         <div>
           <h2 className="section-title">{t('opening.title', { branch: name(branch?.nameEn, branch?.nameKn) })}</h2>

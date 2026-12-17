@@ -7,7 +7,6 @@ import { api } from '../../api/client'
 import type { LnScheme } from '../../api/types'
 import { useErrorText, useLocalName } from '../../i18n'
 import { rupees } from '../../lib/money'
-import { SettingsNav } from './SettingsNav'
 
 const blank: LnScheme = {
   code: '', nameEn: '', nameKn: '', productCode: 'SL', interestGl: '4102', rate: '12', penalRate: '2', minAmount: '5000', maxAmount: '100000',
@@ -36,7 +35,6 @@ export default function LoanSchemesPage() {
   )
   return (
     <div className="page page-wide">
-      <SettingsNav />
       <div className="voucher-actions">
         <h1 className="page-title" style={{ margin: 0, flex: 1 }}>{t('ln.s.title')}</h1>
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setEdit({ s: blank, isNew: true })}>{t('ln.s.add')}</Button>

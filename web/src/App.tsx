@@ -17,6 +17,8 @@ const AgentCollect = lazy(() => import('./pages/pigmy/AgentCollect'))
 const CollectionSheet = lazy(() => import('./pages/pigmy/CollectionSheet'))
 const PigmyAgentsPage = lazy(() => import('./pages/pigmy/AgentsPage'))
 const DaySheetPrint = lazy(() => import('./pages/pigmy/DaySheetPrint'))
+const SettingsLayout = lazy(() => import('./pages/settings/SettingsLayout'))
+const SettingsHome = lazy(() => import('./pages/settings/SettingsLayout').then(m => ({ default: m.SettingsHome })))
 const SmsSettingsPage = lazy(() => import('./pages/settings/SmsSettingsPage'))
 const SmsOutbox = lazy(() => import('./pages/sms/SmsOutbox'))
 const PigmySchemesPage = lazy(() => import('./pages/settings/PigmySchemesPage'))
@@ -113,21 +115,15 @@ export default function App() {
           {['pigmy', 'pigmy/idle', 'pigmy/matured', 'pigmy/closed', 'pigmy/all'].map(p =>
             <Route key={p} path={p} element={<Guard permission="member.view"><PigmyRegister /></Guard>} />)}
           <Route path="pigmy/:accountNo" element={<Guard permission="member.view"><PigmyPage /></Guard>} />
-          <Route path="settings/sms" element={<Guard permission="settings.edit"><SmsSettingsPage /></Guard>} />
           <Route path="sms" element={<Guard permission="report.view"><SmsOutbox /></Guard>} />
-          <Route path="settings/pigmy-schemes" element={<Guard permission="settings.edit"><PigmySchemesPage /></Guard>} />
           {['dl', 'dl/overdue', 'dl/closed', 'dl/all'].map(p => <Route key={p} path={p} element={<Guard permission="member.view"><DlRegister /></Guard>} />)}
           <Route path="dl/:id" element={<Guard permission="member.view"><DlPage /></Guard>} />
           <Route path="loans/new" element={<Guard permission="txn.post"><LoanNew /></Guard>} />
           {['loans', 'loans/pending', 'loans/overdue', 'loans/npa', 'loans/closed', 'loans/all'].map(p => <Route key={p} path={p} element={<Guard permission="member.view"><LoanRegister /></Guard>} />)}
           <Route path="loans/:id" element={<Guard permission="member.view"><LoanPage /></Guard>} />
-          <Route path="settings/loan-schemes" element={<Guard permission="settings.edit"><LoanSchemesPage /></Guard>} />
-          <Route path="settings/deposit-loans" element={<Guard permission="settings.edit"><DlSettingsPage /></Guard>} />
           {['rd', 'rd/due', 'rd/stopped', 'rd/matured', 'rd/closed', 'rd/all'].map(p => <Route key={p} path={p} element={<Guard permission="member.view"><RdRegister /></Guard>} />)}
           <Route path="rd/:accountNo" element={<Guard permission="member.view"><RdPage /></Guard>} />
-          <Route path="settings/rd-schemes" element={<Guard permission="settings.edit"><RdSchemesPage /></Guard>} />
           <Route path="savings/interest" element={<Guard permission="txn.approve"><SavingsInterestPage /></Guard>} />
-          <Route path="settings/savings-interest" element={<Guard permission="settings.edit"><SavingsInterestSettingsPage /></Guard>} />
           <Route path="members" element={<Guard permission="member.view"><Members /></Guard>} />
           <Route path="members/new" element={<Guard permission="member.create"><AdmitMember /></Guard>} />
           <Route path="members/quick" element={<Guard permission="member.create"><QuickAdmit /></Guard>} />
@@ -136,11 +132,6 @@ export default function App() {
           <Route path="books/vouchers/:id" element={<Guard permission="member.view"><VoucherPage /></Guard>} />
           <Route path="books/heads" element={<Guard permission="report.view"><HeadsPage /></Guard>} />
           <Route path="books/ledger/:code" element={<Guard permission="report.view"><LedgerPage /></Guard>} />
-          <Route path="settings" element={<Navigate to="/settings/profile" replace />} />
-          <Route path="settings/profile" element={<Guard permission="settings.edit"><SanghaProfilePage /></Guard>} />
-          <Route path="settings/opening" element={<Guard permission="settings.edit"><OpeningBalancesPage /></Guard>} />
-          <Route path="settings/backups" element={<Guard permission="settings.edit"><BackupsPage /></Guard>} />
-          <Route path="settings/fd-schemes" element={<Guard permission="settings.edit"><FdSchemesPage /></Guard>} />
           <Route path="fd" element={<Guard permission="member.view"><FdRegister kind="active" /></Guard>} />
           <Route path="fd/new" element={<Guard permission="txn.post"><FdOpen /></Guard>} />
           <Route path="gold/new" element={<Guard permission="txn.post"><GoldNew /></Guard>} />
@@ -153,7 +144,6 @@ export default function App() {
           <Route path="gold/:id" element={<Guard permission="member.view"><GoldPage /></Guard>} />
           <Route path="gold/:id/receipt" element={<Guard permission="member.view"><GoldReceipt /></Guard>} />
           <Route path="gold/:id/return-note" element={<Guard permission="member.view"><GoldReturnNote /></Guard>} />
-          <Route path="settings/gold" element={<Guard permission="member.view"><GoldSettingsPage /></Guard>} />
           <Route path="fd/payouts" element={<Guard permission="member.view"><FdPayouts /></Guard>} />
           <Route path="fd/payout-log" element={<Guard permission="member.view"><FdPayoutLog /></Guard>} />
           <Route path="fd/premature" element={<Guard permission="member.view"><FdRegister kind="premature" /></Guard>} />
@@ -162,9 +152,7 @@ export default function App() {
           <Route path="fd/near-maturity" element={<Guard permission="member.view"><FdRegister kind="soon" /></Guard>} />
           <Route path="fd/:accountNo" element={<Guard permission="member.view"><FdPage /></Guard>} />
           <Route path="members/:id/fd/new" element={<Guard permission="txn.post"><FdOpen /></Guard>} />
-          <Route path="settings/users" element={<Guard permission="user.manage"><UsersPage /></Guard>} />
           <Route path="account/password" element={<ChangePassword />} />
-          <Route path="settings/admission-charges" element={<Guard permission="member.view"><AdmissionChargesPage /></Guard>} />
           <Route path="members/:id/form" element={<Guard permission="member.view"><MembershipForm /></Guard>} />
           <Route path="members/:id" element={<Guard permission="member.view"><MemberDetail /></Guard>} />
           <Route path="vouchers/:id" element={<Guard permission="member.view"><ReceiptPage /></Guard>} />
@@ -184,6 +172,22 @@ export default function App() {
           <Route path="reports/cash-bank" element={<Guard permission="report.view"><CashBankPage /></Guard>} />
           <Route path="reports/bank-book" element={<Guard permission="report.view"><BankBookPage /></Guard>} />
           <Route path="members/:id/statement" element={<Guard permission="member.view"><MemberStatementPage /></Guard>} />
+          <Route path="settings" element={<SettingsLayout />}>
+            <Route index element={<SettingsHome />} />
+            <Route path="sms" element={<Guard permission="settings.edit"><SmsSettingsPage /></Guard>} />
+            <Route path="pigmy-schemes" element={<Guard permission="settings.edit"><PigmySchemesPage /></Guard>} />
+            <Route path="loan-schemes" element={<Guard permission="settings.edit"><LoanSchemesPage /></Guard>} />
+            <Route path="deposit-loans" element={<Guard permission="settings.edit"><DlSettingsPage /></Guard>} />
+            <Route path="rd-schemes" element={<Guard permission="settings.edit"><RdSchemesPage /></Guard>} />
+            <Route path="savings-interest" element={<Guard permission="settings.edit"><SavingsInterestSettingsPage /></Guard>} />
+            <Route path="profile" element={<Guard permission="settings.edit"><SanghaProfilePage /></Guard>} />
+            <Route path="opening" element={<Guard permission="settings.edit"><OpeningBalancesPage /></Guard>} />
+            <Route path="backups" element={<Guard permission="settings.edit"><BackupsPage /></Guard>} />
+            <Route path="fd-schemes" element={<Guard permission="settings.edit"><FdSchemesPage /></Guard>} />
+            <Route path="gold" element={<Guard permission="member.view"><GoldSettingsPage /></Guard>} />
+            <Route path="users" element={<Guard permission="user.manage"><UsersPage /></Guard>} />
+            <Route path="admission-charges" element={<Guard permission="member.view"><AdmissionChargesPage /></Guard>} />
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

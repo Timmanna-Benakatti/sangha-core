@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../../api/client'
 import type { RdScheme } from '../../api/types'
 import { useErrorText, useLocalName } from '../../i18n'
-import { SettingsNav } from './SettingsNav'
 
 const blank: RdScheme = {
   code: '', nameEn: '', nameKn: '', months: 12, rate: '7.5', seniorExtra: '0.5', womenExtra: '0.25', minInstalment: '100', maxInstalment: null,
@@ -35,7 +34,6 @@ export default function RdSchemesPage() {
   )
   return (
     <div className="page page-wide">
-      <SettingsNav />
       <div className="voucher-actions">
         <h1 className="page-title" style={{ margin: 0, flex: 1 }}>{t('rd.s.title')}</h1>
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setEdit({ s: blank, isNew: true })}>{t('rd.s.add')}</Button>

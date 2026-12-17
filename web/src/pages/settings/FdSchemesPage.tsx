@@ -9,7 +9,6 @@ import type { FdScheme } from '../../api/types'
 import { useErrorText, useLocalName } from '../../i18n'
 import { formatMoney } from '../../lib/money'
 import { tenureText } from '../fd/fdText'
-import { SettingsNav } from './SettingsNav'
 
 type Fields = Omit<FdScheme, 'rate' | 'seniorExtra' | 'womenExtra' | 'minAmount' | 'maxAmount' | 'prematurePenalty'> &
   { rate: number; seniorExtra: number; womenExtra: number; minAmount: number; maxAmount: number | null; prematurePenalty: number }
@@ -46,8 +45,7 @@ export default function FdSchemesPage() {
 
   return (
     <div className="page" style={{ maxWidth: 1100 }}>
-      <h1 className="page-title">{t('nav.settings')}</h1>
-      <SettingsNav />
+      <h1 className="page-title">{t('fd.schemes')}</h1>
       <div className="page-head">
         <p className="muted" style={{ maxWidth: '72ch', margin: 0 }}>{t('fd.schemesIntro')}</p>
         <Button icon={<PlusOutlined />} onClick={() => open('new')}>{t('fd.addScheme')}</Button>

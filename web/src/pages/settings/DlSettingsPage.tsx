@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../../api/client'
 import type { DlSettings } from '../../api/types'
 import { useErrorText } from '../../i18n'
-import { SettingsNav } from './SettingsNav'
 
 type Num = { ltv: number; margin: number; penal: number; minAmount: number; pigmyLtv: number }
 
@@ -27,7 +26,6 @@ export default function DlSettingsPage() {
   const set = (p: Partial<Num>) => setEdit({ ...v!, ...p })
   return (
     <div className="page page-wide">
-      <SettingsNav />
       <h1 className="page-title">{t('dl.s.title')}</h1>
       {!v ? <Skeleton active /> : (
         <Card style={{ maxWidth: 720 }}>
