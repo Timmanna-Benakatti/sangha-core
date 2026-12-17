@@ -10,6 +10,7 @@ import type { AccessCategory, AuditEntry, AuditPage, StaffAccount } from '../api
 import { useSession } from '../auth/session'
 import { useErrorText } from '../i18n'
 import { activityDetails, shortDevice } from '../lib/activityText'
+import { ActivitySectionTabs } from './activity-sections'
 
 const CATS: (AccessCategory | 'ALL')[] = ['ALL', 'SIGNIN', 'FAILED', 'PASSWORD', 'USERS']
 const PAGE = 50
@@ -80,6 +81,7 @@ export default function LoginLog() {
 
   return (
     <div className="page page-wide">
+      <ActivitySectionTabs />
       <div className="members-head">
         <div>
           <h1 className="page-title" style={{ margin: 0 }}>{t('logins.title')}</h1>

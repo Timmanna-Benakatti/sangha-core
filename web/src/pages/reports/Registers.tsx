@@ -293,23 +293,23 @@ export function ReportsHome() {
     <div className="page page-wide">
       <h1 className="page-title">{t('rep.title')}</h1>
       {groups.map(g => (
-        <section key={g.title} className="rep-group">
+        <section key={g.title} className="frame-home-group">
           <h2>{g.title}</h2>
-          <div className="rep-cards">
+          <div className="frame-cards">
             {g.items.map(i => (
-              <Link key={i.to} to={i.to} className="rep-card">
-                <span className="rep-card-icon">{i.icon}</span>
-                <span><strong>{i.title}</strong><span className="muted small">{i.text}</span></span>
+              <Link key={i.to} to={i.to} className="frame-card">
+                <span className="frame-card-icon">{i.icon}</span>
+                <span><strong>{i.title}</strong><span className="muted">{i.text}</span></span>
               </Link>
             ))}
           </div>
         </section>
       ))}
-      <section className="rep-group">
+      <section className="frame-home-group">
         <h2>{t('rep.memberGroup')}</h2>
-        <div className="rep-cards">
-          <div className="rep-card rep-card-form">
-            <span className="rep-card-icon"><UserOutlined /></span>
+        <div className="frame-cards">
+          <div className="frame-card rep-card-form">
+            <span className="frame-card-icon"><UserOutlined /></span>
             <span><strong>{t('rep.statement')}</strong><span className="muted small">{t('rep.statementText')}</span>
               <Select showSearch filterOption={false} placeholder={t('rep.findMember')} style={{ width: '100%', marginTop: 8 }}
                 onSearch={setQ} notFoundContent={q.trim().length >= 2 ? undefined : null} loading={hits.isFetching}

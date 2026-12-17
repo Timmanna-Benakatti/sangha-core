@@ -51,7 +51,7 @@ export default function SmsSettingsPage() {
     <div className="page page-wide">
       <div className="voucher-actions">
         <h1 className="page-title" style={{ margin: 0, flex: 1 }}>{t('sms.title')}</h1>
-        <Link to="/sms">{t('sms.outbox')}</Link>
+        <Link to="/reports/sms">{t('sms.outbox')}</Link>
         {s.mode !== 'OFF' && <Button icon={<SyncOutlined />} loading={run.isPending} onClick={() => run.mutate()}>{t('sms.runNow')}</Button>}
       </div>
 

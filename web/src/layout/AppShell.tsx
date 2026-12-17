@@ -15,6 +15,7 @@ import type { CashPosition } from '../api/types'
 import { useSession } from '../auth/session'
 import { setLanguage, useLocalName } from '../i18n'
 import { useFdAlerts } from '../pages/fd/alerts'
+import { useReportsMenu } from '../pages/reports/menu'
 import { Letterhead } from '../components/Letterhead'
 
 const { Sider, Header, Content } = Layout
@@ -71,18 +72,9 @@ export default function AppShell() {
     select: p => p.canManage ? p.drawers.filter(d => d.waiting).length : 0,
   })
   const fdAlerts = useFdAlerts()
+  const reportsMenu = useReportsMenu()
   const nav = useNavigate()
   const location = useLocation()
-  const sectionOf = (path: string) => path.startsWith('/activity') ? 'activity-menu' : path.startsWith('/reports') || path === '/sms' ? 'rep-menu' : null
-  const [openKeys, setOpenKeys] = useState<string[]>(() => { const k = sectionOf(location.pathname); return k ? [k] : [] })
-  // Arriving on an FD screen (from a link or after sign-in) opens the FD menu
-  const [seenPath, setSeenPath] = useState(location.pathname)
-  if (seenPath !== location.pathname) {
-    setSeenPath(location.pathname)
-    const k = sectionOf(location.pathname)
-    // One section open at a time: the one this screen belongs to
-    if (k && !openKeys.includes(k)) setOpenKeys([k])
-  }
   // A new screen starts at its top, wherever the last one was scrolled to
   useEffect(() => { window.scrollTo({ top: 0, left: 0 }) }, [location.pathname])
   const screens = Grid.useBreakpoint()
@@ -127,33 +119,10 @@ export default function AppShell() {
     { key: 'g-accounts', type: 'group' as const, label: t('nav.groups.accounts'), children: [
       can('txn.post') && { key: '/books/new', icon: <FileTextOutlined />, label: t('nav.vouchers') },
       can('report.view') && { key: '/books/heads', icon: <PartitionOutlined />, label: t('nav.heads') },
-      can('report.view') && {
-        key: 'rep-menu', icon: <AuditOutlined />, label: t('nav.reports'),
-        children: [
-          { key: '/reports', label: t('nav.repMenu.all') },
-          { key: '/reports/cash-book', label: t('nav.repMenu.cash') },
-          { key: '/reports/cash-bank', label: t('nav.repMenu.cashBank') },
-          { key: '/reports/bank-book', label: t('nav.repMenu.bankBook') },
-          { key: '/reports/day-book', label: t('nav.dayBook') },
-          { key: '/reports/receipts-payments', label: t('nav.repMenu.rp') },
-          { key: '/reports/profit-loss', label: t('nav.repMenu.pl') },
-          { key: '/reports/balance-sheet', label: t('nav.repMenu.bs') },
-          { key: '/reports/accounts', label: t('nav.repMenu.accounts') },
-          { key: '/reports/trial-balance', label: t('nav.trialBalance') },
-          { key: '/reports/loan-dcb', label: t('nav.repMenu.dcb') },
-          { key: '/reports/pigmy', label: t('nav.repMenu.pigmy') },
-          { key: '/sms', label: t('nav.repMenu.sms') },
-        ],
-      },
+      can('report.view') && { key: '/reports', icon: <AuditOutlined />, label: t('nav.reports') },
     ] },
     { key: 'g-admin', type: 'group' as const, label: t('nav.groups.admin'), children: [
-      can('audit.view') && {
-        key: 'activity-menu', icon: <HistoryOutlined />, label: t('nav.activity'),
-        children: [
-          { key: '/activity', label: t('nav.activityMenu.txns') },
-          { key: '/activity/logins', label: t('nav.activityMenu.logins') },
-        ],
-      },
+      can('audit.view') && { key: '/activity', icon: <HistoryOutlined />, label: t('nav.activity') },
       can('user.manage') && { key: '/settings/users', icon: <IdcardOutlined />, label: t('nav.users') },
       can('settings.edit') && { key: '/settings', icon: <SettingOutlined />, label: t('nav.settings') },
     ] },
@@ -182,26 +151,22 @@ export default function AppShell() {
       { key: '/gold/overdue', label: t('nav.goldMenu.overdue') }, { key: '/gold/closed', label: t('nav.goldMenu.closed') }, { key: '/settings/gold', label: t('nav.goldMenu.rate') }]),
     ...sub(t('nav.dl'), [{ key: '/dl/overdue', label: t('nav.dlMenu.overdue') }, { key: '/dl/closed', label: t('nav.dlMenu.closed') }]),
   ] : []
+  if (can('report.view')) shortcuts.push(...sub(t('nav.reports'), reportsMenu.flatMap(g => g.items).map(i => ({ key: i.path, label: i.title }))))
+  if (can('audit.view')) shortcuts.push(...sub(t('nav.activity'), [{ key: '/activity/logins', label: t('nav.activityMenu.logins') }]))
   const selected = destinations.map(d => d.item.key)
     .filter(k => k === '/' ? path === '/' : path.startsWith(k))
     .sort((a, b) => b.length - a.length)[0] ?? '/'
 
   return (
     <Layout style={{ minHeight: '100%' }}>
-      <Sider width={236} breakpoint="lg" collapsedWidth={screens.xs ? 0 : 72} className="app-sider"
-        onCollapse={collapsed => {
-          // A collapsed menu forgets its open sections; on expanding, open the FD section again when on an FD screen
-          const section = sectionOf(location.pathname)
-          if (!collapsed && section) setOpenKeys(k => k.includes(section) ? k : [...k, section])
-        }}>
+      <Sider width={236} breakpoint="lg" collapsedWidth={screens.xs ? 0 : 72} className="app-sider">
         <div className="brand">
           <div className="brand-mark" aria-hidden="true">{firstLetter(name(auth?.sangha.nameEn, auth?.sangha.nameKn))}</div>
           <div className="brand-name">{name(auth?.sangha.nameEn, auth?.sangha.nameKn)}</div>
           <div className="brand-sub">{t('app.tagline')}</div>
         </div>
         <GoTo destinations={[...destinations, ...shortcuts]} onGo={k => nav(k)} />
-        <Menu theme="dark" mode="inline" selectedKeys={[selected]} items={items as MenuProps['items']} onClick={e => nav(e.key)}
-          openKeys={openKeys} onOpenChange={keys => setOpenKeys(keys.filter(k => !openKeys.includes(k)).slice(-1))} />
+        <Menu theme="dark" mode="inline" selectedKeys={[selected]} items={items as MenuProps['items']} onClick={e => nav(e.key)} />
       </Sider>
       <Layout>
         <Header style={{ display: 'flex', alignItems: 'center', gap: screens.sm ? 16 : 6, borderBottom: '1px solid #D7DDD6' }}>

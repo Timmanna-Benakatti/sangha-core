@@ -11,6 +11,7 @@ import { useSession } from '../auth/session'
 import { useErrorText, useLocalName } from '../i18n'
 import { activityDetails, shortDevice } from '../lib/activityText'
 import { formatMoney } from '../lib/money'
+import { ActivitySectionTabs } from './activity-sections'
 
 const CATS: (AuditCategory | 'ALL')[] = ['ALL', 'MONEY', 'MEMBER', 'APPROVAL', 'DAY', 'SETTINGS', 'PRINT']
 const TAG: Record<AuditCategory, string> = {
@@ -86,6 +87,7 @@ export default function ActivityLog() {
 
   return (
     <div className="page page-wide">
+      <ActivitySectionTabs />
       <div className="members-head">
         <div>
           <h1 className="page-title" style={{ margin: 0 }}>{t('activity.txnTitle')}</h1>

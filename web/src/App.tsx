@@ -17,6 +17,7 @@ const AgentCollect = lazy(() => import('./pages/pigmy/AgentCollect'))
 const CollectionSheet = lazy(() => import('./pages/pigmy/CollectionSheet'))
 const PigmyAgentsPage = lazy(() => import('./pages/pigmy/AgentsPage'))
 const DaySheetPrint = lazy(() => import('./pages/pigmy/DaySheetPrint'))
+const ReportsLayout = lazy(() => import('./pages/reports/ReportsLayout'))
 const SettingsLayout = lazy(() => import('./pages/settings/SettingsLayout'))
 const SettingsHome = lazy(() => import('./pages/settings/SettingsLayout').then(m => ({ default: m.SettingsHome })))
 const SmsSettingsPage = lazy(() => import('./pages/settings/SmsSettingsPage'))
@@ -115,7 +116,7 @@ export default function App() {
           {['pigmy', 'pigmy/idle', 'pigmy/matured', 'pigmy/closed', 'pigmy/all'].map(p =>
             <Route key={p} path={p} element={<Guard permission="member.view"><PigmyRegister /></Guard>} />)}
           <Route path="pigmy/:accountNo" element={<Guard permission="member.view"><PigmyPage /></Guard>} />
-          <Route path="sms" element={<Guard permission="report.view"><SmsOutbox /></Guard>} />
+          <Route path="sms" element={<Navigate to="/reports/sms" replace />} />
           {['dl', 'dl/overdue', 'dl/closed', 'dl/all'].map(p => <Route key={p} path={p} element={<Guard permission="member.view"><DlRegister /></Guard>} />)}
           <Route path="dl/:id" element={<Guard permission="member.view"><DlPage /></Guard>} />
           <Route path="loans/new" element={<Guard permission="txn.post"><LoanNew /></Guard>} />
@@ -159,19 +160,22 @@ export default function App() {
           <Route path="activity" element={<Guard permission="audit.view"><ActivityLog /></Guard>} />
           <Route path="activity/logins" element={<Guard permission="audit.view"><LoginLog /></Guard>} />
           <Route path="approvals" element={<Guard permission="txn.post"><Approvals /></Guard>} />
-          <Route path="reports/trial-balance" element={<Guard permission="report.view"><TrialBalance /></Guard>} />
-          <Route path="reports/day-book" element={<Guard permission="report.view"><DayBook /></Guard>} />
-          <Route path="reports" element={<Guard permission="report.view"><ReportsHome /></Guard>} />
-          <Route path="reports/cash-book" element={<Guard permission="report.view"><CashBookPage /></Guard>} />
-          <Route path="reports/receipts-payments" element={<Guard permission="report.view"><ReceiptsPaymentsPage /></Guard>} />
-          <Route path="reports/profit-loss" element={<Guard permission="report.view"><ProfitLossPage /></Guard>} />
-          <Route path="reports/balance-sheet" element={<Guard permission="report.view"><BalanceSheetPage /></Guard>} />
-          <Route path="reports/loan-dcb" element={<Guard permission="report.view"><LoanDcbPage /></Guard>} />
-          <Route path="reports/accounts" element={<Guard permission="report.view"><AccountsReportPage /></Guard>} />
-          <Route path="reports/pigmy" element={<Guard permission="report.view"><PigmyCollectionsPage /></Guard>} />
-          <Route path="reports/cash-bank" element={<Guard permission="report.view"><CashBankPage /></Guard>} />
-          <Route path="reports/bank-book" element={<Guard permission="report.view"><BankBookPage /></Guard>} />
           <Route path="members/:id/statement" element={<Guard permission="member.view"><MemberStatementPage /></Guard>} />
+          <Route path="reports" element={<Guard permission="report.view"><ReportsLayout /></Guard>}>
+            <Route index element={<ReportsHome />} />
+            <Route path="sms" element={<SmsOutbox />} />
+            <Route path="trial-balance" element={<TrialBalance />} />
+            <Route path="day-book" element={<DayBook />} />
+            <Route path="cash-book" element={<CashBookPage />} />
+            <Route path="receipts-payments" element={<ReceiptsPaymentsPage />} />
+            <Route path="profit-loss" element={<ProfitLossPage />} />
+            <Route path="balance-sheet" element={<BalanceSheetPage />} />
+            <Route path="loan-dcb" element={<LoanDcbPage />} />
+            <Route path="accounts" element={<AccountsReportPage />} />
+            <Route path="pigmy" element={<PigmyCollectionsPage />} />
+            <Route path="cash-bank" element={<CashBankPage />} />
+            <Route path="bank-book" element={<BankBookPage />} />
+          </Route>
           <Route path="settings" element={<SettingsLayout />}>
             <Route index element={<SettingsHome />} />
             <Route path="sms" element={<Guard permission="settings.edit"><SmsSettingsPage /></Guard>} />

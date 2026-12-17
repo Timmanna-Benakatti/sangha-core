@@ -4,16 +4,15 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSession } from '../../auth/session'
 
-export interface SettingsItem { path: string; icon: ReactNode; title: string; text: string }
-export interface SettingsGroup { key: string; title: string; items: SettingsItem[] }
+import type { FrameGroup, FrameItem } from '../../components/SectionFrame'
 
 /** Every settings page, grouped as staff think of them; only the ones this person may open. */
-export function useSettingsMenu(): SettingsGroup[] {
+export function useSettingsMenu(): FrameGroup[] {
   const { t } = useTranslation()
   const { can, branch } = useSession()
-  const item = (path: string, icon: ReactNode, key: string, title: string, show = true): SettingsItem | null =>
+  const item = (path: string, icon: ReactNode, key: string, title: string, show = true): FrameItem | null =>
     show ? { path, icon, title, text: t(`set.text.${key}`) } : null
-  const groups: { key: string; items: (SettingsItem | null)[] }[] = [
+  const groups: { key: string; items: (FrameItem | null)[] }[] = [
     { key: 'sangha', items: [
       item('/settings/profile', <BankOutlined />, 'profile', t('profile.title'), can('settings.edit')),
       item('/settings/admission-charges', <SolutionOutlined />, 'charges', t('charges.settingsTitle'), can('member.view')),
@@ -37,7 +36,7 @@ export function useSettingsMenu(): SettingsGroup[] {
     ] },
   ]
   return groups
-    .map(g => ({ key: g.key, title: t(`set.group.${g.key}`), items: g.items.filter((i): i is SettingsItem => i !== null) }))
+    .map(g => ({ key: g.key, title: t(`set.group.${g.key}`), items: g.items.filter((i): i is FrameItem => i !== null) }))
     .filter(g => g.items.length > 0)
 }
 
