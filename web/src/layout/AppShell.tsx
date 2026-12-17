@@ -169,7 +169,7 @@ export default function AppShell() {
         <Menu theme="dark" mode="inline" selectedKeys={[selected]} items={items as MenuProps['items']} onClick={e => nav(e.key)} />
       </Sider>
       <Layout>
-        <Header style={{ display: 'flex', alignItems: 'center', gap: screens.sm ? 16 : 6, borderBottom: '1px solid #D7DDD6' }}>
+        <Header className="app-header" style={{ display: 'flex', alignItems: 'center', gap: screens.sm ? 16 : 6, borderBottom: '1px solid #D7DDD6' }}>
           <DayStrip />
           <div style={{ flex: 1 }} />
           {auth && auth.branches.length > 1 ? (

@@ -75,7 +75,7 @@ export function DayBook() {
 
   return (
     <div className="page">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+      <div className="report-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 16, paddingBottom: 12 }}>
         <div>
           <h1 className="page-title" style={{ margin: 0 }}>{t('reports.dayBook')}</h1>
           <div className="print-only">{day?.format('DD-MM-YYYY')} · {name(branch?.nameEn, branch?.nameKn)}</div>
@@ -92,15 +92,16 @@ export function DayBook() {
           <Card key={v.id} size="small"
             title={<Space wrap><Link className="num" to={`/books/vouchers/${v.id}`}>{v.voucherNo}</Link><Tag>{t(`events.${v.eventCode}`, { defaultValue: v.eventCode })}</Tag>
               {v.reversesVoucherNo && <Tag color="red">{t('reports.reverses', { no: v.reversesVoucherNo })}</Tag>}</Space>}
-            extra={<Typography.Text type="secondary">{t('reports.maker')}: {v.makerName}{v.checkerName ? `, ${t('reports.checker')}: ${v.checkerName}` : ''}</Typography.Text>}
+            extra={<Typography.Text type="secondary" className="daybook-maker-wide">{t('reports.maker')}: {v.makerName}{v.checkerName ? `, ${t('reports.checker')}: ${v.checkerName}` : ''}</Typography.Text>}
           >
+            <div className="muted small xs-only" style={{ marginBottom: 4 }}>{t('reports.maker')}: {v.makerName}{v.checkerName ? `, ${t('reports.checker')}: ${v.checkerName}` : ''}</div>
             {v.narration && <div className="muted" style={{ marginBottom: 6 }}>{v.narration}</div>}
-            <Table rowKey={(_, i) => String(i)} size="small" pagination={false} dataSource={v.lines}
+            <Table rowKey={(_, i) => String(i)} size="small" pagination={false} dataSource={v.lines} className="daybook-lines"
               columns={[
-                { title: t('reports.gl'), dataIndex: 'glCode', width: 80, render: x => <span className="num">{x}</span> },
-                { title: '', render: (_, l) => <>{name(l.glNameEn, l.glNameKn)}{l.accountNo && <span className="muted num"> {l.accountNo}</span>}</> },
-                { title: t('common.debit'), dataIndex: 'debit', align: 'right', width: 150, render: x => <Money value={Number(x) ? x : null} /> },
-                { title: t('common.credit'), dataIndex: 'credit', align: 'right', width: 150, render: x => <Money value={Number(x) ? x : null} /> },
+                { title: t('reports.gl'), dataIndex: 'glCode', width: 80, responsive: ['sm'], render: x => <span className="num">{x}</span> },
+                { title: '', render: (_, l) => <>{name(l.glNameEn, l.glNameKn)}{l.accountNo && <span className="muted num"> {l.accountNo}</span>}<span className="muted small num xs-only">{l.glCode}</span></> },
+                { title: t('common.debit'), dataIndex: 'debit', align: 'right', width: 112, render: x => <Money value={Number(x) ? x : null} /> },
+                { title: t('common.credit'), dataIndex: 'credit', align: 'right', width: 112, render: x => <Money value={Number(x) ? x : null} /> },
               ]} />
           </Card>
         ))}

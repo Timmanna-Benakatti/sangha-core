@@ -68,6 +68,7 @@ export function ReportFrame({ title, params, mode, presets = ['today', 'thisMont
         <div className="report-print-sub">{covers} · {scope}</div>
       </div>
 
+      <div className="report-top no-print">
       <div className="report-head no-print">
         <div>
           <h1 className="page-title" style={{ margin: 0 }}>{title}</h1>
@@ -98,6 +99,7 @@ export function ReportFrame({ title, params, mode, presets = ['today', 'thisMont
             options={[{ value: 'branch', label: t('reports.thisBranch') }, { value: 'all', label: t('reports.consolidated') }]} />
         )}
         <span className="muted small report-covers">{covers}</span>
+      </div>
       </div>
 
       {error ? <Alert type="error" showIcon title={errorText(error)} /> : loading ? <Skeleton active /> : children}
