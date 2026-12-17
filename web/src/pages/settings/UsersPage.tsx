@@ -12,7 +12,7 @@ import { api } from '../../api/client'
 import type { StaffUser, UserAdminOptions, UserStatus, UserWithPassword } from '../../api/types'
 import { useSession } from '../../auth/session'
 import { useErrorText, useLocalName } from '../../i18n'
-import { formatMoney } from '../../lib/money'
+import { formatMoney, copyText } from '../../lib/money'
 
 const STATUS_COLOR: Record<UserStatus, string> = { ACTIVE: 'green', LOCKED: 'orange', DISABLED: 'default' }
 
@@ -270,10 +270,8 @@ export default function UsersPage() {
           <div><span className="muted">{t('users.username')}</span><strong className="num">{password?.user.username}</strong></div>
           <div><span className="muted">{t('users.tempPassword')}</span><strong className="num">{password?.temporaryPassword}</strong></div>
           <Button icon={<CopyOutlined />} onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(`${t('users.username')}: ${password?.user.username}\n${t('users.tempPassword')}: ${password?.temporaryPassword}`)
-              message.success(t('users.copied'))
-            } catch { message.error(t('users.copyFailed')) }
+            const ok = await copyText(`${t('users.username')}: ${password?.user.username}\n${t('users.tempPassword')}: ${password?.temporaryPassword}`)
+            if (ok) message.success(t('users.copied')); else message.error(t('users.copyFailed'))
           }}>{t('users.copy')}</Button>
         </div>
         <Alert type="warning" showIcon title={t('users.tempOnce')} style={{ marginTop: 16 }} />

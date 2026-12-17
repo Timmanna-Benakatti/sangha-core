@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { api } from '../../api/client'
 import { useErrorText } from '../../i18n'
+import { copyText } from '../../lib/money'
 import { SMS_CODES, type SmsMode, type SmsSettings, type SmsTemplate } from '../sms/types'
 
 type Form = Omit<SmsSettings, 'activeSince' | 'hasGatewayKey' | 'remindersOn' | 'problems'> & { gatewayKey: string | null }
@@ -122,7 +123,7 @@ function Templates({ list, loading }: { list: SmsTemplate[]; loading: boolean })
     onSuccess: () => { message.success(t('sms.saved')); void qc.invalidateQueries({ queryKey: ['sms'] }) },
     onError: e => message.error(errorText(e)),
   })
-  const copy = (s: string) => { void navigator.clipboard?.writeText(s).then(() => message.success(t('sms.copied'))) }
+  const copy = (s: string) => { void copyText(s).then(ok => ok && message.success(t('sms.copied'))) }
   return (
     <Card size="small" title={t('sms.templates')} style={{ marginBottom: 12 }} styles={{ body: { padding: 0 } }}>
       <p className="muted small" style={{ margin: 12 }}>{t('sms.templatesHint')}</p>

@@ -63,7 +63,38 @@ export function amountInWords(paise: number): string {
 
 /** A fresh idempotency key for one money-moving action */
 export function newKey(prefix: string): string {
-  return `${prefix}-${crypto.randomUUID()}`
+  return `${prefix}-${uuid()}`
+}
+
+/**
+ * A random v4 UUID. crypto.randomUUID exists only on secure pages (https or localhost), so a tester
+ * opening http://192.168.x.x:8080 on the office network gets one built from crypto.getRandomValues,
+ * which every browser offers on any page.
+ */
+export function uuid(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  b[6] = (b[6] & 0x0f) | 0x40
+  b[8] = (b[8] & 0x3f) | 0x80
+  const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
+
+/** Copies text; on a page that is not secure (plain http on the office network) falls back to the older copy command. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true }
+  } catch { /* fall through to the older way */ }
+  const area = document.createElement('textarea')
+  area.value = text
+  area.setAttribute('readonly', '')
+  area.style.position = 'fixed'; area.style.opacity = '0'
+  document.body.appendChild(area)
+  area.select()
+  let ok = false
+  try { ok = document.execCommand('copy') } catch { ok = false }
+  document.body.removeChild(area)
+  return ok
 }
 
 /** Amount for labels and limits: Indian grouping, paise shown only when there are any (₹ 1,00,000 not ₹ 1,00,000.00). */
