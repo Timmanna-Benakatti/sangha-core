@@ -10,6 +10,7 @@ import type { FdPayoutDue } from '../../api/types'
 import { useSession } from '../../auth/session'
 import { useErrorText } from '../../i18n'
 import { formatMoney } from '../../lib/money'
+import { FdSectionTabs } from './sections'
 
 /** Monthly and quarterly FD interest that has fallen due, and paying it into the members' savings in one go. */
 export default function FdPayouts() {
@@ -32,6 +33,7 @@ export default function FdPayouts() {
 
   return (
     <div className="page page-wide">
+      <FdSectionTabs />
       <div className="members-head">
         <div>
           <h1 className="page-title" style={{ margin: 0 }}>{t('fd.reg.payouts.title')}</h1>

@@ -11,9 +11,10 @@ import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { useApprovals, useBranchSession } from '../api/queries'
-import type { CashPosition, FdList } from '../api/types'
+import type { CashPosition } from '../api/types'
 import { useSession } from '../auth/session'
 import { setLanguage, useLocalName } from '../i18n'
+import { useFdAlerts } from '../pages/fd/alerts'
 import { Letterhead } from '../components/Letterhead'
 
 const { Sider, Header, Content } = Layout
@@ -69,14 +70,10 @@ export default function AppShell() {
     enabled: !!branch && can('txn.post'), refetchInterval: 60_000, staleTime: 30_000,
     select: p => p.canManage ? p.drawers.filter(d => d.waiting).length : 0,
   })
-  const fdAlerts = useQuery({
-    queryKey: ['fd', 'alerts', branch?.id],
-    queryFn: async () => { const l = await api<FdList>('/fd?view=SOON&days=7'); return l.count + l.matured },
-    enabled: !!branch && can('member.view'), staleTime: 5 * 60_000,
-  })
+  const fdAlerts = useFdAlerts()
   const nav = useNavigate()
   const location = useLocation()
-  const sectionOf = (path: string) => path.startsWith('/loans') ? 'ln-menu' : path.startsWith('/dl') ? 'dl-menu' : path.startsWith('/rd') ? 'rd-menu' : path.startsWith('/pigmy') && path !== '/pigmy/my' ? 'pg-menu' : path.startsWith('/fd') ? 'fd-menu' : path.startsWith('/gold') || path === '/settings/gold' ? 'gold-menu' : path.startsWith('/activity') ? 'activity-menu' : path.startsWith('/reports') ? 'rep-menu' : null
+  const sectionOf = (path: string) => path.startsWith('/activity') ? 'activity-menu' : path.startsWith('/reports') || path === '/sms' ? 'rep-menu' : null
   const [openKeys, setOpenKeys] = useState<string[]>(() => { const k = sectionOf(location.pathname); return k ? [k] : [] })
   // Arriving on an FD screen (from a link or after sign-in) opens the FD menu
   const [seenPath, setSeenPath] = useState(location.pathname)
@@ -115,73 +112,17 @@ export default function AppShell() {
     ] },
     { key: 'g-deposits', type: 'group' as const, label: t('nav.groups.deposits'), children: [
       can('member.view') && {
-        key: 'fd-menu', icon: <SafetyCertificateOutlined />, label: t('nav.fd'),
-        children: [
-          can('txn.post') && { key: '/fd/new', label: t('nav.fdMenu.new') },
-          { key: '/fd', label: t('nav.fdMenu.active') },
-          { key: '/fd/payouts', label: t('nav.fdMenu.payouts') },
-          { key: '/fd/payout-log', label: t('nav.fdMenu.log') },
-          { key: '/fd/premature', label: t('nav.fdMenu.premature') },
-          { key: '/fd/matured', label: t('nav.fdMenu.matured') },
-          {
-            key: '/fd/near-maturity',
-            label: <Space>{t('nav.fdMenu.soon')}{(fdAlerts.data ?? 0) > 0 && <Badge count={fdAlerts.data} size="small" color="#F4C04E" style={{ color: '#18211F' }} />}</Space>,
-          },
-        ].filter(Boolean) as MenuItem[],
+        key: '/fd', icon: <SafetyCertificateOutlined />,
+        label: <Space>{t('nav.fd')}{(fdAlerts.data ?? 0) > 0 && <Badge count={fdAlerts.data} size="small" color="#F4C04E" style={{ color: '#18211F' }} />}</Space>,
       },
-      can('member.view') && {
-        key: 'rd-menu', icon: <CalendarOutlined />, label: t('nav.rd'),
-        children: [
-          can('txn.post') && { key: '/rd/new', label: t('nav.rdMenu.new') },
-          { key: '/rd', label: t('nav.rdMenu.active') },
-          { key: '/rd/due', label: t('nav.rdMenu.due') },
-          { key: '/rd/stopped', label: t('nav.rdMenu.stopped') },
-          { key: '/rd/matured', label: t('nav.rdMenu.matured') },
-          { key: '/rd/closed', label: t('nav.rdMenu.closed') },
-        ].filter(Boolean) as MenuItem[],
-      },
-      can('member.view') && {
-        key: 'pg-menu', icon: <FieldTimeOutlined />, label: t('nav.pg'),
-        children: [
-          can('account.open') && { key: '/pigmy/new', label: t('nav.pgMenu.new') },
-          { key: '/pigmy', label: t('nav.pgMenu.accounts') },
-          can('txn.post') && { key: '/pigmy/sheet', label: t('nav.pgMenu.sheet') },
-          { key: '/pigmy/agents', label: t('nav.pgMenu.agents') },
-        ].filter(Boolean) as MenuItem[],
-      },
+      can('member.view') && { key: '/rd', icon: <CalendarOutlined />, label: t('nav.rd') },
+      can('member.view') && { key: '/pigmy', icon: <FieldTimeOutlined />, label: t('nav.pg') },
       can('txn.approve') && { key: '/savings/interest', icon: <PercentageOutlined />, label: t('nav.sbInterest') },
     ] },
     { key: 'g-loans', type: 'group' as const, label: t('nav.groups.loans'), children: [
-      can('member.view') && {
-        key: 'ln-menu', icon: <SolutionOutlined />, label: t('nav.ln'),
-        children: [
-          can('txn.post') && { key: '/loans/new', label: t('nav.lnMenu.new') },
-          { key: '/loans', label: t('nav.lnMenu.active') },
-          { key: '/loans/pending', label: t('nav.lnMenu.pending') },
-          { key: '/loans/overdue', label: t('nav.lnMenu.overdue') },
-          { key: '/loans/npa', label: t('nav.lnMenu.npa') },
-          { key: '/loans/closed', label: t('nav.lnMenu.closed') },
-        ].filter(Boolean) as MenuItem[],
-      },
-      can('member.view') && {
-        key: 'gold-menu', icon: <GoldOutlined />, label: t('nav.gold'),
-        children: [
-          can('txn.post') && { key: '/gold/new', label: t('nav.goldMenu.new') },
-          { key: '/gold', label: t('nav.goldMenu.active') },
-          { key: '/gold/pending', label: t('nav.goldMenu.pending') },
-          { key: '/gold/overdue', label: t('nav.goldMenu.overdue') },
-          { key: '/gold/closed', label: t('nav.goldMenu.closed') },
-          { key: '/settings/gold', label: t('nav.goldMenu.rate') },
-        ].filter(Boolean) as MenuItem[],
-      },
-      can('member.view') && {
-        key: 'dl-menu', icon: <BankOutlined />, label: t('nav.dl'),
-        children: [
-          { key: '/dl', label: t('nav.dlMenu.active') },
-          { key: '/dl/overdue', label: t('nav.dlMenu.overdue') },
-          { key: '/dl/closed', label: t('nav.dlMenu.closed') },
-        ],
-      },
+      can('member.view') && { key: '/loans', icon: <SolutionOutlined />, label: t('nav.ln') },
+      can('member.view') && { key: '/gold', icon: <GoldOutlined />, label: t('nav.gold') },
+      can('member.view') && { key: '/dl', icon: <BankOutlined />, label: t('nav.dl') },
     ] },
     { key: 'g-accounts', type: 'group' as const, label: t('nav.groups.accounts'), children: [
       can('txn.post') && { key: '/books/new', icon: <FileTextOutlined />, label: t('nav.vouchers') },
@@ -224,6 +165,23 @@ export default function AppShell() {
   const path = location.pathname.startsWith('/vouchers') ? '/members'
     : location.pathname.startsWith('/books/ledger') || location.pathname.startsWith('/books/vouchers') ? '/books/heads' : location.pathname
   const destinations = leaves(items)
+  // Screens reached through a section's tabs, so "Go to" still finds them by name
+  const sub = (parentLabel: string, list: (false | undefined | { key: string; label: string })[]) =>
+    (list.filter(Boolean) as { key: string; label: string }[]).map(i => ({ item: i as MenuItem, parent: { key: parentLabel, label: parentLabel } as MenuItem }))
+  const shortcuts = can('member.view') ? [
+    ...sub(t('nav.fd'), [can('txn.post') && { key: '/fd/new', label: t('nav.fdMenu.new') }, { key: '/fd/near-maturity', label: t('nav.fdMenu.soon') },
+      { key: '/fd/payouts', label: t('nav.fdMenu.payouts') }, { key: '/fd/payout-log', label: t('nav.fdMenu.log') },
+      { key: '/fd/matured', label: t('nav.fdMenu.matured') }, { key: '/fd/premature', label: t('nav.fdMenu.premature') }]),
+    ...sub(t('nav.rd'), [can('txn.post') && { key: '/rd/new', label: t('nav.rdMenu.new') }, { key: '/rd/due', label: t('nav.rdMenu.due') },
+      { key: '/rd/stopped', label: t('nav.rdMenu.stopped') }, { key: '/rd/matured', label: t('nav.rdMenu.matured') }, { key: '/rd/closed', label: t('nav.rdMenu.closed') }]),
+    ...sub(t('nav.pg'), [can('account.open') && { key: '/pigmy/new', label: t('nav.pgMenu.new') }, can('txn.post') && { key: '/pigmy/sheet', label: t('nav.pgMenu.sheet') },
+      { key: '/pigmy/agents', label: t('nav.pgMenu.agents') }]),
+    ...sub(t('nav.ln'), [can('txn.post') && { key: '/loans/new', label: t('nav.lnMenu.new') }, { key: '/loans/pending', label: t('nav.lnMenu.pending') },
+      { key: '/loans/overdue', label: t('nav.lnMenu.overdue') }, { key: '/loans/npa', label: t('nav.lnMenu.npa') }, { key: '/loans/closed', label: t('nav.lnMenu.closed') }]),
+    ...sub(t('nav.gold'), [can('txn.post') && { key: '/gold/new', label: t('nav.goldMenu.new') }, { key: '/gold/pending', label: t('nav.goldMenu.pending') },
+      { key: '/gold/overdue', label: t('nav.goldMenu.overdue') }, { key: '/gold/closed', label: t('nav.goldMenu.closed') }, { key: '/settings/gold', label: t('nav.goldMenu.rate') }]),
+    ...sub(t('nav.dl'), [{ key: '/dl/overdue', label: t('nav.dlMenu.overdue') }, { key: '/dl/closed', label: t('nav.dlMenu.closed') }]),
+  ] : []
   const selected = destinations.map(d => d.item.key)
     .filter(k => k === '/' ? path === '/' : path.startsWith(k))
     .sort((a, b) => b.length - a.length)[0] ?? '/'
@@ -241,7 +199,7 @@ export default function AppShell() {
           <div className="brand-name">{name(auth?.sangha.nameEn, auth?.sangha.nameKn)}</div>
           <div className="brand-sub">{t('app.tagline')}</div>
         </div>
-        <GoTo destinations={destinations} onGo={k => nav(k)} />
+        <GoTo destinations={[...destinations, ...shortcuts]} onGo={k => nav(k)} />
         <Menu theme="dark" mode="inline" selectedKeys={[selected]} items={items as MenuProps['items']} onClick={e => nav(e.key)}
           openKeys={openKeys} onOpenChange={keys => setOpenKeys(keys.filter(k => !openKeys.includes(k)).slice(-1))} />
       </Sider>

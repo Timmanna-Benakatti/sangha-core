@@ -1292,3 +1292,8 @@ a.rep-card:hover { border-color: #1E5B4F; color: inherit; }
 .settings-card .muted { font-size: 12.5px; line-height: 1.4; display: block; }
 .settings-card-icon { width: 34px; height: 34px; border-radius: 8px; background: #E5EFE8; color: #1E5B3C; display: grid; place-items: center; font-size: 17px; flex: none; }
 @media print { .settings-shell { display: block; padding: 0; } }
+
+/* A section's screens as tabs (FD, pigmy) */
+.section-tabs { margin: -8px 0 12px; }
+.section-tabs > .ant-tabs-nav { margin-bottom: 0; }
+.section-pick { width: 100%; margin-bottom: 12px; }

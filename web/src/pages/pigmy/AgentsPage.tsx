@@ -10,6 +10,7 @@ import { useSession } from '../../auth/session'
 import { useErrorText, useLocalName } from '../../i18n'
 import { formatMoney, newKey } from '../../lib/money'
 import type { PgAgent, PgCommissionMonth, PgCommissionRow } from './types'
+import { PigmySectionTabs } from './sections'
 
 const rs = (v: string | number) => `₹ ${formatMoney(String(v))}`
 
@@ -20,6 +21,7 @@ export default function AgentsPage() {
   const tab = params.get('tab') ?? 'agents'
   return (
     <div className="page page-wide">
+      <PigmySectionTabs />
       <h1 className="page-title">{t('pg.agentsTitle')}</h1>
       <Tabs activeKey={tab} onChange={k => setParams({ tab: k }, { replace: true })}
         items={[{ key: 'agents', label: t('pg.agentsTab'), children: <Agents /> }, { key: 'commission', label: t('pg.commissionTab'), children: <Commission /> }]} />

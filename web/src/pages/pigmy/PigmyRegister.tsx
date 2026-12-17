@@ -10,6 +10,7 @@ import { useSession } from '../../auth/session'
 import { useErrorText, useLocalName } from '../../i18n'
 import { formatMoney } from '../../lib/money'
 import { PG_PATHS, type PgAgent, type PgList, type PgListItem, type PgViewKind } from './types'
+import { PigmySectionTabs } from './sections'
 
 const rs = (v: string | number) => `₹ ${formatMoney(String(v))}`
 
@@ -40,6 +41,7 @@ export default function PigmyRegister() {
 
   return (
     <div className="page page-wide">
+      <PigmySectionTabs />
       <div className="voucher-actions">
         <div style={{ flex: 1 }}>
           <h1 className="page-title" style={{ margin: 0 }}>{t('pg.title')}</h1>

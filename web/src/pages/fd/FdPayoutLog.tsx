@@ -12,6 +12,7 @@ import { useSession } from '../../auth/session'
 import { useErrorText, useLocalName } from '../../i18n'
 import { toCsvLine } from '../../lib/csv'
 import { formatMoney } from '../../lib/money'
+import { FdSectionTabs } from './sections'
 
 const KINDS: FdPayoutKind[] = ['PERIODIC', 'MATURITY', 'RENEWAL', 'PREMATURE']
 const KIND_COLOR: Record<FdPayoutKind, string> = { PERIODIC: 'blue', MATURITY: 'green', RENEWAL: 'cyan', PREMATURE: 'orange' }
@@ -54,6 +55,7 @@ export default function FdPayoutLog() {
 
   return (
     <div className="page page-wide">
+      <FdSectionTabs />
       <div className="members-head">
         <div>
           <h1 className="page-title" style={{ margin: 0 }}>{t('fd.reg.log.title')}</h1>

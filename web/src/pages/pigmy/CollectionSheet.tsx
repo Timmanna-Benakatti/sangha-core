@@ -7,6 +7,7 @@ import { api } from '../../api/client'
 import { useErrorText, useLocalName } from '../../i18n'
 import { formatMoney, newKey } from '../../lib/money'
 import type { PgAgent, PgRoute } from './types'
+import { PigmySectionTabs } from './sections'
 
 /** A clerk enters an agent's day from the agent's book: one line per member, posted together. */
 export default function CollectionSheet() {
@@ -39,6 +40,7 @@ export default function CollectionSheet() {
 
   return (
     <div className="page page-wide">
+      <PigmySectionTabs />
       <h1 className="page-title">{t('pg.sheetTitle')}</h1>
       <p className="muted" style={{ marginTop: -6 }}>{t('pg.sheetIntro')}</p>
       <div className="fd-filters">

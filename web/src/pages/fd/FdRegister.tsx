@@ -14,6 +14,7 @@ import { useErrorText, useLocalName } from '../../i18n'
 import { toCsvLine } from '../../lib/csv'
 import { formatMoney } from '../../lib/money'
 import { periodText } from './fdText'
+import { FdSectionTabs } from './sections'
 
 /** Which register: each FD menu entry is one of these over the same list. */
 export type RegisterKind = 'active' | 'premature' | 'matured' | 'soon'
@@ -187,6 +188,7 @@ export default function FdRegister({ kind }: { kind: RegisterKind }) {
 
   return (
     <div className="page page-wide">
+      <FdSectionTabs />
       <div className="members-head">
         <div>
           <h1 className="page-title" style={{ margin: 0 }}>{t(`fd.reg.${kind}.title`)}</h1>
