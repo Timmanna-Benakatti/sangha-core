@@ -13,7 +13,7 @@ const en = {
   },
   nav: {
     pg: 'Pigmy', pgMenu: { new: 'New pigmy account', accounts: 'Pigmy accounts', sheet: 'Collection sheet', agents: 'Agents and commission' }, pgMy: 'My collection',
-    groups: { daily: 'Daily work', members: 'Members', deposits: 'Deposits', loans: 'Loans', accounts: 'Accounts and reports', admin: 'Administration' }, goto: 'Go to…  ( / )',
+    groups: { daily: 'Daily work', members: 'Members', deposits: 'Deposits', loans: 'Loans', accounts: 'Accounts and reports', admin: 'Administration' }, goto: 'Member or screen…  ( / )',
     ln: 'Member loans', lnMenu: { new: 'New loan', active: 'Running loans', pending: 'Waiting for sanction', overdue: 'Overdue', npa: 'NPA', closed: 'Closed loans' }, 
     dl: 'Loans against deposits', dlMenu: { active: 'Running loans', overdue: 'Past due', closed: 'Closed loans' }, 
     rd: 'Recurring deposits', rdMenu: { new: 'New RD', active: 'Running RDs', due: 'Instalments due', stopped: 'Stopped', matured: 'Matured', closed: 'Closed RDs' }, 
@@ -51,6 +51,11 @@ const en = {
     newBalance: 'New balance', inWords: 'In words', invalidAmount: 'Enter an amount like 1500 or 1500.50',
     onlySavings: 'Deposits and withdrawals here are for savings accounts.', statement: 'Statement',
     another: 'Next customer',
+  },
+  msearch: {
+    placeholder: 'Name, member no., mobile or Aadhaar last 4', typeMore: 'Type at least 3 letters or digits', searching: 'Searching…',
+    aadhaar: 'Aadhaar ••••{{last4}}', members: 'Members', screens: 'Screens',
+    why: { PHONE: 'Mobile', ACCOUNT: 'Account no.', FATHER: 'Father / spouse', OLD_NO: 'Old no.', VILLAGE: 'Village' },
   },
   members: {
     filters: 'Filters', 

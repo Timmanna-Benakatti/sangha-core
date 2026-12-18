@@ -127,6 +127,15 @@ text should be reviewed by sangha staff before go-live.
   If the account is closed while the loan is open, the loan is paid from it first.
 - **Report:** Reports, Pigmy collection by agent.
 
+## Finding a member
+
+Type three letters or digits and matching members appear: in the "Member or screen" box at the top of
+every page, on the Members list, and wherever a form starts by finding the member. It matches part of the
+name (English or Kannada), father's or spouse's name, member or account number (zeros can be left out),
+part of the mobile number, the village, or the last four digits of Aadhaar. A hit that matched on
+something other than the name says so (for example "Aadhaar ••••4821"). Names that start with the text
+come first. Migration 027 adds trigram indexes (pg_trgm) so this stays fast as membership grows.
+
 ## Savings opened after admission
 
 A member admitted without an opening deposit has no savings account, so Deposit and Withdraw stay off.

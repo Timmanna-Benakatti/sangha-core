@@ -17,6 +17,9 @@ export interface Session { sangha: SanghaInfo; user: UserInfo; branch: BranchAcc
 export interface MemberSummary {
   id: number; memberNo: string; nameEn: string; nameKn: string | null; phone: string | null
   status: 'ACTIVE' | 'CLOSED' | 'DECEASED'
+  fatherOrSpouse: string | null; village: string | null; aadhaarLast4: string | null
+  /** Why it matched, when not by name or member number */
+  matchedOn: 'AADHAAR' | 'PHONE' | 'ACCOUNT' | 'FATHER' | 'OLD_NO' | 'VILLAGE' | null
 }
 export interface Account {
   accountNo: string; productCode: string

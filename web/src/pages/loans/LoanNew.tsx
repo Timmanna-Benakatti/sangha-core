@@ -6,7 +6,9 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../../api/client'
-import type { LnApplyResult, LnQuote, LnScheme, MemberDetail, MemberListResult } from '../../api/types'
+import { MemberHitLine } from '../../components/MemberSearch'
+import { MEMBER_SEARCH_MIN, useMemberSearch } from '../../lib/memberSearch'
+import type { LnApplyResult, LnQuote, LnScheme, MemberDetail } from '../../api/types'
 import { useSession } from '../../auth/session'
 import { MemberPicker } from '../../components/MemberPicker'
 import { useErrorText, useLocalName } from '../../i18n'
@@ -28,17 +30,13 @@ function SuretyFinder({ exclude, onAdd, disabled }: { exclude: number[]; onAdd: 
   const { t } = useTranslation()
   const name = useLocalName()
   const [term, setTerm] = useState('')
-  const found = useQuery({
-    queryKey: ['members', 'surety', term],
-    queryFn: () => api<MemberListResult>(`/members?q=${encodeURIComponent(term)}&pageSize=8`),
-    enabled: term.length > 1,
-  })
-  const options = (found.data?.items ?? []).filter(m => m.status === 'ACTIVE' && !exclude.includes(m.id))
-    .map(m => ({ value: m.id, label: `${name(m.nameEn, m.nameKn)} · ${m.memberNo}${m.phone ? ` · ${m.phone}` : ''}` }))
+  const found = useMemberSearch(term, 8)
+  const options = term.trim().length < MEMBER_SEARCH_MIN ? [] : (found.data?.items ?? []).filter(m => m.status === 'ACTIVE' && !exclude.includes(m.id))
+    .map(m => ({ value: m.id, label: <MemberHitLine m={m} />, title: `${name(m.nameEn, m.nameKn)} ${m.memberNo}` }))
   return (
     <Select showSearch disabled={disabled} value={null} placeholder={<span><UserAddOutlined /> {t('ln.addSurety')}</span>} style={{ width: '100%' }}
       filterOption={false} onSearch={setTerm} options={options} loading={found.isFetching} onChange={(v: number) => { onAdd(v); setTerm('') }}
-      notFoundContent={term.length > 1 ? t('fd.noMemberFound') : t('ln.typeToSearch')} />
+      notFoundContent={term.trim().length >= MEMBER_SEARCH_MIN ? t('fd.noMemberFound') : t('msearch.typeMore')} />
   )
 }
 

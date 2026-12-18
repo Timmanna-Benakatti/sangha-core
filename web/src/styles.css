@@ -1339,3 +1339,10 @@ a.rep-card:hover { border-color: #1E5B4F; color: inherit; }
 .account-card-go { color: #9AA6A1; align-self: center; margin-left: 4px; }
 .account-card.clickable:hover .account-card-go { color: #1F5D4C; }
 .account-card-main .account-balance { margin-left: auto; }
+
+/* Member suggestions while typing */
+.member-hit { line-height: 1.35; padding: 2px 0; white-space: normal; }
+.member-hit-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.member-hit-why { margin: 0; font-size: 11px; line-height: 16px; }
+.member-pick .ant-list-item { flex-wrap: nowrap; gap: 8px; align-items: center; }
+.member-pick .ant-list-item-action { margin-inline-start: 8px; flex-shrink: 0; }

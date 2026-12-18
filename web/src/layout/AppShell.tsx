@@ -2,13 +2,15 @@ import {
   WalletOutlined, PercentageOutlined, CalendarOutlined, SolutionOutlined,
   AuditOutlined, BankOutlined, CheckSquareOutlined, HomeOutlined, LogoutOutlined,
   SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, SafetyCertificateOutlined, UserOutlined, DownOutlined, GoldOutlined, SearchOutlined, FieldTimeOutlined, CreditCardOutlined } from '@ant-design/icons'
-import { App, Badge, Button, Dropdown, Grid, Layout, Menu, Segmented, Select, Space, type GetRef, type MenuProps } from 'antd'
+import { App, Badge, Button, Dropdown, Grid, Layout, Menu, Segmented, Select, Space, type GetRef, type MenuProps, type SelectProps } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
+import { MemberHitLine } from '../components/MemberSearch'
+import { MEMBER_SEARCH_MIN, useMemberSearch } from '../lib/memberSearch'
 import { useApprovals, useBranchSession } from '../api/queries'
 import type { CashPosition } from '../api/types'
 import { useSession } from '../auth/session'
@@ -235,11 +237,12 @@ function firstLetter(text: string | undefined): string {
   return seg.done ? '' : seg.value.segment
 }
 
-/** "Go to…": type part of any screen's name and jump there. The / key opens it. */
+/** "Go to…": type part of a screen's name, or 3 letters of a member (name, number, mobile, Aadhaar last 4), and jump there. The / key opens it. */
 function GoTo({ destinations, onGo }: { destinations: { item: MenuItem; parent?: MenuItem }[]; onGo: (key: string) => void }) {
   const { t } = useTranslation()
+  const { can } = useSession()
   const ref = useRef<GetRef<typeof Select>>(null)
-  const [value, setValue] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement
@@ -253,15 +256,26 @@ function GoTo({ destinations, onGo }: { destinations: { item: MenuItem; parent?:
   const text = (n: React.ReactNode): string => typeof n === 'string' ? n
     : Array.isArray(n) ? n.map(text).join(' ')
     : n && typeof n === 'object' && 'props' in n ? text((n as { props: { children?: React.ReactNode } }).props.children) : ''
-  const options = destinations.map(({ item, parent }) => {
+  const needle = search.trim().toLowerCase()
+  const screens = destinations.map(({ item, parent }) => {
     const label = parent ? `${text(parent.label)} › ${text(item.label)}` : text(item.label)
-    return { value: item.key, label: label.replace(/\s+/g, ' ').trim() }
-  })
+    return { value: String(item.key), label: label.replace(/\s+/g, ' ').trim() }
+  }).filter(o => !needle || o.label.toLowerCase().includes(needle))
+  const found = useMemberSearch(can('member.view') ? search : '', 6)
+  const members = needle.length >= MEMBER_SEARCH_MIN ? (found.data?.items ?? []) : []
+  const options: SelectProps['options'] = members.length
+    ? [
+        { label: t('msearch.members'), options: members.map(m => ({ value: `member:${m.id}`, label: <MemberHitLine m={m} /> })) },
+        ...(screens.length ? [{ label: t('msearch.screens'), options: screens }] : []),
+      ]
+    : screens
   return (
     <div className="goto">
-      <Select ref={ref} showSearch value={value} placeholder={t('nav.goto')} aria-label={t('nav.goto')} options={options}
-        optionFilterProp="label" suffixIcon={<SearchOutlined />} popupMatchSelectWidth={280} style={{ width: '100%' }}
-        onChange={(k: string) => { setValue(null); onGo(k); ref.current?.blur() }} />
+      <Select ref={ref} showSearch value={null} placeholder={t('nav.goto')} aria-label={t('nav.goto')} options={options}
+        searchValue={search} onSearch={setSearch} filterOption={false} suffixIcon={<SearchOutlined />}
+        popupMatchSelectWidth={360} style={{ width: '100%' }} loading={found.isFetching}
+        notFoundContent={needle ? t('fd.noMemberFound') : null}
+        onChange={(k: string) => { setSearch(''); onGo(k.startsWith('member:') ? `/members/${k.slice(7)}` : k); ref.current?.blur() }} />
     </div>
   )
 }

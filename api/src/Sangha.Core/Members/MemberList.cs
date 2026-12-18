@@ -32,6 +32,8 @@ public static partial class MemberService
             OR m.name_kn ILIKE @contains
             OR m.father_or_spouse ILIKE @contains
             OR m.phone = @term
+            OR (@term ~ '^[0-9]{3,}$' AND m.phone LIKE @contains)
+            OR (@term ~ '^[0-9]+$' AND m.member_no ~ ('-0*' || ltrim(@term, '0') || '$'))
             OR m.old_account_no = @term
             OR m.aadhaar_last4 = @term
             OR m.pan = upper(@term)

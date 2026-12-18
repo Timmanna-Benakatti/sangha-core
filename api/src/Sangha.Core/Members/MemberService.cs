@@ -10,7 +10,9 @@ using Sangha.Core.Ledger;
 
 namespace Sangha.Core.Members;
 
-public sealed record MemberSummary(long Id, string MemberNo, string NameEn, string? NameKn, string? Phone, string Status);
+/// <summary>A search hit. MatchedOn says why it matched when it was not by name or member number (AADHAAR, PHONE, ACCOUNT, FATHER, OLD_NO, VILLAGE).</summary>
+public sealed record MemberSummary(long Id, string MemberNo, string NameEn, string? NameKn, string? Phone, string Status,
+    string? FatherOrSpouse, string? Village, string? AadhaarLast4, string? MatchedOn);
 
 public sealed record MemberDetail(long Id, string MemberNo, string NameEn, string? NameKn, string? Phone, string Status,
     string? FatherOrSpouse, string? MotherName, string? Gender, DateOnly? DateOfBirth, string? MaritalStatus,
@@ -26,29 +28,66 @@ public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Total);
 
 public static partial class MemberService
 {
+    /// <summary>
+    /// Search as you type: part of the name (English or Kannada) or the father's or spouse's name, the member or
+    /// account number, the mobile number, the old number, the village, or the last four digits of Aadhaar.
+    /// Exact numbers first, then names that start with the text, then the rest; active members before others.
+    /// </summary>
     public static async Task<PagedResult<MemberSummary>> SearchAsync(NpgsqlConnection conn, RequestContext ctx, string? q, int page, int pageSize)
     {
         ctx.Require("member.view");
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
         var term = (q ?? "").Trim();
+        var digits = term.Length > 0 && term.All(char.IsAsciiDigit);
         const string where =
             """
              WHERE (@term = ''
-                OR m.member_no ILIKE @prefix
+                OR m.member_no ILIKE @prefix OR (@digits AND m.member_no ~ @numRe)
                 OR m.name_en ILIKE @contains
                 OR m.name_kn ILIKE @contains
-                OR m.phone = @term
-                OR EXISTS (SELECT 1 FROM sub_account s WHERE s.member_id = m.id AND s.account_no ILIKE @prefix))
+                OR m.father_or_spouse ILIKE @contains
+                OR (@digits AND m.phone LIKE @contains)
+                OR (@digits AND length(@term) = 4 AND m.aadhaar_last4 = @term)
+                OR m.old_account_no = @term
+                OR v.village ILIKE @prefix
+                OR EXISTS (SELECT 1 FROM sub_account s WHERE s.member_id = m.id AND (s.account_no ILIKE @prefix OR (@digits AND s.account_no ~ @numRe))))
             """;
-        var args = new { term, prefix = term + "%", contains = "%" + term + "%", offset = (page - 1) * pageSize, pageSize };
-        var total = await conn.ExecuteScalarAsync<int>("SELECT count(*) FROM member m" + where, args);
+        const string from =
+            """
+              FROM member m
+              LEFT JOIN LATERAL (SELECT a.village_city AS village FROM member_address a WHERE a.member_id = m.id AND a.kind = 'CURRENT' LIMIT 1) v ON true
+            """;
+        var args = new
+        {
+            term, digits, prefix = term + "%", numRe = "-0*" + (digits ? term.TrimStart('0') : "x") + "$",
+            contains = "%" + term + "%", wordStart = "% " + term + "%", offset = (page - 1) * pageSize, pageSize,
+        };
+        var total = await conn.ExecuteScalarAsync<int>("SELECT count(*)" + from + where, args);
         var items = (await conn.QueryAsync<MemberSummary>(
             """
             SELECT m.id AS "Id", m.member_no AS "MemberNo", m.name_en AS "NameEn", m.name_kn AS "NameKn",
-                   m.phone AS "Phone", m.status AS "Status"
-              FROM member m
-            """ + where + " ORDER BY m.id DESC OFFSET @offset LIMIT @pageSize", args)).ToList();
+                   m.phone AS "Phone", m.status AS "Status", m.father_or_spouse AS "FatherOrSpouse", v.village AS "Village",
+                   m.aadhaar_last4 AS "AadhaarLast4",
+                   CASE WHEN @term = '' THEN NULL
+                        WHEN m.name_en ILIKE @contains OR m.name_kn ILIKE @contains OR m.member_no ILIKE @prefix OR (@digits AND m.member_no ~ @numRe) THEN NULL
+                        WHEN @digits AND length(@term) = 4 AND m.aadhaar_last4 = @term THEN 'AADHAAR'
+                        WHEN @digits AND m.phone LIKE @contains THEN 'PHONE'
+                        WHEN m.old_account_no = @term THEN 'OLD_NO'
+                        WHEN m.father_or_spouse ILIKE @contains THEN 'FATHER'
+                        WHEN v.village ILIKE @prefix THEN 'VILLAGE'
+                        ELSE 'ACCOUNT' END AS "MatchedOn"
+            """ + from + where +
+            """
+             ORDER BY CASE WHEN @term = '' THEN 0
+                           WHEN m.phone = @term OR m.aadhaar_last4 = @term OR upper(m.member_no) = upper(@term) OR m.old_account_no = @term OR (@digits AND m.member_no ~ @numRe) THEN 0
+                           WHEN m.name_en ILIKE @prefix OR m.name_kn ILIKE @prefix THEN 1
+                           WHEN m.name_en ILIKE @wordStart OR m.name_kn ILIKE @wordStart THEN 2
+                           ELSE 3 END,
+                      (m.status = 'ACTIVE') DESC,
+                      CASE WHEN @term = '' THEN NULL ELSE m.name_en END, m.id DESC
+             OFFSET @offset LIMIT @pageSize
+            """, args)).ToList();
         return new PagedResult<MemberSummary>(items, total);
     }
 

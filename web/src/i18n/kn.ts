@@ -17,7 +17,7 @@ const kn: Messages = {
   },
   nav: {
     pg: 'ಪಿಗ್ಮಿ', pgMenu: { new: 'ಹೊಸ ಪಿಗ್ಮಿ ಖಾತೆ', accounts: 'ಪಿಗ್ಮಿ ಖಾತೆಗಳು', sheet: 'ಸಂಗ್ರಹ ಪಟ್ಟಿ', agents: 'ಏಜೆಂಟರು ಮತ್ತು ಕಮಿಷನ್' }, pgMy: 'ನನ್ನ ಸಂಗ್ರಹ',
-    groups: { daily: 'ದೈನಂದಿನ ಕೆಲಸ', members: 'ಸದಸ್ಯರು', deposits: 'ಠೇವಣಿಗಳು', loans: 'ಸಾಲಗಳು', accounts: 'ಲೆಕ್ಕ ಮತ್ತು ವರದಿಗಳು', admin: 'ಆಡಳಿತ' }, goto: 'ಹುಡುಕಿ ಹೋಗಿ…  ( / )',
+    groups: { daily: 'ದೈನಂದಿನ ಕೆಲಸ', members: 'ಸದಸ್ಯರು', deposits: 'ಠೇವಣಿಗಳು', loans: 'ಸಾಲಗಳು', accounts: 'ಲೆಕ್ಕ ಮತ್ತು ವರದಿಗಳು', admin: 'ಆಡಳಿತ' }, goto: 'ಸದಸ್ಯ ಅಥವಾ ಪುಟ…  ( / )',
     ln: 'ಸದಸ್ಯರ ಸಾಲಗಳು', lnMenu: { new: 'ಹೊಸ ಸಾಲ', active: 'ಚಾಲ್ತಿ ಸಾಲಗಳು', pending: 'ಮಂಜೂರಾತಿಗೆ ಕಾಯುತ್ತಿವೆ', overdue: 'ಸುಸ್ತಿ', npa: 'ಎನ್‌ಪಿಎ', closed: 'ಮುಕ್ತಾಯಗೊಂಡವು' }, 
     dl: 'ಠೇವಣಿ ಆಧಾರಿತ ಸಾಲ', dlMenu: { active: 'ಚಾಲ್ತಿ ಸಾಲಗಳು', overdue: 'ಸುಸ್ತಿ', closed: 'ಮುಕ್ತಾಯಗೊಂಡವು' }, 
     rd: 'ಆವರ್ತ ಠೇವಣಿ', rdMenu: { new: 'ಹೊಸ ಆವರ್ತ ಠೇವಣಿ', active: 'ಚಾಲ್ತಿ ಠೇವಣಿಗಳು', due: 'ಬಾಕಿ ಕಂತುಗಳು', stopped: 'ನಿಲ್ಲಿಸಿದವು', matured: 'ಅವಧಿ ಮುಗಿದವು', closed: 'ಮುಕ್ತಾಯಗೊಂಡವು' }, 
@@ -55,6 +55,11 @@ const kn: Messages = {
     newBalance: 'ಹೊಸ ಶಿಲ್ಕು', inWords: 'ಅಕ್ಷರಗಳಲ್ಲಿ', invalidAmount: '1500 ಅಥವಾ 1500.50 ರೀತಿ ಮೊತ್ತ ನಮೂದಿಸಿ',
     onlySavings: 'ಇಲ್ಲಿ ಜಮಾ ಮತ್ತು ಹಿಂಪಡೆತ ಉಳಿತಾಯ ಖಾತೆಗಳಿಗೆ ಮಾತ್ರ.', statement: 'ಖಾತೆ ವಿವರಣೆ',
     another: 'ಮುಂದಿನ ಗ್ರಾಹಕ',
+  },
+  msearch: {
+    placeholder: 'ಹೆಸರು, ಸದಸ್ಯ ಸಂ., ಮೊಬೈಲ್ ಅಥವಾ ಆಧಾರ್ ಕೊನೆಯ 4', typeMore: 'ಕನಿಷ್ಠ 3 ಅಕ್ಷರ ಅಥವಾ ಅಂಕಿ ಬರೆಯಿರಿ', searching: 'ಹುಡುಕಲಾಗುತ್ತಿದೆ…',
+    aadhaar: 'ಆಧಾರ್ ••••{{last4}}', members: 'ಸದಸ್ಯರು', screens: 'ಪುಟಗಳು',
+    why: { PHONE: 'ಮೊಬೈಲ್', ACCOUNT: 'ಖಾತೆ ಸಂ.', FATHER: 'ತಂದೆ / ಪತಿ', OLD_NO: 'ಹಳೆಯ ಸಂ.', VILLAGE: 'ಊರು' },
   },
   members: {
     filters: 'ಫಿಲ್ಟರ್', 

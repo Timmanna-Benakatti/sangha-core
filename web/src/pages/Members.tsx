@@ -2,10 +2,11 @@ import { DownloadOutlined, EyeOutlined, FilterOutlined, ThunderboltOutlined, Use
 import { useQuery } from '@tanstack/react-query'
 import { Alert, App, Avatar, Button, DatePicker, Empty, Grid, Input, List, Select, Space, Table, Tabs, Tag, Tooltip } from 'antd'
 import dayjs from 'dayjs'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { apiBlobUrl, api } from '../api/client'
+import { MEMBER_SEARCH_MIN, useDebounced } from '../lib/memberSearch'
 import type { FilterOption, MemberListItem, MemberListResult } from '../api/types'
 import { useSession } from '../auth/session'
 import { useErrorText, useLocalName } from '../i18n'
@@ -36,6 +37,13 @@ export default function Members() {
     if (!('page' in changes)) p.delete('page')
     return p
   })
+
+  // Filter as you type once there are 3 letters or digits (or the box is cleared); Enter still searches at once
+  const settled = useDebounced(text.trim(), 350)
+  useEffect(() => {
+    if ((settled.length === 0 || settled.length >= MEMBER_SEARCH_MIN) && settled !== get('q')) set({ q: settled || undefined })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settled])
 
   const filter = new URLSearchParams()
   for (const k of ['q', 'branchId', 'joinedFrom', 'joinedTo', 'addedBy']) if (get(k)) filter.set(k, get(k))
