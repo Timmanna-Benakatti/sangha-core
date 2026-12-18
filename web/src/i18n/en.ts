@@ -372,7 +372,7 @@ const en = {
     since: 'Member since {{date}}',
     savingsTotal: 'Savings and deposits', savingsHint: 'Shares, savings and deposits together',
     loansTotal: 'Loans outstanding', loansHint: 'Still to be repaid to the sangha', noLoans: 'No loans',
-    balance: 'Balance', outstanding: 'Outstanding', viewPassbook: 'See passbook', openCounter: 'Counter',
+    balance: 'Balance', outstanding: 'Outstanding', viewLoan: 'View loan', viewDetails: 'View details', acStatus: { ACTIVE: 'Active', FROZEN: 'Frozen', CLOSED: 'Closed' }, viewPassbook: 'See passbook', openCounter: 'Counter',
     noAccounts: 'No accounts yet.',
     sameMobile_one: '1 other member uses this mobile number', sameMobile_other: '{{count}} other members use this mobile number',
     sameMobileHint: 'Usually family. If not, correct the number on the right member.',
@@ -420,6 +420,7 @@ const en = {
       newFd: 'New FD', newRd: 'New RD', newPigmy: 'New pigmy', newLoan: 'New loan',
     },
     pb: {
+      onlyAccount: 'Showing only account', allAccounts: 'All accounts', 
       period: 'Period', byTxn: 'By transaction', book: 'Passbook', from: 'From date', to: 'To date', empty: 'No transactions in these dates.',
       date: 'Date', details: 'Details', account: 'Account', voucher: 'Voucher', debit: 'Debit', credit: 'Credit',
       balance: 'Balance', given: 'Given', repaid: 'Repaid', opening: 'Opening balance',

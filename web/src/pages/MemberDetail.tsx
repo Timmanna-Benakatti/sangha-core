@@ -34,6 +34,7 @@ export default function MemberDetail() {
 
   const [editing, setEditing] = useState<Section | null>(null)
   const [closing, setClosing] = useState(false)
+  const [pbAccount, setPbAccount] = useState<string | null>(null)
   const member = useQuery({ queryKey: ['member', id], queryFn: () => api<Detail>(`/members/${id}`) })
   const sameMobile = useQuery({ queryKey: ['same-mobile', id], queryFn: () => api<DuplicateMatch[]>(`/members/${id}/same-mobile`) })
   const m = member.data
@@ -52,7 +53,7 @@ export default function MemberDetail() {
     <div className="page member-page">
       <div className="member-topbar no-print">
         <Button type="link" icon={<ArrowLeftOutlined />} onClick={() => nav(-1)} style={{ paddingLeft: 0 }}>{t('common.back')}</Button>
-        <MemberActions m={m} closurePending={closurePending} onPassbook={() => setTab('passbook')} onClose={() => setClosing(true)} />
+        <MemberActions m={m} closurePending={closurePending} onPassbook={() => { setPbAccount(null); setTab('passbook') }} onClose={() => setClosing(true)} />
       </div>
 
       {closurePending && (
@@ -72,8 +73,8 @@ export default function MemberDetail() {
             onChange={setTab}
             className="member-tabs"
             items={[
-              { key: 'accounts', label: t('member.tabs.accounts'), children: <AccountsTab m={m} sameMobile={sameMobile.data ?? []} onPassbook={() => setTab('passbook')} /> },
-              { key: 'passbook', label: t('member.tabs.passbook'), children: <PassbookTab memberId={id} /> },
+              { key: 'accounts', label: t('member.tabs.accounts'), children: <AccountsTab m={m} sameMobile={sameMobile.data ?? []} onPassbook={acc => { setPbAccount(acc ?? null); setTab('passbook') }} /> },
+              { key: 'passbook', label: t('member.tabs.passbook'), children: <PassbookTab memberId={id} account={pbAccount} onAllAccounts={() => setPbAccount(null)} /> },
               { key: 'documents', label: t('member.tabs.documents'), children: <DocumentsTab m={m} /> },
               { key: 'profile', label: t('member.tabs.profile'), children: <ProfileTab m={m} onEdit={setEditing} /> },
               { key: 'sms', label: t('member.tabs.sms'), children: <SmsTab memberId={Number(id)} /> },

@@ -9,7 +9,8 @@ namespace Sangha.Core.Accounts;
 
 public sealed record AccountDto(
     string AccountNo, string ProductCode, string ProductKind, string ProductNameEn, string ProductNameKn,
-    long? MemberId, string OwnerName, string Status, decimal Balance, decimal AvailableBalance, string BranchCode);
+    long? MemberId, string OwnerName, string Status, decimal Balance, decimal AvailableBalance, string BranchCode,
+    string? Link = null);
 
 public sealed record StatementLine(long VoucherId, string VoucherNo, DateOnly BusinessDate, string EventCode,
     string? Narration, decimal Debit, decimal Credit, decimal Balance);
@@ -80,9 +81,28 @@ public static class AccountService
         return (await LoadAsync(conn, null, accountNo)).ToDto();
     }
 
-    public static async Task<IReadOnlyList<AccountDto>> ForMemberAsync(NpgsqlConnection conn, long memberId) =>
-        (await conn.QueryAsync<AccountRow>(AccountSelect + " WHERE s.member_id = @memberId ORDER BY p.id, s.id", new { memberId }))
-        .Select(r => r.ToDto()).ToList();
+    /// <summary>A member's accounts, each with the screen that shows it (loans by their loan id, deposits by account number).</summary>
+    public static async Task<IReadOnlyList<AccountDto>> ForMemberAsync(NpgsqlConnection conn, long memberId)
+    {
+        var links = (await conn.QueryAsync<(string AccountNo, string? Link)>(
+            """
+            SELECT s.account_no,
+                   CASE WHEN ln.id IS NOT NULL THEN '/loans/' || ln.id
+                        WHEN gl.id IS NOT NULL THEN '/gold/' || gl.id
+                        WHEN dl.id IS NOT NULL THEN '/dl/' || dl.id
+                        WHEN p.kind = 'FIXED' THEN '/fd/' || s.account_no
+                        WHEN p.kind = 'RECURRING' THEN '/rd/' || s.account_no
+                        WHEN p.kind = 'PIGMY' THEN '/pigmy/' || s.account_no END
+              FROM sub_account s
+              JOIN product p ON p.id = s.product_id
+              LEFT JOIN ln_loan ln ON ln.sub_account_id = s.id
+              LEFT JOIN gold_loan gl ON gl.sub_account_id = s.id
+              LEFT JOIN dl_loan dl ON dl.sub_account_id = s.id
+             WHERE s.member_id = @memberId
+            """, new { memberId })).ToDictionary(r => r.AccountNo, r => r.Link);
+        return (await conn.QueryAsync<AccountRow>(AccountSelect + " WHERE s.member_id = @memberId ORDER BY p.id, s.id", new { memberId }))
+            .Select(r => r.ToDto() with { Link = links.GetValueOrDefault(r.AccountNo) }).ToList();
+    }
 
     public static async Task<IReadOnlyList<StatementLine>> StatementAsync(NpgsqlConnection conn, RequestContext ctx,
         string accountNo, DateOnly? from, DateOnly? to)

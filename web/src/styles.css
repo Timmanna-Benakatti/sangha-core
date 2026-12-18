@@ -1332,3 +1332,10 @@ a.rep-card:hover { border-color: #1E5B4F; color: inherit; }
 .cheque-side .ant-space { justify-content: flex-end; }
 @media (max-width: 640px) { .cheque-row { flex-direction: column; } .cheque-side { align-items: flex-start; } }
 .cheque-ack .fd-bond-signs { grid-template-columns: 1fr 1fr; }
+
+/* Member page: each account card opens its loan or deposit */
+.account-card.clickable { cursor: pointer; }
+.account-card.clickable:focus-visible { outline: 2px solid var(--ant-color-primary, #1F5D4C); outline-offset: 2px; }
+.account-card-go { color: #9AA6A1; align-self: center; margin-left: 4px; }
+.account-card.clickable:hover .account-card-go { color: #1F5D4C; }
+.account-card-main .account-balance { margin-left: auto; }

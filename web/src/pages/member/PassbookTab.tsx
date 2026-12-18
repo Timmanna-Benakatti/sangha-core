@@ -13,7 +13,8 @@ import { isLoan } from './shared'
 
 type View = 'txn' | 'book'
 
-export function PassbookTab({ memberId }: { memberId: string }) {
+/** All of a member's accounts, or just one when `account` is given (from that account's card). */
+export function PassbookTab({ memberId, account, onAllAccounts }: { memberId: string; account?: string | null; onAllAccounts?: () => void }) {
   const { t } = useTranslation()
   const errorText = useErrorText()
   const [view, setView] = useState<View>('txn')
@@ -25,6 +26,15 @@ export function PassbookTab({ memberId }: { memberId: string }) {
     queryKey: ['passbook', memberId, from, to],
     queryFn: () => api<Passbook>(`/members/${memberId}/passbook?${new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) })}`),
   })
+
+  // One account only: keep the vouchers that touch it, and only its lines
+  const data = book.data && account ? {
+    ...book.data,
+    accounts: book.data.accounts.filter(a => a.accountNo === account),
+    entries: book.data.entries
+      .filter(e => e.lines.some(l => l.accountNo === account))
+      .map(e => ({ ...e, lines: e.lines.filter(l => l.accountNo === account) })),
+  } : book.data
 
   return (
     <div className="passbook">
@@ -41,6 +51,11 @@ export function PassbookTab({ memberId }: { memberId: string }) {
           <Button icon={<PrinterOutlined />} onClick={() => window.print()}>{t('common.print')}</Button>
         </Space>
       </div>
+      {account && (
+        <Alert type="info" showIcon className="no-print" style={{ marginBottom: 12 }}
+          title={<>{t('member.pb.onlyAccount')} <span className="num">{account}</span></>}
+          action={onAllAccounts && <Button size="small" onClick={onAllAccounts}>{t('member.pb.allAccounts')}</Button>} />
+      )}
       {(from || to) && (
         <div className="print-only passbook-print-head">
           {t('member.pb.period')}: {from ? dayjs(from).format('DD-MM-YYYY') : '…'} – {to ? dayjs(to).format('DD-MM-YYYY') : '…'}
@@ -49,9 +64,9 @@ export function PassbookTab({ memberId }: { memberId: string }) {
 
       {book.isLoading && <Skeleton active />}
       {book.isError && <Alert type="error" showIcon title={errorText(book.error)} />}
-      {book.data && (book.data.entries.length === 0
+      {data && (data.entries.length === 0
         ? <Empty style={{ margin: '40px 0' }} description={t('member.pb.empty')} />
-        : view === 'txn' ? <ByTransaction data={book.data} /> : <BookView data={book.data} />)}
+        : view === 'txn' ? <ByTransaction data={data} /> : <BookView data={data} />)}
     </div>
   )
 }

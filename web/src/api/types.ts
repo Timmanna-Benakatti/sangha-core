@@ -23,6 +23,8 @@ export interface Account {
   productKind: 'SHARE' | 'SAVINGS' | 'FIXED' | 'RECURRING' | 'PIGMY' | 'LOAN'
   productNameEn: string; productNameKn: string; memberId: number | null; ownerName: string
   status: 'ACTIVE' | 'FROZEN' | 'CLOSED'; balance: Money; availableBalance: Money; branchCode: string
+  /** The screen for this loan or deposit; savings and shares have none */
+  link?: string | null
 }
 export interface AddressDto {
   kind: 'CURRENT' | 'PERMANENT'; sameAsCurrent: boolean; line: string | null; villageCity: string | null

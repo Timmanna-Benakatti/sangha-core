@@ -376,7 +376,7 @@ const kn: Messages = {
     since: '{{date}} ರಿಂದ ಸದಸ್ಯರು',
     savingsTotal: 'ಉಳಿತಾಯ ಮತ್ತು ಠೇವಣಿಗಳು', savingsHint: 'ಷೇರು, ಉಳಿತಾಯ ಮತ್ತು ಠೇವಣಿಗಳು ಸೇರಿ',
     loansTotal: 'ಬಾಕಿ ಸಾಲ', loansHint: 'ಸಂಘಕ್ಕೆ ಇನ್ನೂ ಮರುಪಾವತಿಸಬೇಕಾದದ್ದು', noLoans: 'ಸಾಲ ಇಲ್ಲ',
-    balance: 'ಶಿಲ್ಕು', outstanding: 'ಬಾಕಿ', viewPassbook: 'ಪಾಸ್‌ಬುಕ್ ನೋಡಿ', openCounter: 'ಕೌಂಟರ್',
+    balance: 'ಶಿಲ್ಕು', outstanding: 'ಬಾಕಿ', viewLoan: 'ಸಾಲ ನೋಡಿ', viewDetails: 'ವಿವರ ನೋಡಿ', acStatus: { ACTIVE: 'ಸಕ್ರಿಯ', FROZEN: 'ತಡೆಹಿಡಿಯಲಾಗಿದೆ', CLOSED: 'ಮುಕ್ತಾಯ' }, viewPassbook: 'ಪಾಸ್‌ಬುಕ್ ನೋಡಿ', openCounter: 'ಕೌಂಟರ್',
     noAccounts: 'ಇನ್ನೂ ಯಾವ ಖಾತೆಯೂ ಇಲ್ಲ.',
     sameMobile_one: 'ಇನ್ನೊಬ್ಬ ಸದಸ್ಯರೂ ಇದೇ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಬಳಸುತ್ತಾರೆ', sameMobile_other: 'ಇನ್ನೂ {{count}} ಸದಸ್ಯರು ಇದೇ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಬಳಸುತ್ತಾರೆ',
     sameMobileHint: 'ಸಾಮಾನ್ಯವಾಗಿ ಕುಟುಂಬದವರು. ಇಲ್ಲದಿದ್ದರೆ ಸರಿಯಾದ ಸದಸ್ಯರ ಸಂಖ್ಯೆ ತಿದ್ದಿ.',
@@ -425,6 +425,7 @@ const kn: Messages = {
       newFd: 'ಹೊಸ ನಿಶ್ಚಿತ ಠೇವಣಿ', newRd: 'ಹೊಸ ಆವರ್ತ ಠೇವಣಿ', newPigmy: 'ಹೊಸ ಪಿಗ್ಮಿ', newLoan: 'ಹೊಸ ಸಾಲ',
     },
     pb: {
+      onlyAccount: 'ಈ ಖಾತೆ ಮಾತ್ರ ತೋರಿಸಲಾಗಿದೆ:', allAccounts: 'ಎಲ್ಲಾ ಖಾತೆಗಳು', 
       period: 'ಅವಧಿ', byTxn: 'ವ್ಯವಹಾರವಾರು', book: 'ಪಾಸ್‌ಬುಕ್', from: 'ಇಂದಿನಿಂದ', to: 'ಇಲ್ಲಿಯವರೆಗೆ', empty: 'ಈ ದಿನಾಂಕಗಳಲ್ಲಿ ಯಾವ ವ್ಯವಹಾರವೂ ಇಲ್ಲ.',
       date: 'ದಿನಾಂಕ', details: 'ವಿವರ', account: 'ಖಾತೆ', voucher: 'ಓಚರ್', debit: 'ಖರ್ಚು', credit: 'ಜಮಾ',
       balance: 'ಶಿಲ್ಕು', given: 'ಕೊಟ್ಟದ್ದು', repaid: 'ಮರುಪಾವತಿ', opening: 'ಆರಂಭಿಕ ಶಿಲ್ಕು',
