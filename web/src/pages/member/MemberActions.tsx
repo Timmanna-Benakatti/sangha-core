@@ -1,9 +1,11 @@
-import { ArrowDownOutlined, ArrowUpOutlined, BankOutlined, CalendarOutlined, FileTextOutlined, GoldOutlined, ProfileOutlined, ReconciliationOutlined, StopOutlined, SolutionOutlined, FieldTimeOutlined, CreditCardOutlined } from '@ant-design/icons'
+import { ArrowDownOutlined, PlusCircleOutlined, ArrowUpOutlined, BankOutlined, CalendarOutlined, FileTextOutlined, GoldOutlined, ProfileOutlined, ReconciliationOutlined, StopOutlined, SolutionOutlined, FieldTimeOutlined, CreditCardOutlined } from '@ant-design/icons'
 import { Button, Tooltip } from 'antd'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import type { MemberDetail } from '../../api/types'
 import { useSession } from '../../auth/session'
+import { OpenSavingsModal } from './OpenSavingsModal'
 
 /**
  * Quick actions for this member. Deposit and withdraw open the counter on the member's savings account.
@@ -18,9 +20,14 @@ export function MemberActions({ m, closurePending, onPassbook, onClose }: { m: M
   const noSb = closurePending ? t('closure.pending') : !sb ? t('member.act.noSavings') : !canPost ? t('member.act.notAllowed') : undefined
 
   const go = (mode: 'deposit' | 'withdraw') => sb && nav(`/counter?account=${sb.accountNo}&mode=${mode}`)
+  // Admitted without savings (or the old one was closed): offer to open one in place of deposit and withdraw
+  const canOpenSb = !m.accounts.some(a => a.productKind === 'SAVINGS' && a.status !== 'CLOSED') && canPost && can('account.open') && !closurePending
+  const [opening, setOpening] = useState(false)
 
   return (
     <div className="member-actions no-print" role="toolbar" aria-label={t('member.act.label')}>
+      {canOpenSb && <Button type="primary" icon={<PlusCircleOutlined />} onClick={() => setOpening(true)} className="act-open-sb">{t('member.sbOpen.button')}</Button>}
+      {opening && <OpenSavingsModal m={m} onClose={() => setOpening(false)} />}
       <Tooltip title={noSb}>
         <span><Button type="primary" icon={<ArrowDownOutlined />} disabled={!!noSb} onClick={() => go('deposit')} className="act-deposit">{t('counter.deposit')}</Button></span>
       </Tooltip>

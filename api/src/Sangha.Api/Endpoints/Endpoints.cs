@@ -482,6 +482,18 @@ public static class Endpoints
             return Results.Ok(await MemberService.ActivityAsync(conn, rc, memberId));
         });
 
+        secured.MapGet("/members/{memberId:long}/savings", async (long memberId, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.SavingsOpenInfoAsync(conn, rc, memberId));
+        });
+
+        secured.MapPost("/members/{memberId:long}/savings", async (long memberId, OpenSavings req, ApiContext ctx) =>
+        {
+            var (conn, rc) = await ctx.ForBranchAsync();
+            return Results.Ok(await MemberService.OpenSavingsAsync(conn, rc, memberId, req));
+        });
+
         secured.MapPost("/members/{memberId:long}/notes", async (long memberId, NoteInput req, ApiContext ctx) =>
         {
             var (conn, rc) = await ctx.ForBranchAsync();

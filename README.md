@@ -127,6 +127,12 @@ text should be reviewed by sangha staff before go-live.
   If the account is closed while the loan is open, the loan is paid from it first.
 - **Report:** Reports, Pigmy collection by agent.
 
+## Savings opened after admission
+
+A member admitted without an opening deposit has no savings account, so Deposit and Withdraw stay off.
+The member page then shows **Open savings account**: the clerk takes the opening deposit in cash (same
+minimum as at admission) and a receipt is printed. One savings account per member.
+
 ## Cheques
 
 Cheques follow the usual co-operative practice (Daily work, Cheques):
