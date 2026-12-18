@@ -1143,6 +1143,55 @@ paths:
         - { name: to, in: query, required: true, schema: { type: string, format: date } }
         - { name: allBranches, in: query, schema: { type: boolean } }
       responses: { '200': { description: One row per agent, totals and day-by-day collection } }
+  /cheques/banks:
+    get:
+      tags: [Cheques]
+      summary: The sangha's bank accounts a cheque can be paid into
+      responses: { '200': { description: Bank ledger accounts } }
+  /cheques:
+    get:
+      tags: [Cheques]
+      summary: Cheque register with counts in the office and at the bank
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [OPEN, RECEIVED, DEPOSITED, CLEARED, BOUNCED, RETURNED] } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: memberId, in: query, schema: { type: integer } }
+      responses: { '200': { description: Cheques and counts } }
+    post:
+      tags: [Cheques]
+      summary: Receive a cheque from a member (acknowledgement only, nothing posted). Needs txn.post.
+      description: Refused when the cheque is over three months old (CHEQUE_STALE), already in hand or at the bank (CHEQUE_DUPLICATE), or the member has no savings account (NO_SAVINGS).
+      responses: { '200': { description: The cheque } }
+  /cheques/{id}:
+    get:
+      tags: [Cheques]
+      summary: One cheque
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The cheque } }
+  /cheques/{id}/deposit:
+    post:
+      tags: [Cheques]
+      summary: Mark a cheque paid into the sangha's bank. Post-dated and stale cheques are refused. Needs txn.post.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The cheque } }
+  /cheques/{id}/clear:
+    post:
+      tags: [Cheques]
+      summary: Bank has paid the cheque - debit the bank, credit the member's savings (CHQ_CLEAR). Needs txn.approve.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The cheque with its voucher } }
+  /cheques/{id}/bounce:
+    post:
+      tags: [Cheques]
+      summary: Bank returned the cheque; optional return charge from cash or savings (CHQ_RETURN_CHARGE, GL 4409). Needs txn.approve.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The cheque } }
+  /cheques/{id}/return:
+    post:
+      tags: [Cheques]
+      summary: Hand a cheque in the office back to the member. Needs txn.post.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The cheque } }
   /sms/settings:
     get:
       tags: [SMS]

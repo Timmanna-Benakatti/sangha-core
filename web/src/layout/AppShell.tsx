@@ -1,8 +1,7 @@
 import {
   WalletOutlined, PercentageOutlined, CalendarOutlined, SolutionOutlined,
   AuditOutlined, BankOutlined, CheckSquareOutlined, HomeOutlined, LogoutOutlined,
-  SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, SafetyCertificateOutlined, UserOutlined, DownOutlined, GoldOutlined, SearchOutlined, FieldTimeOutlined,
-} from '@ant-design/icons'
+  SwapOutlined, TeamOutlined, UserAddOutlined, SettingOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, GlobalOutlined, FileTextOutlined, PartitionOutlined, SafetyCertificateOutlined, UserOutlined, DownOutlined, GoldOutlined, SearchOutlined, FieldTimeOutlined, CreditCardOutlined } from '@ant-design/icons'
 import { App, Badge, Button, Dropdown, Grid, Layout, Menu, Segmented, Select, Space, type GetRef, type MenuProps } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -72,6 +71,11 @@ export default function AppShell() {
     select: p => p.canManage ? p.drawers.filter(d => d.waiting).length : 0,
   })
   const fdAlerts = useFdAlerts()
+  const chequesOpen = useQuery({
+    queryKey: ['cheques', 'count', branch?.id],
+    queryFn: async () => { const l = await api<{ inHand: number; atBank: number }>('/cheques?status=OPEN'); return l.inHand + l.atBank },
+    enabled: !!branch && can('member.view'), staleTime: 60_000,
+  })
   const reportsMenu = useReportsMenu()
   const nav = useNavigate()
   const location = useLocation()
@@ -92,6 +96,10 @@ export default function AppShell() {
       can('txn.post') && {
         key: '/cash', icon: <WalletOutlined />,
         label: <Space>{t('nav.cash')}{(cashAlerts.data ?? 0) > 0 && <Badge count={cashAlerts.data} size="small" color="#F4C04E" style={{ color: '#18211F' }} />}</Space>,
+      },
+      can('member.view') && {
+        key: '/cheques', icon: <CreditCardOutlined />,
+        label: <Space>{t('nav.cheques')}{(chequesOpen.data ?? 0) > 0 && <Badge count={chequesOpen.data} size="small" color="#F4C04E" style={{ color: '#18211F' }} />}</Space>,
       },
       can('txn.post') && {
         key: '/approvals', icon: <CheckSquareOutlined />,

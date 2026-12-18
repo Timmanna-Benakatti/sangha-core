@@ -127,6 +127,23 @@ text should be reviewed by sangha staff before go-live.
   If the account is closed while the loan is open, the loan is paid from it first.
 - **Report:** Reports, Pigmy collection by agent.
 
+## Cheques
+
+Cheques follow the usual co-operative practice (Daily work, Cheques):
+
+1. **Received:** the clerk enters the cheque and prints an acknowledgement marked "subject to
+   realisation". It is not a receipt and nothing is posted. Cheques over three months old are refused;
+   post-dated ones wait in the office until their date.
+2. **Paid into bank:** the clerk marks which of the sangha's bank accounts it went into.
+3. **Cleared:** after checking the bank statement, the manager marks it cleared. The bank is debited
+   and the member's savings credited.
+4. **Applied:** the loan (or deposit) is then paid from savings in the usual way. The cheque row
+   links straight to it.
+
+A bounced cheque changes nothing in the books; the manager records the bank's reason and any return
+charge (taken from savings or cash, to GL 4409). Loan, gold and deposit-loan payment screens show a
+"Take the cheque in first" link.
+
 ## Text messages (SMS)
 
 Settings, Text messages. Three modes:

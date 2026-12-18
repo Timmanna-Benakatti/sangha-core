@@ -21,6 +21,9 @@ const ReportsLayout = lazy(() => import('./pages/reports/ReportsLayout'))
 const SettingsLayout = lazy(() => import('./pages/settings/SettingsLayout'))
 const SettingsHome = lazy(() => import('./pages/settings/SettingsLayout').then(m => ({ default: m.SettingsHome })))
 const SmsSettingsPage = lazy(() => import('./pages/settings/SmsSettingsPage'))
+const ChequesPage = lazy(() => import('./pages/cheques/ChequesPage'))
+const ChequeNew = lazy(() => import('./pages/cheques/ChequeNew'))
+const ChequeAck = lazy(() => import('./pages/cheques/ChequeAck'))
 const SmsOutbox = lazy(() => import('./pages/sms/SmsOutbox'))
 const PigmySchemesPage = lazy(() => import('./pages/settings/PigmySchemesPage'))
 const DlPage = lazy(() => import('./pages/dl/DlPage'))
@@ -161,6 +164,9 @@ export default function App() {
           <Route path="activity/logins" element={<Guard permission="audit.view"><LoginLog /></Guard>} />
           <Route path="approvals" element={<Guard permission="txn.post"><Approvals /></Guard>} />
           <Route path="members/:id/statement" element={<Guard permission="member.view"><MemberStatementPage /></Guard>} />
+          <Route path="cheques" element={<Guard permission="member.view"><ChequesPage /></Guard>} />
+          <Route path="cheques/new" element={<Guard permission="txn.post"><ChequeNew /></Guard>} />
+          <Route path="cheques/:id/print" element={<Guard permission="member.view"><ChequeAck /></Guard>} />
           <Route path="reports" element={<Guard permission="report.view"><ReportsLayout /></Guard>}>
             <Route index element={<ReportsHome />} />
             <Route path="sms" element={<SmsOutbox />} />

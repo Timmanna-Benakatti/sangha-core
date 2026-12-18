@@ -1317,3 +1317,18 @@ a.rep-card:hover { border-color: #1E5B4F; color: inherit; }
   .daybook-lines .ant-table-cell { padding: 6px 6px !important; font-size: 13px; }
   .daybook-lines .ant-table-cell:nth-last-child(-n+2) { width: auto !important; white-space: nowrap; }
 }
+
+/* Cheques */
+.cheque-list { display: grid; gap: 10px; }
+.cheque-row { display: flex; gap: 16px; justify-content: space-between; background: #fff; border: 1px solid var(--rule); border-left: 4px solid #E8C77A; border-radius: 10px; padding: 12px 14px; }
+.cheque-row.st-DEPOSITED { border-left-color: #6E9BD1; }
+.cheque-row.st-CLEARED { border-left-color: #4E9B6E; }
+.cheque-row.st-BOUNCED { border-left-color: #C8574B; }
+.cheque-row.st-RETURNED { border-left-color: #B8C2BD; }
+.cheque-main { min-width: 0; flex: 1; }
+.cheque-amount { font-size: 18px; font-weight: 600; }
+.cheque-trail { margin-top: 2px; }
+.cheque-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.cheque-side .ant-space { justify-content: flex-end; }
+@media (max-width: 640px) { .cheque-row { flex-direction: column; } .cheque-side { align-items: flex-start; } }
+.cheque-ack .fd-bond-signs { grid-template-columns: 1fr 1fr; }

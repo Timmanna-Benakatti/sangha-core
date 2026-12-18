@@ -14,6 +14,7 @@ import { useErrorText, useLocalName } from '../../i18n'
 import { amountInWords, formatMoney, newKey, toPaise } from '../../lib/money'
 import { GoldPhotoGallery, GoldPhotoPicker } from './GoldPhotos'
 import type { PreparedImage } from '../../lib/image'
+import { ChequeHint } from '../../components/ChequeHint'
 
 const KIND_COLOR: Record<string, string> = { DISBURSE: 'blue', PAYMENT: 'green', CLOSURE: 'orange', REVERSAL: 'red' }
 
@@ -281,6 +282,7 @@ function PayModal({ l, open, onClose }: { l: GoldLoanView; open: boolean; onClos
       <div className="field-heading" style={{ marginTop: 12 }}>{t('gold.d.takenAs')}</div>
       <Radio.Group value={via} onChange={e => setVia(e.target.value)} optionType="button"
         options={[{ value: 'CASH', label: t('fd.toCash'), disabled: !drawer.data }, { value: 'SB', label: t('gold.d.fromSavings') }]} />
+      <ChequeHint memberId={l.memberId} accountNo={l.accountNo} closing={false} amount={amt.toFixed(2)} />
     </Modal>
   )
 }
@@ -323,6 +325,7 @@ function CloseModal({ l, open, onClose }: { l: GoldLoanView; open: boolean; onCl
       <div className="field-heading" style={{ marginTop: 12 }}>{t('gold.d.takenAs')}</div>
       <Radio.Group value={via} onChange={e => setVia(e.target.value)} optionType="button"
         options={[{ value: 'CASH', label: t('fd.toCash'), disabled: !drawer.data }, { value: 'SB', label: t('gold.d.fromSavings') }]} />
+      <ChequeHint memberId={l.memberId} accountNo={l.accountNo} closing amount={d.total} />
       <div className="field-heading" style={{ marginTop: 12 }}>{t('gold.d.handedTo')}</div>
       <Input value={releasedTo} onChange={e => setReleasedTo(e.target.value)} placeholder={l.memberName} maxLength={120} />
       <div className="field-heading" style={{ marginTop: 12 }}>{t('gold.p.releaseTitle')} <span className="req-mark">*</span></div>

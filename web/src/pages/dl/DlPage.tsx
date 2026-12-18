@@ -12,6 +12,7 @@ import { useSession } from '../../auth/session'
 import { MemberSideCard } from '../../components/MemberSideCard'
 import { useErrorText, useLocalName } from '../../i18n'
 import { formatMoney, newKey } from '../../lib/money'
+import { ChequeHint } from '../../components/ChequeHint'
 
 const rs = (v: string | number | null | undefined) => `₹ ${formatMoney(String(v ?? 0))}`
 const date = (d: string | null | undefined) => d ? dayjs(d).format('DD-MM-YYYY') : '—'
@@ -60,6 +61,7 @@ function CollectModal({ l, closing, open, onClose }: { l: DlView; closing: boole
       <div className="field-heading" style={{ marginTop: 12 }}>{t('gold.d.takenAs')}</div>
       <Radio.Group value={via} onChange={e => setVia(e.target.value)} optionType="button"
         options={[{ value: 'CASH', label: t('fd.toCash'), disabled: !drawer.data }, { value: 'SB', label: t('gold.d.fromSavings') }]} />
+      <ChequeHint memberId={l.memberId} accountNo={l.accountNo} closing={closing} amount={closing ? d.total : amount ?? 0} />
     </Modal>
   )
 }

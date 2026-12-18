@@ -1,4 +1,4 @@
-import { ArrowDownOutlined, ArrowUpOutlined, BankOutlined, CalendarOutlined, FileTextOutlined, GoldOutlined, ProfileOutlined, ReconciliationOutlined, StopOutlined, SolutionOutlined, FieldTimeOutlined } from '@ant-design/icons'
+import { ArrowDownOutlined, ArrowUpOutlined, BankOutlined, CalendarOutlined, FileTextOutlined, GoldOutlined, ProfileOutlined, ReconciliationOutlined, StopOutlined, SolutionOutlined, FieldTimeOutlined, CreditCardOutlined } from '@ant-design/icons'
 import { Button, Tooltip } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -36,6 +36,9 @@ export function MemberActions({ m, closurePending, onPassbook, onClose }: { m: M
       </Tooltip>
       <Tooltip title={!can('account.open') ? t('member.act.notAllowed') : closurePending ? t('closure.pending') : undefined}>
         <span><Button icon={<FieldTimeOutlined />} disabled={!can('account.open') || closurePending} onClick={() => nav(`/pigmy/new?member=${m.id}`)}>{t('member.act.newPigmy')}</Button></span>
+      </Tooltip>
+      <Tooltip title={!canPost ? t('member.act.notAllowed') : undefined}>
+        <span><Button icon={<CreditCardOutlined />} disabled={!canPost} onClick={() => nav(`/cheques/new?member=${m.id}`)}>{t('chq.receive')}</Button></span>
       </Tooltip>
       <Tooltip title={!canPost ? t('member.act.notAllowed') : closurePending ? t('closure.pending') : undefined}>
         <span><Button icon={<GoldOutlined />} disabled={!canPost || closurePending} onClick={() => nav(`/gold/new?member=${m.id}`)}>{t('gold.newLoan')}</Button></span>
