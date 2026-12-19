@@ -1,9 +1,11 @@
 import { PrinterOutlined, SearchOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Descriptions, Empty, Input, Result, Segmented, Space, Table, Typography, type InputRef } from 'antd'
+import { Alert, App, AutoComplete, Button, Card, Grid, Descriptions, Empty, Input, Result, Segmented, Space, Table, Typography, type InputRef } from 'antd'
 import dayjs from 'dayjs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { MemberHitLine } from '../components/MemberSearch'
+import { MEMBER_SEARCH_MIN, useDebounced, useMemberSearch } from '../lib/memberSearch'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { useBranchSession } from '../api/queries'
@@ -21,7 +23,8 @@ export default function Counter() {
   const { t } = useTranslation()
   const name = useLocalName()
   const errorText = useErrorText()
-  const { modal } = App.useApp()
+  const { modal, message } = App.useApp()
+  const phone = !Grid.useBreakpoint().md
   const qc = useQueryClient()
   const { auth, branch } = useSession()
   const session = useBranchSession()
@@ -71,9 +74,43 @@ export default function Counter() {
     },
   })
 
+  // Just the digits of a savings account ("13") stand for this branch's SB-KLD-000013
+  const branchCode = session.data?.branch?.code ?? branch?.code ?? ''
+  const shorthand = (v: string) => /^\d{1,6}$/.test(v) && branchCode ? `SB-${branchCode}-${v.padStart(6, '0')}` : null
+  const typed = lookup.trim()
+  const found = useMemberSearch(/^\d{1,2}$/.test(typed) ? '' : typed, 8)
+  const hits = typed.length >= MEMBER_SEARCH_MIN ? (found.data?.items ?? []) : []
+  // Offer the short number only when that account exists, with the holder's name to confirm it
+  const quickNo = shorthand(useDebounced(typed, 200))
+  const quickAcct = useQuery({
+    queryKey: ['account', quickNo], queryFn: () => api<Account>(`/accounts/${encodeURIComponent(quickNo!)}`),
+    enabled: !!quickNo, retry: false, staleTime: 30_000,
+  })
+  const quick = quickNo && quickAcct.data && quickNo === shorthand(typed) ? quickAcct.data : null
+  const options = [
+    ...(quick ? [{
+      value: `acct:${quick.accountNo}`,
+      label: <div className="counter-hit"><span>{t('counter.openAccount')} <strong className="num">{quick.accountNo}</strong></span><span className="small">{quick.ownerName}</span></div>,
+    }] : []),
+    ...(hits.length ? [{
+      label: t('msearch.members'),
+      options: hits.map(m => ({
+        value: m.savingsAccountNo ? `acct:${m.savingsAccountNo}` : `none:${m.id}`,
+        disabled: !m.savingsAccountNo,
+        label: <div className="counter-hit"><MemberHitLine m={m} />
+          <span className="num small">{m.savingsAccountNo ?? t('counter.noSavings')}</span></div>,
+      })),
+    }] : []),
+  ]
+  const open = (accountNo: string) => { setLookup(accountNo); setParams({ account: accountNo }) }
   const find = () => {
-    const v = lookup.trim().toUpperCase()
-    if (v) setParams({ account: v })
+    const v = typed.toUpperCase()
+    if (!v) return
+    // A full or short account number opens it; anything else is a name to pick from the list
+    if (/^[A-Z]{2,3}-/.test(v)) open(v)
+    else if (shorthand(v) && (quick || !hits.length)) open(shorthand(v)!)
+    else if (hits.length === 1 && hits[0].savingsAccountNo) open(hits[0].savingsAccountNo)
+    else message.info(typed.length < MEMBER_SEARCH_MIN ? t('msearch.typeMore') : t('counter.pickFromList'))
   }
 
   const nextCustomer = () => {
@@ -139,19 +176,23 @@ export default function Counter() {
       <h1 className="page-title">{t('counter.title')}</h1>
       {!dayOpen && session.isSuccess && <Alert type="warning" showIcon title={t('day.notOpenHint')} style={{ marginBottom: 16 }} />}
 
-      <Space.Compact style={{ width: '100%', maxWidth: 520, marginBottom: 20 }}>
-        <Input
-          ref={lookupRef}
-          size="large"
-          autoFocus
-          aria-label={t('counter.find')}
-          placeholder={t('counter.findPlaceholder')}
-          value={lookup}
-          onChange={e => setLookup(e.target.value)}
-          onPressEnter={find}
-          spellCheck={false}
-          className="num"
-        />
+      <Space.Compact style={{ width: '100%', maxWidth: 560, marginBottom: 20 }}>
+        <AutoComplete
+          value={lookup} onChange={setLookup} options={options} style={{ width: '100%' }}
+          onSelect={(v: string) => { if (v.startsWith('acct:')) open(v.slice(5)) }}
+          popupMatchSelectWidth={phone ? Math.min(window.innerWidth - 32, 480) : 480} defaultActiveFirstOption
+          notFoundContent={typed && !quick && typed.length < MEMBER_SEARCH_MIN ? t('msearch.typeMore') : typed.length >= MEMBER_SEARCH_MIN && !found.isFetching ? t('fd.noMemberFound') : null}
+        >
+          <Input
+            ref={lookupRef}
+            size="large"
+            autoFocus
+            aria-label={t('counter.find')}
+            placeholder={t('counter.findPlaceholder')}
+            onKeyDown={e => { if (e.key === 'Enter' && !document.querySelector('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option-active')) find() }}
+            spellCheck={false}
+          />
+        </AutoComplete>
         <Button size="large" type="primary" icon={<SearchOutlined />} onClick={find}>{t('counter.lookup')}</Button>
       </Space.Compact>
 

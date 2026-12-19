@@ -20,6 +20,8 @@ export interface MemberSummary {
   fatherOrSpouse: string | null; village: string | null; aadhaarLast4: string | null
   /** Why it matched, when not by name or member number */
   matchedOn: 'AADHAAR' | 'PHONE' | 'ACCOUNT' | 'FATHER' | 'OLD_NO' | 'VILLAGE' | null
+  /** Their savings account, if they have one */
+  savingsAccountNo?: string | null
 }
 export interface Account {
   accountNo: string; productCode: string

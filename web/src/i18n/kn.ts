@@ -48,7 +48,7 @@ const kn: Messages = {
     pending: 'ಅನುಮೋದನೆಗೆ ಕಾಯುತ್ತಿವೆ', quick: 'ಇಲ್ಲಿಂದ ಪ್ರಾರಂಭಿಸಿ',
   },
   counter: {
-    title: 'ಕೌಂಟರ್', find: 'ಖಾತೆ ಸಂಖ್ಯೆ', findPlaceholder: 'SB-KLD-000001', lookup: 'ಖಾತೆ ಹುಡುಕಿ',
+    title: 'ಕೌಂಟರ್', find: 'ಖಾತೆ ಸಂಖ್ಯೆ', findPlaceholder: 'ಹೆಸರು, ಮೊಬೈಲ್, ಆಧಾರ್ ಕೊನೆಯ 4 ಅಥವಾ SB ಸಂಖ್ಯೆ (ಉದಾ: 13)', pickFromList: 'ಪಟ್ಟಿಯಿಂದ ಸದಸ್ಯರನ್ನು ಆಯ್ಕೆಮಾಡಿ', openAccount: 'ಖಾತೆ ತೆರೆಯಿರಿ', noSavings: 'ಉಳಿತಾಯ ಖಾತೆ ಇಲ್ಲ', lookup: 'ಖಾತೆ ಹುಡುಕಿ',
     deposit: 'ಜಮಾ', withdraw: 'ಹಿಂಪಡೆ', available: 'ಹಿಂಪಡೆಯಬಹುದಾದ ಮೊತ್ತ', minNote: 'ಕನಿಷ್ಠ ಶಿಲ್ಕು ಉಳಿಯುತ್ತದೆ',
     confirmDeposit: '{{name}} ಅವರಿಂದ {{amount}} ನಗದು ಪಡೆಯಬೇಕೆ?', confirmWithdraw: '{{name}} ಅವರಿಗೆ {{amount}} ನಗದು ಪಾವತಿಸಬೇಕೆ?',
     posted: 'ಆಯಿತು. ಓಚರ್ {{voucher}}', pendingApproval: 'ಅನುಮೋದನೆಗೆ ಕಳುಹಿಸಲಾಗಿದೆ. ವ್ಯವಸ್ಥಾಪಕರು ಅನುಮೋದಿಸಿದ ನಂತರವೇ ಪಾವತಿಸಿ.',

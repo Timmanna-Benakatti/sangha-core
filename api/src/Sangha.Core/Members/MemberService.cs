@@ -12,7 +12,7 @@ namespace Sangha.Core.Members;
 
 /// <summary>A search hit. MatchedOn says why it matched when it was not by name or member number (AADHAAR, PHONE, ACCOUNT, FATHER, OLD_NO, VILLAGE).</summary>
 public sealed record MemberSummary(long Id, string MemberNo, string NameEn, string? NameKn, string? Phone, string Status,
-    string? FatherOrSpouse, string? Village, string? AadhaarLast4, string? MatchedOn);
+    string? FatherOrSpouse, string? Village, string? AadhaarLast4, string? MatchedOn, string? SavingsAccountNo = null);
 
 public sealed record MemberDetail(long Id, string MemberNo, string NameEn, string? NameKn, string? Phone, string Status,
     string? FatherOrSpouse, string? MotherName, string? Gender, DateOnly? DateOfBirth, string? MaritalStatus,
@@ -76,7 +76,9 @@ public static partial class MemberService
                         WHEN m.old_account_no = @term THEN 'OLD_NO'
                         WHEN m.father_or_spouse ILIKE @contains THEN 'FATHER'
                         WHEN v.village ILIKE @prefix THEN 'VILLAGE'
-                        ELSE 'ACCOUNT' END AS "MatchedOn"
+                        ELSE 'ACCOUNT' END AS "MatchedOn",
+                   (SELECT s.account_no FROM sub_account s JOIN product p ON p.id = s.product_id
+                     WHERE s.member_id = m.id AND p.kind = 'SAVINGS' AND s.status <> 'CLOSED' ORDER BY s.id LIMIT 1) AS "SavingsAccountNo"
             """ + from + where +
             """
              ORDER BY CASE WHEN @term = '' THEN 0

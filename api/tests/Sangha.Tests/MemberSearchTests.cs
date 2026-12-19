@@ -48,5 +48,10 @@ public sealed class MemberSearchTests(MemberSearchFixture api) : IClassFixture<M
         var digits = no[(no.LastIndexOf('-') + 1)..].TrimStart('0');
         Assert.Equal(no, (await FindAsync(clerk, digits))[0].GetProperty("memberNo").GetString());
         Assert.Equal("Hunagund", (await FindAsync(clerk, "Sushila"))[0].GetProperty("village").GetString());
+
+        // No savings account yet: none reported (the counter offers only members who have one)
+        Assert.Equal(JsonValueKind.Null, (await FindAsync(clerk, "Sushila"))[0].GetProperty("savingsAccountNo").ValueKind);
+        var ravi = (await FindAsync(clerk, "M-KLD-000001"))[0];
+        Assert.StartsWith("SB-", ravi.GetProperty("savingsAccountNo").GetString());
     }
 }

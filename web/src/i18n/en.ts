@@ -44,7 +44,7 @@ const en = {
     pending: 'Waiting for approval', quick: 'Start here',
   },
   counter: {
-    title: 'Counter', find: 'Account number', findPlaceholder: 'SB-KLD-000001', lookup: 'Find account',
+    title: 'Counter', find: 'Account number', findPlaceholder: 'Name, mobile, Aadhaar last 4, or SB number (e.g. 13)', pickFromList: 'Pick the member from the list', openAccount: 'Open account', noSavings: 'No savings account', lookup: 'Find account',
     deposit: 'Deposit', withdraw: 'Withdraw', available: 'Can withdraw', minNote: 'Keeps the minimum balance',
     confirmDeposit: 'Receive {{amount}} in cash for {{name}}?', confirmWithdraw: 'Pay {{amount}} in cash to {{name}}?',
     posted: 'Done. Voucher {{voucher}}', pendingApproval: 'Sent for approval. A manager must approve before you pay.',

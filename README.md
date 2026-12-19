@@ -130,7 +130,9 @@ text should be reviewed by sangha staff before go-live.
 ## Finding a member
 
 Type three letters or digits and matching members appear: in the "Member or screen" box at the top of
-every page, on the Members list, and wherever a form starts by finding the member. It matches part of the
+every page, on the Counter (picking a member opens their savings account; just the digits, e.g. "13",
+open SB-<branch>-000013 when it exists),
+on the Members list, and wherever a form starts by finding the member. It matches part of the
 name (English or Kannada), father's or spouse's name, member or account number (zeros can be left out),
 part of the mobile number, the village, or the last four digits of Aadhaar. A hit that matched on
 something other than the name says so (for example "Aadhaar ••••4821"). Names that start with the text

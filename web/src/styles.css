@@ -1364,3 +1364,5 @@ a.rep-card:hover { border-color: #1E5B4F; color: inherit; }
 }
 @media (max-width: 1100px) { .day-strip .day-word { display: none; } }
 .cash-row-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.counter-hit { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; } .counter-hit > .num { white-space: nowrap; padding-top: 2px; }
+@media (max-width: 767px) { .counter-hit { flex-direction: column; gap: 2px; } .counter-hit > .num { padding-top: 0; } }
