@@ -1,4 +1,4 @@
-import { BankOutlined, CloudDownloadOutlined, FieldTimeOutlined, FileDoneOutlined, GoldOutlined, IdcardOutlined,
+import { AlertOutlined, BankOutlined, CloudDownloadOutlined, FieldTimeOutlined, FileDoneOutlined, GoldOutlined, IdcardOutlined,
   MessageOutlined, PercentageOutlined, ProfileOutlined, SafetyCertificateOutlined, ScheduleOutlined, SolutionOutlined, WalletOutlined } from '@ant-design/icons'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -33,6 +33,7 @@ export function useSettingsMenu(): FrameGroup[] {
     { key: 'setup', items: [
       item('/settings/opening', <FileDoneOutlined />, 'opening', t('opening.tab'), can('settings.edit')),
       item('/settings/backups', <CloudDownloadOutlined />, 'backups', t('bk.tab'), branch?.role === 'ADMIN'),
+      item('/settings/system-log', <AlertOutlined />, 'systemLog', t('syslog.title'), can('settings.edit')),
     ] },
   ]
   return groups

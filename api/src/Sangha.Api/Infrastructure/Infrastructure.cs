@@ -169,15 +169,29 @@ public sealed class ErrorMiddleware(RequestDelegate next, ILogger<ErrorMiddlewar
         {
             await WriteAsync(context, 400, "BAD_REQUEST", ex.Message);
         }
+        catch (PostgresException ex)
+        {
+            // A database error the rules above do not explain: log the parts that tell what broke
+            logger.LogError(ex, "Database error {SqlState} on {Method} {Path}: {Detail} (table {Table}, constraint {Constraint})",
+                ex.SqlState, context.Request.Method, context.Request.Path, ex.MessageText, ex.TableName, ex.ConstraintName);
+            if (!context.Response.HasStarted) await WriteAsync(context, 500, "SERVER_ERROR", "Something went wrong. The error has been logged.");
+        }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // The browser went away; nothing to answer
+        }
         catch (Exception ex) when (!context.Response.HasStarted)
         {
-            logger.LogError(ex, "Unhandled error on {Path}", context.Request.Path);
+            logger.LogError(ex, "Unhandled error on {Method} {Path}", context.Request.Method, context.Request.Path);
             await WriteAsync(context, 500, "SERVER_ERROR", "Something went wrong. The error has been logged.");
         }
     }
 
     private static Task WriteAsync(HttpContext context, int status, string code, string detail)
     {
+        // Kept for the request log line; the reference goes back to the user so the log can be found from a screenshot
+        context.Items["error.code"] = code;
+        context.Items["error.detail"] = detail;
         context.Response.StatusCode = status;
         context.Response.ContentType = "application/problem+json";
         return context.Response.WriteAsJsonAsync(new
@@ -186,7 +200,8 @@ public sealed class ErrorMiddleware(RequestDelegate next, ILogger<ErrorMiddlewar
             title = code,
             status,
             detail,
-            code
+            code,
+            @ref = Observability.RefOf(context)
         }, options: null, contentType: "application/problem+json");
     }
 }

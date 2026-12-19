@@ -9,6 +9,7 @@ import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
+import { ErrorBoundary } from '../components/ErrorBoundary'
 import { MemberHitLine } from '../components/MemberSearch'
 import { MEMBER_SEARCH_MIN, useMemberSearch } from '../lib/memberSearch'
 import { useApprovals, useBranchSession } from '../api/queries'
@@ -226,7 +227,7 @@ export default function AppShell() {
         <Content>
           {/* Printed pages without their own letterhead get the sangha's */}
           <div className="app-print-head"><Letterhead className="app-lh" branch={{ code: branch?.code }} /></div>
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname}><Outlet /></ErrorBoundary>
         </Content>
       </Layout>
     </Layout>

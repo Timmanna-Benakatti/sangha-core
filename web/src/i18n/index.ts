@@ -34,7 +34,10 @@ export function useErrorText() {
   return (err: unknown) => {
     if (err instanceof ApiError) {
       const key = `errors.${err.code}`
-      return inst.exists(key) ? t(key, { detail: err.message }) : err.message
+      const text = inst.exists(key) ? t(key, { detail: err.message }) : err.message
+      // Server faults and unexpected replies carry the reference to quote; refusals (balance, rules) explain themselves
+      const unexpected = err.status >= 500 || err.code === 'BAD_REQUEST' || err.code.startsWith('HTTP_')
+      return unexpected && err.ref ? `${text} ${t('errors.reference', { ref: err.ref })}` : text
     }
     return err instanceof Error ? err.message : String(err)
   }

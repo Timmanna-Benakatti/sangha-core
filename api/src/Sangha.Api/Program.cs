@@ -10,6 +10,7 @@ using Sangha.Api.Sms;
 using Sangha.Core.Data;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddSanghaObservability();
 
 var dbOptions = builder.Configuration.GetSection("Database").Get<DbOptions>() ?? new DbOptions();
 var authOptions = builder.Configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions();
@@ -62,12 +63,17 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = loginsPerMinute, Window = TimeSpan.FromMinutes(1) }));
+    // Browser error reports: enough to see a problem, not enough to flood the log
+    o.AddPolicy("client-errors", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
 });
 
 var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();
+app.LogUnhandled();
 
 // Command-line tools: `migrate` upgrades every sangha; `demo` builds the demo sangha;
 // `backup` copies every database now; `restore <file> <new_database>` brings a copy back into a new database
@@ -87,12 +93,14 @@ if (app.Configuration.GetValue<bool>("Demo:AutoSeed"))
     await Setup.RunCommandAsync(app, "demo");
 }
 
+app.UseMiddleware<RequestLogMiddleware>();
 app.UseMiddleware<ErrorMiddleware>();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
+app.UseMiddleware<LogContextMiddleware>();
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())

@@ -41,8 +41,12 @@ services:
       # without it the files cannot be opened.
       Backup__Key: ${BACKUP_KEY:-}
       Backup__Time: ${BACKUP_TIME:-22:30}
+      # Logs: daily files in the logs folder next to this file (kept 30 days). To send everything to
+      # Application Insights as well, put its connection string in .env as APPLICATIONINSIGHTS_CONNECTION_STRING.
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
     volumes:
       - ./backups:/app/backups
+      - ./logs:/app/logs
     ports:
       - "${APP_PORT:-8080}:8080"
 

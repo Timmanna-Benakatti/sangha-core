@@ -1,3 +1,4 @@
+using Sangha.Api.Infrastructure;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
@@ -179,6 +180,12 @@ public sealed class SmsTests(SmsFixture api) : IClassFixture<SmsFixture>
         var waiting = (await MessagesAsync(admin)).First(m => m.GetProperty("mobile").GetString() == "9000000002");
         Assert.Equal("QUEUED", waiting.GetProperty("status").GetString());
         Assert.Equal(1, waiting.GetProperty("attempts").GetInt32());
+        // ...and the log says which message, to which number (last four digits only), and what the company answered
+        var logged = api.Services.GetRequiredService<RecentLog>().Snapshot().First(e => e.Message.Contains("not accepted, attempt 1 of 3"));
+        Assert.Equal("Warning", logged.Level);
+        Assert.Contains("xxxxxx0002", logged.Message);
+        Assert.DoesNotContain("9000000002", logged.Message);
+        Assert.Equal("test-sms", logged.Sangha);
         api.Gateway.Fail = false;
 
         // A test message to the admin's own phone

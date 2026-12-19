@@ -36,6 +36,7 @@ public abstract class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetim
         builder.UseSetting("Backup:Enabled", "false");
         builder.UseSetting("Backup:Folder", Path.Combine(Path.GetTempPath(), "sangha-test-backups", Code));
         builder.UseSetting("Backup:Key", "test passphrase for backups");
+        builder.UseSetting("Logging:File:Path", Path.Combine(Path.GetTempPath(), "sangha-test-logs", Code));
     }
 
     public async Task InitializeAsync()

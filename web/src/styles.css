@@ -1366,3 +1366,5 @@ a.rep-card:hover { border-color: #1E5B4F; color: inherit; }
 .cash-row-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
 .counter-hit { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; } .counter-hit > .num { white-space: nowrap; padding-top: 2px; }
 @media (max-width: 767px) { .counter-hit { flex-direction: column; gap: 2px; } .counter-hit > .num { padding-top: 0; } }
+.syslog-msg { overflow-wrap: anywhere; }
+.syslog-detail { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; max-height: 360px; overflow: auto; margin: 0; background: #F6F8F6; padding: 10px; border-radius: 6px; }

@@ -52,6 +52,18 @@ const en = {
     onlySavings: 'Deposits and withdrawals here are for savings accounts.', statement: 'Statement',
     another: 'Next customer',
   },
+  crash: {
+    title: 'This screen ran into a problem', text: 'Nothing was saved by the step that failed. Reload the screen and try again. If it happens again, tell the administrator this reference:', reload: 'Reload this screen', home: 'Go to Today', noRef: 'not sent (no connection)',
+  },
+  syslog: {
+    title: 'System log', refresh: 'Refresh', intro: 'Warnings and errors from the server, the screens and the SMS and backup jobs, newest first. When a user reports a problem, search here for the reference shown on their screen.',
+    since: 'Showing what happened since the service last started ({{at}}). Older entries are in the log files.',
+    all: 'Warnings and errors', errors: 'Errors only', find: 'Reference or words', none: 'Nothing has gone wrong since the service started',
+    when: 'When', level: 'Level', source: 'From', what: 'What happened', user: 'User', ref: 'Reference',
+    lv: { Warning: 'Warning', Error: 'Error', Critical: 'Critical' },
+    src: { browser: 'Screen', request: 'Request', sms: 'SMS', backup: 'Backup', server: 'Server', service: 'Service' },
+    where: 'Full history: the daily files in the logs folder next to the program (sangha-YYYYMMDD.log, kept 30 days), and Application Insights when it is set up.',
+  },
   msearch: {
     placeholder: 'Name, member no., mobile or Aadhaar last 4', typeMore: 'Type at least 3 letters or digits', searching: 'Searching…',
     aadhaar: 'Aadhaar ••••{{last4}}', members: 'Members', screens: 'Screens',
@@ -229,7 +241,7 @@ const en = {
   set: {
     title: 'Settings', all: 'All settings', goTo: 'Go to a setting',
     group: { sangha: 'Sangha', deposits: 'Savings and deposits', loans: 'Loans', setup: 'Setup and safety' },
-    text: {
+    text: { systemLog: 'Errors and warnings, with the reference users see', 
       profile: 'Name as on the certificate, registration, address, logo and letterhead',
       charges: 'Entrance fee, share money and other amounts taken at admission',
       users: 'Staff who sign in, their roles and branches',
@@ -1119,7 +1131,7 @@ const en = {
     BRANCH_EXISTS: 'A branch with this code already exists.',
     SCHEME_EXISTS: 'A scheme with this code already exists.',
     FD_NOT_CLOSABLE: 'This FD cannot be closed.',
-    SERVER_ERROR: 'Something went wrong on the server. It has been logged.',
+    reference: '(Reference: {{ref}})', SERVER_ERROR: 'Something went wrong on the server. It has been logged.',
   },
 }
 

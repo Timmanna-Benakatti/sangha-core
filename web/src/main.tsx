@@ -17,6 +17,8 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { ApiError } from './api/client'
 import App from './App'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { installErrorReporting } from './lib/errorReporting'
 import { SessionProvider } from './auth/session'
 import { theme } from './theme'
 
@@ -38,15 +40,19 @@ function Root() {
       <AntApp>
         <QueryClientProvider client={queryClient}>
           <BrowserRouter>
-            <SessionProvider>
-              <App />
-            </SessionProvider>
+            <ErrorBoundary>
+              <SessionProvider>
+                <App />
+              </SessionProvider>
+            </ErrorBoundary>
           </BrowserRouter>
         </QueryClientProvider>
       </AntApp>
     </ConfigProvider>
   )
 }
+
+installErrorReporting()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

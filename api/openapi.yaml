@@ -1154,6 +1154,20 @@ paths:
       summary: Open a savings account for a member admitted without one, with a cash opening deposit (SB_OPEN receipt). Needs txn.post and account.open.
       parameters: [{ name: memberId, in: path, required: true, schema: { type: integer } }]
       responses: { '200': { description: accountNo, voucherId, voucherNo, amount }, '409': { description: HAS_SAVINGS or CLOSURE_PENDING } }
+  /client-errors:
+    post:
+      tags: [Logs]
+      summary: A browser reports an error (crashed screen, script error); logged with page, user and stack. Open to signed-out pages; 20 a minute per address.
+      security: []
+      responses: { '200': { description: "{ ref }: the reference shown on the crash screen" } }
+  /system/log:
+    get:
+      tags: [Logs]
+      summary: Warnings and errors since the service started, for this sangha and the service itself, newest first. Needs settings.edit.
+      parameters:
+        - { name: level, in: query, schema: { type: string, enum: [all, error] } }
+        - { name: q, in: query, description: Reference or words, schema: { type: string } }
+      responses: { '200': { description: "since, items: at, level, category, message, exception, ref, sangha, user" } }
   /cheques/banks:
     get:
       tags: [Cheques]

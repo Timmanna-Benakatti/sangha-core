@@ -37,7 +37,7 @@ ENV ASPNETCORE_URLS=http://+:8080 \
     Backup__Folder=/app/backups \
     Backup__ToolsFolder=/usr/lib/postgresql/16/bin
 # Backups are written here; mount a folder or volume on it so they live outside the container
-RUN mkdir -p /app/backups && chown $APP_UID /app/backups
+RUN mkdir -p /app/backups /app/logs && chown $APP_UID /app/backups /app/logs
 EXPOSE 8080
 USER $APP_UID
 ENTRYPOINT ["dotnet", "Sangha.Api.dll"]

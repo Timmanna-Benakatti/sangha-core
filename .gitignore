@@ -10,3 +10,4 @@ dist/
 TestResults/
 api/src/Sangha.Api/wwwroot/
 backups/
+logs/

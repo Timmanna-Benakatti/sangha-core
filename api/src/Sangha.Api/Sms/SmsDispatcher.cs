@@ -76,12 +76,26 @@ public sealed class SmsRunner(Db db, ISmsGateway gateway, ILogger<SmsRunner> log
             foreach (var m in batch)
             {
                 var (ok, reply) = await gateway.SendAsync(g, m, ct);
-                if (ok) { await SmsService.MarkSentAsync(conn, m.Id, reply); sent++; }
-                else { await SmsService.MarkFailedAsync(conn, m.Id, m.Attempts, reply); failed++; }
+                if (ok) { await SmsService.MarkSentAsync(conn, m.Id, reply); sent++; continue; }
+                await SmsService.MarkFailedAsync(conn, m.Id, m.Attempts, reply);
+                failed++;
+                // Never the address (it holds the key) or the text; the mobile only by its last four digits
+                var mobile = Mask(m.Mobile);
+                var answer = reply.Length > 300 ? reply[..300] : reply;
+                if (m.Attempts + 1 >= 3)
+                    log.LogError("SMS {SmsId} for {Sangha} to {Mobile} (DLT template {Template}) failed 3 times, giving up: {Reply}",
+                        m.Id, sanghaCode, mobile, m.DltTemplateId, answer);
+                else
+                    log.LogWarning("SMS {SmsId} for {Sangha} to {Mobile} (DLT template {Template}) not accepted, attempt {Attempt} of 3, will retry: {Reply}",
+                        m.Id, sanghaCode, mobile, m.DltTemplateId, m.Attempts + 1, answer);
             }
-        if (failed > 0) log.LogWarning("SMS for {Sangha}: {Failed} of {Count} not accepted by the SMS company", sanghaCode, failed, batch.Count);
+        if (sent + failed > 0)
+            log.LogInformation("SMS for {Sangha}: {Sent} sent, {Failed} not accepted; {Made} new messages, {Reminders} reminders",
+                sanghaCode, sent, failed, made, reminders);
         return new SmsRunResult(made, reminders, sent, failed);
     }
+
+    private static string Mask(string mobile) => mobile.Length > 4 ? new string('x', mobile.Length - 4) + mobile[^4..] : mobile;
 
     public async Task RunAllAsync(CancellationToken ct)
     {

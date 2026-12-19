@@ -36,6 +36,71 @@ manager's approval; savings keep a ₹500 minimum balance. `docker compose down 
 - **App says it cannot reach the database:** start Docker Desktop and wait until it says "Engine running", then run `docker compose up -d` again. The app waits up to a minute for the database by itself.
 - **Start completely fresh (deletes all data):** `docker compose down -v`, then `docker compose up -d --build`.
 
+## Logs and troubleshooting
+
+Every problem can be traced from what the user saw. Each answer from the server carries a short **reference**
+(8 letters and digits, also in the `X-Ref` header). Server faults show it on screen ("Reference: 4F983639"), and a
+screen that crashes shows its own reference with a Reload button instead of going blank.
+
+**What is logged**
+
+| What | Level | Where to look |
+|---|---|---|
+| Every change (deposits, loans, settings…): method, route, status, time taken, sangha, branch, user | Information | files, Application Insights |
+| Refusals with their code (`MIN_BALANCE`, `NO_CASH_DRAWER`, …) | Information | files, Application Insights |
+| Not allowed (`FORBIDDEN`) or too many attempts (429) | Warning | also the System log screen |
+| Slow reads (over 2 seconds) | Warning | also the System log screen |
+| Server faults and database errors, with the exception | Error | also the System log screen |
+| Crashes and script errors in the browser, with page, user and component stack | Warning | also the System log screen |
+| SMS not accepted by the SMS company: message id, mobile (last 4 digits only), DLT template, the company's reply; retries; giving up after 3 tries | Warning / Error | also the System log screen |
+| Backups taken, failed or pruned; service start and stop; errors in background jobs | Information / Error | also the System log screen |
+| Who did what to which account | — | the Activity screen (audit log in the database) |
+
+Request bodies and query strings are never logged: no amounts typed, no names searched, no Aadhaar digits, no passwords.
+The SMS company's address is never logged either, as it holds the key.
+
+**Where the logs are**
+
+- **System log screen** (Settings, Setup and safety; administrators): warnings and errors since the service last
+  started, newest first. Search it for the reference a user reads out.
+- **Daily files**: `logs/sangha-YYYYMMDD.log` next to the program (with Docker, the `logs` folder next to
+  `docker-compose.yml`), kept 30 days (`Logging__File__RetainDays`). One JSON object per line with `at`, `level`,
+  `category`, `message`, `Ref`, `Sangha`, `Branch`, `User`, `Code`, `Route`, `TraceId` and `exception`.
+  To find a reference on Windows: `findstr 4F983639 logs\*.log`; on Linux: `grep 4F983639 logs/*.log`.
+- **Console**: `docker compose logs app` (JSON outside Development).
+- **Application Insights** (optional): put the connection string in `.env` as
+  `APPLICATIONINSIGHTS_CONNECTION_STRING=InstrumentationKey=...;IngestionEndpoint=...` and restart. Requests, SQL
+  and SMS calls (dependencies), exceptions and every log line are sent, with the sangha, branch and user attached.
+
+**Application Insights queries** (Logs, KQL). The reference is the start of the operation id:
+
+```kusto
+// Everything about one reference a user read out
+union requests, dependencies, exceptions, traces
+| where operation_Id startswith "4f983639"
+| order by timestamp asc
+
+// What failed today, by screen action
+requests | where timestamp > ago(1d) and success == false
+| summarize count() by name, resultCode | order by count_ desc
+
+// Server faults with their exception
+exceptions | where timestamp > ago(1d)
+| project timestamp, operation_Id, type, outerMessage, customDimensions.Sangha, customDimensions.User
+
+// Crashed screens in the browser
+traces | where customDimensions.CategoryName == "Browser" | order by timestamp desc
+
+// SMS the company did not accept
+traces | where customDimensions.CategoryName endswith "SmsRunner" and severityLevel >= 2 | order by timestamp desc
+
+// Refusals by reason (low balance, no drawer...)
+traces | where isnotempty(customDimensions.Code) | summarize count() by tostring(customDimensions.Code)
+
+// Slowest database calls
+dependencies | where timestamp > ago(1d) | top 20 by duration desc
+```
+
 ## Develop
 
 Needs .NET 10 SDK, Node 22 and PostgreSQL 16 (or `docker compose up -d db`).
