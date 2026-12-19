@@ -134,18 +134,18 @@ export default function FdRegister({ kind }: { kind: RegisterKind }) {
     { title: t('fd.fdNo'), render: (_, r) => <Link className="num" to={`/fd/${r.accountNo}`} onClick={e => e.stopPropagation()}>{r.accountNo}</Link> },
     { title: t('fd.scheme'), render: (_, r) => <div>{name(r.schemeNameEn, r.schemeNameKn)}<div className="num small muted">{Number(r.rate).toFixed(2)}%</div></div> },
     { title: t('fd.principal'), align: 'right', render: (_, r) => <span className="num">₹ {formatMoney(r.principal)}</span> },
-    { title: t('fd.opens'), render: (_, r) => <span className="num">{dayjs(r.openedOn).format('DD-MM-YYYY')}</span> },
+    { title: t('fd.opens'), responsive: ['xl'], render: (_, r) => <span className="num">{dayjs(r.openedOn).format('DD-MM-YYYY')}</span> },
     {
       title: t('fd.closedOnCol'), render: (_, r) => (
         <div><span className="num">{r.closedOn ? dayjs(r.closedOn).format('DD-MM-YYYY') : ''}</span>
           <div className="small muted">{t('fd.ce.heldOf', { held: heldDays(r), total: r.tenureDays })}</div></div>
       ),
     },
-    { title: t('fd.ce.wasDue'), render: (_, r) => <span className="num muted">{dayjs(r.maturityDate).format('DD-MM-YYYY')}</span> },
+    { title: t('fd.ce.wasDue'), responsive: ['xl'], render: (_, r) => <span className="num muted">{dayjs(r.maturityDate).format('DD-MM-YYYY')}</span> },
     { title: t('fd.ce.interestEarned'), align: 'right', render: (_, r) => <span className="num">₹ {formatMoney(r.interestPaid)}</span> },
     { title: t('fd.ce.paid'), align: 'right', render: (_, r) => <strong className="num">{r.paidAtClosure !== null ? `₹ ${formatMoney(r.paidAtClosure)}` : ''}</strong> },
-    { title: t('fd.paidInto'), render: (_, r) => <span className="num small">{viaText(r)}</span> },
-    { title: t('fd.ce.closedBy'), render: (_, r) => <span className="small">{r.closedBy}</span> },
+    { title: t('fd.paidInto'), responsive: ['xl'], render: (_, r) => <span className="num small">{viaText(r)}</span> },
+    { title: t('fd.ce.closedBy'), responsive: ['xxl'], render: (_, r) => <span className="small">{r.closedBy}</span> },
     viewCol,
   ]
 
@@ -157,7 +157,7 @@ export default function FdRegister({ kind }: { kind: RegisterKind }) {
       ),
     },
     { title: t('fd.fdNo'), render: (_, r) => <Link className="num" to={`/fd/${r.accountNo}`} onClick={e => e.stopPropagation()}>{r.accountNo}</Link> },
-    { title: t('fd.opens'), render: (_, r) => <span className="num">{dayjs(r.openedOn).format('DD-MM-YYYY')}</span> },
+    { title: t('fd.opens'), responsive: ['xl'], render: (_, r) => <span className="num">{dayjs(r.openedOn).format('DD-MM-YYYY')}</span> },
     { title: t('fd.scheme'), render: (_, r) => <div>{name(r.schemeNameEn, r.schemeNameKn)}<div className="num small muted">{Number(r.rate).toFixed(2)}%</div></div> },
     { title: t('fd.principal'), align: 'right', render: (_, r) => <span className="num">₹ {formatMoney(r.principal)}</span> },
     {
@@ -166,9 +166,9 @@ export default function FdRegister({ kind }: { kind: RegisterKind }) {
       ),
     },
     { title: t('fd.maturityAmount'), align: 'right', render: (_, r) => <span className="num">₹ {formatMoney(r.maturityAmount)}</span> },
-    { title: t('fd.interestMode'), render: (_, r) => <span className="small">{t(`fd.modesShort.${r.interestMode}`)}</span> },
+    { title: t('fd.interestMode'), responsive: ['xl'], render: (_, r) => <span className="small">{t(`fd.modesShort.${r.interestMode}`)}</span> },
     ...(kind === 'soon' ? [{
-      title: t('fd.daysLeft'), align: 'right' as const, render: (_: unknown, r: FdListItem) => {
+      title: t('fd.daysLeft'), align: 'right' as const, responsive: ['xxl'] as Array<'xxl'>, render: (_: unknown, r: FdListItem) => {
         const n = daysLeft(r)
         return <Tag color={n <= 7 ? 'red' : n <= 15 ? 'orange' : 'blue'} className="num">{t('fd.days', { count: n })}</Tag>
       },
@@ -277,7 +277,7 @@ export default function FdRegister({ kind }: { kind: RegisterKind }) {
         )
       ) : (
       <Card styles={{ body: { padding: 0 } }}>
-        <Table<FdListItem> rowKey="accountNo" loading={list.isLoading} dataSource={d?.items} size="middle" scroll={{ x: 1100 }}
+        <Table<FdListItem> rowKey="accountNo" loading={list.isLoading} dataSource={d?.items} size="middle" scroll={{ x: 860 }}
           pagination={(d?.items.length ?? 0) > 50 ? { pageSize: 50, showSizeChanger: false } : false}
           onRow={r => ({ onClick: () => nav(`/fd/${r.accountNo}`), style: { cursor: 'pointer' } })}
           locale={{ emptyText: t(`fd.reg.${kind}.empty`) }} columns={kind === 'premature' ? earlyColumns : columns} />

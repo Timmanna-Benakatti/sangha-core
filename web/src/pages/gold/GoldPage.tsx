@@ -190,19 +190,25 @@ export default function GoldPage() {
           </div>
 
           <Card size="small" title={t('fd.d.history')} styles={{ body: { padding: 0 } }}>
-            <Table<GoldTxn> className="fd-history" size="small" rowKey="voucherId" pagination={false} dataSource={l.transactions} scroll={{ x: 900 }}
+            <Table<GoldTxn> className="fd-history" size="small" rowKey="voucherId" pagination={false} dataSource={l.transactions} scroll={{ x: 640 }}
               rowClassName={r => r.reversed ? 'row-reversed' : ''}
               locale={{ emptyText: t('gold.d.noTxns') }}
               columns={[
-                { title: t('fd.d.when'), render: (_, r) => <div className="num">{date(r.businessDate)}<div className="small muted">{dayjs(r.postedAt).format('hh:mm A')}</div></div> },
-                { title: t('vouchers.no'), render: (_, r) => <Link className="num" to={`/books/vouchers/${r.voucherId}`}>{r.voucherNo}</Link> },
+                // Date with time and voucher under it, so the table fits a laptop screen without sideways scrolling
+                {
+                  title: t('fd.d.when'), render: (_, r) => (
+                    <div className="num">{date(r.businessDate)} <span className="small muted">{dayjs(r.postedAt).format('hh:mm A')}</span>
+                      <div className="small"><Link to={`/books/vouchers/${r.voucherId}`}>{r.voucherNo}</Link></div></div>
+                  ),
+                },
                 { title: t('fd.kind'), render: (_, r) => <Tag color={KIND_COLOR[r.kind] ?? 'default'}>{t(`gold.d.kinds.${r.kind}`, { defaultValue: r.kind })}</Tag> },
                 { title: t('gold.d.loanCol'), align: 'right', render: (_, r) => <span className="num">{Number(r.principal) === 0 ? '' : `${Number(r.principal) > 0 ? '+' : '−'} ₹ ${formatMoney(Math.abs(Number(r.principal)).toFixed(2))}`}</span> },
                 { title: t('fd.interest'), align: 'right', render: (_, r) => <span className="num">{Number(r.interest) ? money(r.interest) : ''}</span> },
-                { title: t('gold.penal'), align: 'right', render: (_, r) => <span className="num">{Number(r.penal) ? money(r.penal) : ''}</span> },
-                { title: t('gold.fees'), align: 'right', render: (_, r) => <span className="num">{Number(r.fees) ? money(r.fees) : ''}</span> },
+                // Penal interest and fees only when this loan has any, so the table fits a laptop screen
+                { title: t('gold.penal'), align: 'right', hidden: !l.transactions.some(r => Number(r.penal)), render: (_, r) => <span className="num">{Number(r.penal) ? money(r.penal) : ''}</span> },
+                { title: t('gold.fees'), align: 'right', hidden: !l.transactions.some(r => Number(r.fees)), render: (_, r) => <span className="num">{Number(r.fees) ? money(r.fees) : ''}</span> },
                 { title: t('fd.d.via'), render: (_, r) => <span className="num">{r.via === 'CASH' ? t('fd.viaCash') : r.viaAccountNo ?? ''}</span> },
-                { title: t('fd.d.byCol'), dataIndex: 'by' },
+                { title: t('fd.d.byCol'), dataIndex: 'by', responsive: ['xxl'] },
                 {
                   title: t('fd.d.receipt'), align: 'center', className: 'no-print', render: (_, r) => (
                     <Tooltip title={t('fd.d.printReceipt')}><Button size="small" shape="circle" icon={<EyeOutlined />} aria-label={t('fd.d.printReceipt')} onClick={() => nav(`/vouchers/${r.voucherId}`)} /></Tooltip>

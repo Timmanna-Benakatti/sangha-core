@@ -169,7 +169,7 @@ export default function AppShell() {
 
   return (
     <Layout style={{ minHeight: '100%' }}>
-      <Sider width={236} breakpoint="lg" collapsedWidth={screens.xs ? 0 : 72} className="app-sider">
+      <Sider width={236} breakpoint="xl" collapsedWidth={screens.xs ? 0 : 72} className="app-sider">
         <div className="brand">
           <div className="brand-mark" aria-hidden="true">{firstLetter(name(auth?.sangha.nameEn, auth?.sangha.nameKn))}</div>
           <div className="brand-name">{name(auth?.sangha.nameEn, auth?.sangha.nameKn)}</div>
@@ -182,6 +182,9 @@ export default function AppShell() {
         <Header className="app-header" style={{ display: 'flex', alignItems: 'center', gap: screens.sm ? 16 : 6, borderBottom: '1px solid #D7DDD6' }}>
           <DayStrip />
           <div style={{ flex: 1 }} />
+          {!screens.xl && screens.md && (
+            <div className="header-goto"><GoTo destinations={[...destinations, ...shortcuts]} onGo={k => nav(k)} /></div>
+          )}
           {auth && auth.branches.length > 1 ? (
             <Select
               aria-label={t('nav.branch')}

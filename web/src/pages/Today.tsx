@@ -241,10 +241,10 @@ export default function Today() {
             <section className="dash-card">
               <div className="dash-card-head"><h2>{t('dash.byStaff')}</h2></div>
               {d.staff.length === 0 ? <p className="muted">{t('dash.nothingYet')}</p> : (
-                <Table size="small" pagination={false} rowKey="name" dataSource={d.staff} scroll={{ x: 360 }}
+                <Table size="small" pagination={false} rowKey="name" dataSource={d.staff} scroll={{ x: 300 }}
                   columns={[
                     { title: t('dash.staff'), dataIndex: 'name' },
-                    { title: t('dash.count'), dataIndex: 'vouchers', align: 'right' },
+                    { title: t('dash.count'), dataIndex: 'vouchers', align: 'right', responsive: ['xxl'] },
                     { title: t('dash.cashIn'), dataIndex: 'in', align: 'right', render: v => <span className="num">{formatMoney(v)}</span> },
                     { title: t('dash.cashOut'), dataIndex: 'out', align: 'right', render: v => <span className="num">{formatMoney(v)}</span> },
                   ]} />

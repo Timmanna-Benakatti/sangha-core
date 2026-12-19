@@ -56,7 +56,7 @@ export default function RdRegister() {
           {view === 'ACTIVE' && <span>{t('rd.monthly')} <strong className="num">{rs(d.monthlyCollection)}</strong></span>}
         </div>
       )}
-      <Table rowKey="accountNo" loading={list.isLoading} dataSource={d?.items ?? []} scroll={{ x: 980 }} pagination={{ pageSize: 50, hideOnSinglePage: true }}
+      <Table rowKey="accountNo" loading={list.isLoading} dataSource={d?.items ?? []} scroll={{ x: 860 }} pagination={{ pageSize: 50, hideOnSinglePage: true }}
         onRow={i => ({ onClick: () => nav(`/rd/${i.accountNo}`), style: { cursor: 'pointer' } })} locale={{ emptyText: t(`rd.empty.${view}`) }}
         columns={[
           { title: t('rd.member'), render: (_, i) => <><Link to={`/members/${i.memberId}`} onClick={e => e.stopPropagation()}>{name(i.memberName, i.memberNameKn)}</Link><div className="muted small num">{i.memberNo}</div></> },

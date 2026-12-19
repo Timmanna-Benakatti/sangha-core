@@ -1,6 +1,6 @@
 import { CheckOutlined, ExclamationCircleOutlined, InboxOutlined, RollbackOutlined, SendOutlined, WalletOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Empty, Input, InputNumber, Modal, Skeleton, Table, Tag } from 'antd'
+import { Alert, App, Button, Card, Empty, Grid, Input, InputNumber, Modal, Skeleton, Table, Tag } from 'antd'
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -184,6 +184,7 @@ function IssueModal({ drawer, safe, onClose }: { drawer: DrawerPosition | null; 
  * the manager sees the safe and every drawer, gives cash in the morning and accepts the counts.
  */
 export default function CashPage() {
+  const wide = Grid.useBreakpoint().xl
   const { t } = useTranslation()
   const errorText = useErrorText()
   const pos = useQuery({ queryKey: ['cash', 'position'], queryFn: () => api<CashPosition>('/cash/position'), refetchInterval: 30_000 })
@@ -191,6 +192,10 @@ export default function CashPage() {
   const [review, setReview] = useState<CashHandover | null>(null)
   const [issueTo, setIssueTo] = useState<DrawerPosition | null>(null)
   const p = pos.data
+  // Review a handover, or give cash from the safe; on smaller screens this sits under the cashier's name
+  const drawerAction = (d: DrawerPosition) => d.waiting
+    ? <Button type="primary" size="small" onClick={() => setReview(d.waiting)}>{t('cash.review')}</Button>
+    : <Button size="small" disabled={!p?.dayOpen} onClick={() => setIssueTo(d)}>{t('cash.give')}</Button>
 
   if (pos.isLoading) return <div className="page"><Skeleton active /></div>
   if (pos.isError || !p) return <div className="page"><Alert type="error" showIcon title={errorText(pos.error)} /></div>
@@ -263,21 +268,17 @@ export default function CashPage() {
 
       {p.canManage && (
         <Card title={t('cash.drawers')} styles={{ body: { padding: 0 } }} style={{ marginBottom: 16 }}>
-          <Table rowKey="accountNo" pagination={false} dataSource={p.drawers} scroll={{ x: 980 }} locale={{ emptyText: t('cash.noDrawers') }}
+          <Table rowKey="accountNo" pagination={false} dataSource={p.drawers} scroll={{ x: 860 }} locale={{ emptyText: t('cash.noDrawers') }}
             columns={[
-              { title: t('cash.cashier'), render: (_, d) => <><strong>{d.ownerName}</strong><div className="muted small num">{d.accountNo}</div></> },
+              { title: t('cash.cashier'), render: (_, d) => <><strong>{d.ownerName}</strong>{!wide && <div className="cash-row-extra">{statusOf(d)}{drawerAction(d)}</div>}<div className="muted small num">{d.accountNo}</div></> },
               { title: t('cash.opening'), align: 'right', render: (_, d) => <span className="num">{rs(d.openingToday)}</span> },
               { title: t('cash.issuedToday'), align: 'right', render: (_, d) => <span className="num">{rs(d.issuedToday)}</span> },
               { title: t('cash.receivedToday'), align: 'right', render: (_, d) => <span className="num">{rs(d.receivedToday)}</span> },
               { title: t('cash.paidToday'), align: 'right', render: (_, d) => <span className="num">{rs(d.paidToday)}</span> },
               { title: t('cash.handedToday'), align: 'right', render: (_, d) => <span className="num">{rs(d.handedToday)}</span> },
               { title: t('cash.inDrawerNow'), align: 'right', render: (_, d) => <strong className="num">{rs(d.balance)}</strong> },
-              { title: t('cash.status'), render: (_, d) => statusOf(d) },
-              {
-                title: '', align: 'right', render: (_, d) => d.waiting
-                  ? <Button type="primary" size="small" onClick={() => setReview(d.waiting)}>{t('cash.review')}</Button>
-                  : <Button size="small" disabled={!p.dayOpen} onClick={() => setIssueTo(d)}>{t('cash.give')}</Button>,
-              },
+              { title: t('cash.status'), responsive: ['xl'], render: (_, d) => statusOf(d) },
+              { title: '', align: 'right', responsive: ['xl'], render: (_, d) => drawerAction(d) },
             ]} />
         </Card>
       )}

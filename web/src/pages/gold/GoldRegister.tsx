@@ -80,7 +80,7 @@ export default function GoldRegister({ view }: { view: GoldView }) {
       title: view === 'PENDING' ? t('gold.appliedOn') : t('gold.sanctionedOn'),
       render: (_, r) => <span className="num">{dayjs(r.sanctionedOn ?? r.appliedOn).format('DD-MM-YYYY')}</span>,
     },
-    { title: t('gold.scheme'), render: (_, r) => <div>{name(r.schemeNameEn, r.schemeNameKn)}<div className="num small muted">{Number(r.rate).toFixed(2)}%</div></div> },
+    { title: t('gold.scheme'), responsive: ['xl'], render: (_, r) => <div>{name(r.schemeNameEn, r.schemeNameKn)}<div className="num small muted">{Number(r.rate).toFixed(2)}%</div></div> },
     { title: t('gold.gold'), align: 'right', render: (_, r) => <div><span className="num">{Number(r.netWeight).toFixed(3)} g</span>{r.packetNo && <div className="small muted num">{r.packetNo}</div>}</div> },
     { title: t('gold.loanAmount'), align: 'right', render: (_, r) => <span className="num">₹ {formatMoney(r.principal)}</span> },
     { title: t('gold.outstanding'), align: 'right', render: (_, r) => <strong className="num">{r.status === 'ACTIVE' ? `₹ ${formatMoney(r.outstanding)}` : '—'}</strong> },
@@ -164,7 +164,7 @@ export default function GoldRegister({ view }: { view: GoldView }) {
         )
       ) : (
         <Card styles={{ body: { padding: 0 } }}>
-          <Table<GoldListItem> rowKey="id" loading={list.isLoading} dataSource={d?.items} size="middle" scroll={{ x: 1100 }}
+          <Table<GoldListItem> rowKey="id" loading={list.isLoading} dataSource={d?.items} size="middle" scroll={{ x: 860 }}
             pagination={(d?.items.length ?? 0) > 50 ? { pageSize: 50, showSizeChanger: false } : false}
             onRow={r => ({ onClick: () => nav(`/gold/${r.id}`), style: { cursor: 'pointer' } })}
             locale={{ emptyText: t(`gold.reg.${view}.empty`) }} columns={columns} />

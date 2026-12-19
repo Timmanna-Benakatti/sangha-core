@@ -5,7 +5,7 @@ import { useSettingsMenu } from './menu'
 /** Every settings page in one steady frame. */
 export default function SettingsLayout() {
   const { t } = useTranslation()
-  return <SectionFrame home="/settings" allLabel={t('set.all')} pickLabel={t('set.goTo')} groups={useSettingsMenu()} />
+  return <SectionFrame home="/settings" allLabel={t('set.all')} pickLabel={t('set.goTo')} narrowList groups={useSettingsMenu()} />
 }
 
 /** /settings: every setting with what it is for. */

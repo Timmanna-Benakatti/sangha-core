@@ -212,17 +212,26 @@ export default function FdPage() {
           )}
 
           <Card size="small" title={t('fd.d.history')} styles={{ body: { padding: 0 } }}>
-            <Table<FdTxn> className="fd-history" size="small" rowKey="voucherId" pagination={false} dataSource={f.transactions} scroll={{ x: 1100 }}
+            <Table<FdTxn> className="fd-history" size="small" rowKey="voucherId" pagination={false} dataSource={f.transactions} scroll={{ x: 640 }}
               rowClassName={r => r.reversed ? 'row-reversed' : ''}
               columns={[
-                { title: t('fd.d.when'), render: (_, r) => <div className="num">{date(r.businessDate)}<div className="small muted">{dayjs(r.postedAt).format('hh:mm A')}</div></div> },
-                { title: t('vouchers.no'), render: (_, r) => <Link className="num" to={`/books/vouchers/${r.voucherId}`}>{r.voucherNo}</Link> },
-                { title: t('fd.kind'), render: (_, r) => <Tag color={KIND_COLOR[r.kind] ?? 'default'}>{t(`fd.d.kinds.${r.kind}`, { defaultValue: r.kind })}</Tag> },
+                // Date with time and voucher under it, so the table fits a laptop screen without sideways scrolling
+                {
+                  title: t('fd.d.when'), render: (_, r) => (
+                    <div className="num">{date(r.businessDate)} <span className="small muted">{dayjs(r.postedAt).format('hh:mm A')}</span>
+                      <div className="small"><Link to={`/books/vouchers/${r.voucherId}`}>{r.voucherNo}</Link></div></div>
+                  ),
+                },
+                {
+                  title: t('fd.kind'), className: 'fd-col-details', render: (_, r) => (
+                    <><Tag color={KIND_COLOR[r.kind] ?? 'default'}>{t(`fd.d.kinds.${r.kind}`, { defaultValue: r.kind })}</Tag>
+                      {r.narration && <div className="small muted" style={{ marginTop: 2 }}>{r.narration}</div>}</>
+                  ),
+                },
                 { title: t('fd.principal'), align: 'right', render: (_, r) => <span className="num">{signed(r.principal)}</span> },
                 { title: t('fd.interest'), align: 'right', render: (_, r) => <span className="num">{Number(r.interest) === 0 ? '' : money(r.interest)}</span> },
                 { title: t('fd.d.via'), render: (_, r) => <span className="num">{r.via === 'CASH' ? t('fd.viaCash') : r.viaAccountNo ?? ''}</span> },
-                { title: t('fd.d.details'), width: 260, className: 'fd-col-details', render: (_, r) => <span className="small">{r.narration}</span> },
-                { title: t('fd.d.byCol'), dataIndex: 'by' },
+                { title: t('fd.d.byCol'), dataIndex: 'by', responsive: ['xxl'] },
                 {
                   title: t('fd.d.receipt'), align: 'center', className: 'no-print', render: (_, r) => (
                     <Tooltip title={t('fd.d.printReceipt')}>

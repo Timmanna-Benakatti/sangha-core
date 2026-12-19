@@ -161,7 +161,7 @@ export default function LoginLog() {
         />
       ) : (
         <Table<AuditEntry>
-          rowKey="id" size="middle" loading={log.isFetching} dataSource={log.data?.items} scroll={{ x: 1000 }}
+          rowKey="id" size="middle" loading={log.isFetching} dataSource={log.data?.items} scroll={{ x: 860 }}
           rowClassName={e => e.action === 'LOGIN_FAILED' || e.action === 'ACCOUNT_LOCKED' ? 'row-alert' : ''}
           locale={{ emptyText: <Empty description={t('activity.empty')} /> }}
           pagination={{ current: page, pageSize: PAGE, total: log.data?.total, showSizeChanger: false, onChange: p => set({ page: String(p) }) }}
@@ -170,7 +170,7 @@ export default function LoginLog() {
             { title: t('logins.event'), width: 170, render: (_, e) => event(e) },
             { title: t('logins.staff'), width: 170, render: (_, e) => who(e) },
             { title: t('activity.details'), render: (_, e) => <div className="activity-details">{activityDetails(e.action, e.details, t)}</div> },
-            { title: t('logins.ip'), width: 130, render: (_, e) => <span className="num">{e.clientIp ?? '—'}</span> },
+            { title: t('logins.ip'), width: 130, responsive: ['xl'], render: (_, e) => <span className="num">{e.clientIp ?? '—'}</span> },
             {
               title: t('logins.device'), width: 170,
               render: (_, e) => e.device ? <Tooltip title={e.device}><span className="small">{shortDevice(e.device)}</span></Tooltip> : <span className="muted">—</span>,

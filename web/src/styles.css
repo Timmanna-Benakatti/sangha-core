@@ -1186,9 +1186,9 @@ a.rep-card:hover { border-color: #1E5B4F; color: inherit; }
 .app-sider.ant-layout-sider-collapsed .ant-menu-item-group-title { display: none; }
 .goto { padding: 0 12px 8px; }
 .ant-layout-sider-collapsed .goto { display: none; }
-.goto .ant-select-selector, .goto .ant-select { background: rgba(255,255,255,0.08) !important; border-color: rgba(255,255,255,0.18) !important; }
-.goto .ant-select-selection-placeholder, .goto .ant-select-arrow, .goto .ant-select-selection-search-input, .goto .ant-select-selection-item { color: rgba(255,255,255,0.75) !important; }
-.goto input { color: #fff !important; }
+.app-sider .goto .ant-select-selector, .app-sider .goto .ant-select { background: rgba(255,255,255,0.08) !important; border-color: rgba(255,255,255,0.18) !important; }
+.app-sider .goto .ant-select-selection-placeholder, .app-sider .goto .ant-select-arrow, .app-sider .goto .ant-select-selection-search-input, .app-sider .goto .ant-select-selection-item { color: rgba(255,255,255,0.75) !important; }
+.app-sider .goto input { color: #fff !important; }
 
 /* ---------- Letterhead on every printed page that has none of its own ---------- */
 .app-print-head { display: none; }
@@ -1205,9 +1205,9 @@ a.rep-card:hover { border-color: #1E5B4F; color: inherit; }
   .ant-space-vertical > .ant-space-item { margin-bottom: 8px; }
   .ant-card { break-inside: avoid; }
 }
-.goto .ant-select, .goto .ant-select * { color: rgba(255,255,255,0.85) !important; }
-.goto .ant-select-placeholder { color: rgba(255,255,255,0.6) !important; }
-.goto .ant-select { background: rgba(255,255,255,0.1) !important; border-color: rgba(255,255,255,0.22) !important; }
+.app-sider .goto .ant-select, .app-sider .goto .ant-select * { color: rgba(255,255,255,0.85) !important; }
+.app-sider .goto .ant-select-placeholder { color: rgba(255,255,255,0.6) !important; }
+.app-sider .goto .ant-select { background: rgba(255,255,255,0.1) !important; border-color: rgba(255,255,255,0.22) !important; }
 .bk-head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
 .bk-head > .ant-descriptions { flex: 1 1 420px; min-width: 0; }
 
@@ -1346,3 +1346,21 @@ a.rep-card:hover { border-color: #1E5B4F; color: inherit; }
 .member-hit-why { margin: 0; font-size: 11px; line-height: 16px; }
 .member-pick .ant-list-item { flex-wrap: nowrap; gap: 8px; align-items: center; }
 .member-pick .ant-list-item-action { margin-inline-start: 8px; flex-shrink: 0; }
+
+/* Smaller laptops: the menu shrinks to icons, so the member/screen search moves into the top bar */
+.header-goto { width: clamp(220px, 28vw, 340px); }
+.header-goto .goto { padding: 0; }
+/* Column headings break between words, not inside them; the returned stamp stays on the sheet */
+.gold-receipt-items th { overflow-wrap: normal; word-break: normal; hyphens: auto; }
+.fd-bond.gold-receipt { overflow: hidden; }
+
+/* Smaller laptops (up to 1279 px) */
+.day-strip { white-space: nowrap; }
+@media (min-width: 1001px) and (max-width: 1279px) {
+  /* Give the account statement beside the counter form more room */
+  .counter-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) !important; gap: 16px !important; }
+  .counter-grid .ant-table { font-size: 13px; }
+  .counter-grid .ant-table .ant-table-cell { padding: 8px 6px !important; }
+}
+@media (max-width: 1100px) { .day-strip .day-word { display: none; } }
+.cash-row-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }

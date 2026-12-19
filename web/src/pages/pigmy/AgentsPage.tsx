@@ -47,7 +47,7 @@ function Agents() {
         {can('pigmy.manage') && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEdit('new')}>{t('pg.addAgent')}</Button>}
       </div>
       {agents.isError && <Alert type="error" showIcon title={errorText(agents.error)} />}
-      <Table rowKey="id" loading={agents.isLoading} dataSource={list} pagination={false} scroll={{ x: 'max-content' }} locale={{ emptyText: t('pg.noAgentsYet') }}
+      <Table rowKey="id" loading={agents.isLoading} dataSource={list} pagination={false} scroll={{ x: 820 }} locale={{ emptyText: t('pg.noAgentsYet') }}
         columns={[
           { title: t('pg.agent'), render: (_, a) => <><strong>{a.fullName}</strong> {!a.isActive && <Tag>{t('rd.s.inactive')}</Tag>}<div className="muted small">{a.area ?? ''}{a.phone ? ` · ${a.phone}` : ''}</div></> },
           { title: t('pg.accounts'), align: 'right', render: (_, a) => <Link to={`/pigmy?agent=${a.id}`}>{a.accounts}</Link> },

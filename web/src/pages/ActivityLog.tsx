@@ -160,12 +160,12 @@ export default function ActivityLog() {
         />
       ) : (
         <Table<AuditEntry>
-          rowKey="id" size="middle" loading={log.isFetching} dataSource={log.data?.items} scroll={{ x: 1280 }}
+          rowKey="id" size="middle" loading={log.isFetching} dataSource={log.data?.items} scroll={{ x: screens.xxl ? 1280 : 860 }}
           locale={{ emptyText: <Empty description={t('activity.empty')} /> }}
           onRow={e => ({ onClick: () => open(e), style: { cursor: e.memberId || e.voucherId ? 'pointer' : 'default' } })}
           pagination={{ current: page, pageSize: PAGE, total: log.data?.total, showSizeChanger: false, onChange: p => set({ page: String(p) }) }}
           columns={[
-            { title: '#', dataIndex: 'id', width: 60, render: v => <span className="num muted small">{v}</span> },
+            { title: '#', dataIndex: 'id', width: 60, responsive: ['xxl'], render: v => <span className="num muted small">{v}</span> },
             { title: t('activity.when'), dataIndex: 'at', width: 120, render: v => <><div>{dayjs(v).format('DD MMM YYYY')}</div><div className="small muted">{dayjs(v).format('h:mm:ss a')}</div></> },
             {
               title: t('activity.what'), width: 170,
@@ -175,7 +175,7 @@ export default function ActivityLog() {
             { title: t('common.amount'), dataIndex: 'amount', width: 110, align: 'right', render: v => v ? <span className="num">₹ {formatMoney(v)}</span> : '' },
             { title: t('activity.by'), width: 120, render: (_, e) => who(e) },
             {
-              title: t('activity.details'), width: 300,
+              title: t('activity.details'), width: screens.xxl ? 300 : undefined,
               render: (_, e) => (
                 <div className="activity-details">
                   {e.voucherId && <Link className="num" to={`/vouchers/${e.voucherId}`} onClick={ev => ev.stopPropagation()}>{e.voucherNo}</Link>}
@@ -185,7 +185,7 @@ export default function ActivityLog() {
               ),
             },
             {
-              title: t('activity.device'), width: 140,
+              title: t('activity.device'), width: 140, responsive: ['xxl'],
               render: (_, e) => e.clientIp || e.device
                 ? <Tooltip title={e.device}><div className="small muted"><div className="num">{e.clientIp}</div><div>{shortDevice(e.device)}</div></div></Tooltip>
                 : <span className="muted">—</span>,
