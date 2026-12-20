@@ -23,12 +23,12 @@ INSERT INTO app_user (username, full_name, password_hash, preferred_lang) VALUES
 ('cashier1', 'Cashier',       '!unset', 'kn'),
 ('agent1',   'Ramesh (pigmy agent)', '!unset', 'kn');
 
-INSERT INTO user_branch_role (user_id, branch_id, role_code) VALUES
-(1, 1, 'ADMIN'), (1, 2, 'ADMIN'),
-(2, 1, 'MANAGER'),
-(3, 1, 'CLERK'),
-(4, 1, 'CASHIER'),
-(5, 1, 'AGENT');
+-- By username, not by id: a user made earlier (by a migration or by hand) must not shift everyone's role
+INSERT INTO user_branch_role (user_id, branch_id, role_code)
+SELECT u.id, v.branch_id, v.role_code
+  FROM (VALUES ('admin', 1, 'ADMIN'), ('admin', 2, 'ADMIN'), ('manager1', 1, 'MANAGER'), ('clerk1', 1, 'CLERK'),
+               ('cashier1', 1, 'CASHIER'), ('agent1', 1, 'AGENT')) AS v (username, branch_id, role_code)
+  JOIN app_user u ON u.username = v.username;
 
 INSERT INTO product (code, kind, name_en, name_kn, control_gl_code, account_prefix, rules) VALUES
 ('SH', 'SHARE',   'Share capital',   'ಷೇರು ಬಂಡವಾಳ', '1101', 'SH',
@@ -55,7 +55,7 @@ VALUES (next_account_no('TL', 1::smallint), 1, 'TELLER', 3, 'Clerk', '3102', '20
 SELECT open_day(1::smallint, '2026-10-30', 2);
 
 -- The day's gold rate (₹ per gram of 22 carat), set by the manager
-INSERT INTO gold_rate (effective_on, rate_22k, note, set_by) VALUES ('2026-10-30', 14200.00, 'Opening rate', 2);
+INSERT INTO gold_rate (effective_on, rate_22k, note, set_by) VALUES ('2026-10-30', 14200.00, 'Opening rate', (SELECT id FROM app_user WHERE username = 'manager1'));
 
 INSERT INTO member (member_no, home_branch_id, name_en, name_kn, gender, phone, joined_on, created_by) VALUES
 (next_member_no(1::smallint), 1, 'Ravi',      'ರವಿ',      'M', '9000000001', '2026-10-30', 3),
@@ -87,9 +87,9 @@ SELECT post_voucher(1::smallint, '2026-10-30', 'RECEIPT', 'SB_DEPOSIT_CASH', 'Sa
 -- Admission charges for the demo (each sangha sets its own in Settings)
 -- A pigmy agent at the head office, with the cash he holds kept under 3103
 INSERT INTO sub_account (account_no, branch_id, owner_type, user_id, owner_name, control_gl_code, opened_on)
-VALUES (next_account_no('AG', 1::smallint), 1, 'AGENT', 5, 'Ramesh (pigmy agent)', '3103', '2026-10-30');
+VALUES (next_account_no('AG', 1::smallint), 1, 'AGENT', (SELECT id FROM app_user WHERE username = 'agent1'), 'Ramesh (pigmy agent)', '3103', '2026-10-30');
 INSERT INTO pg_agent (user_id, branch_id, sub_account_id, commission_pct, area, joined_on)
-SELECT 5, 1, id, 3, 'Kaladagi market and bus stand', '2026-10-30' FROM sub_account WHERE owner_type = 'AGENT' AND user_id = 5;
+SELECT user_id, 1, id, 3, 'Kaladagi market and bus stand', '2026-10-30' FROM sub_account WHERE owner_type = 'AGENT' AND user_id = (SELECT id FROM app_user WHERE username = 'agent1');
 UPDATE admission_charge SET amount = 100, is_active = true WHERE code = 'ADMISSION_FEE';
 UPDATE admission_charge SET amount = 50,  is_active = true, default_on = false WHERE code = 'KALYAN_FUND';
 UPDATE admission_charge SET amount = 100, is_active = true, default_on = false WHERE code = 'BUILDING_FUND';

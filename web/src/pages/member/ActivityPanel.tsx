@@ -76,7 +76,7 @@ export function ActivityPanel({ memberId }: { memberId: string }) {
                   )
                 : (
                   <div>
-                    {t(`member.actions.${a.action}`, { defaultValue: a.action })}
+                    {t(`member.actions.${a.action}`, { defaultValue: t(`activity.actions.${a.action}`, { defaultValue: a.action }) })}
                     {a.amount && <> <Money value={a.amount} /></>}
                     {a.reference && <span className="num muted small"> · {a.reference}</span>}
                   </div>

@@ -1,3 +1,5 @@
+using Sangha.Api.Bank;
+using Sangha.Core.Bank;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -30,6 +32,14 @@ builder.Services.AddHttpClient("sms");
 builder.Services.AddSingleton<ISmsGateway, HttpSmsGateway>();
 builder.Services.AddSingleton<SmsRunner>();
 if (args.Length == 0) builder.Services.AddHostedService<SmsDispatcher>();
+// Bank payments (ICICI or Axis): simulated until the bank shares its specifications
+var bankOptions = builder.Configuration.GetSection("Bank").Get<BankOptions>() ?? new BankOptions();
+builder.Services.AddSingleton(bankOptions);
+builder.Services.AddSingleton<SimulatedBankGateway>();
+builder.Services.AddSingleton<LiveBankGateway>();
+builder.Services.AddSingleton<IBankGateway, RoutingBankGateway>();
+builder.Services.AddSingleton<BankRunner>();
+if (args.Length == 0) builder.Services.AddHostedService<BankDispatcher>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ApiContext>();
 builder.Services.AddOpenApi();

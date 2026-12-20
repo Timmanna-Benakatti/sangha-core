@@ -151,7 +151,7 @@ SELECT pg_temp.check('T26 an expense can be paid from a cash drawer',
     (SELECT post_voucher(1::smallint,'2026-10-30','PAYMENT','JV_PAYMENT','Stationery','t26',4,
        '[{"gl":"5403","debit":10},{"gl":"3102","account_no":"TL-KLD-000001","credit":10}]') IS NOT NULL));
 
-SELECT pg_temp.check('T27 new heads take the next free code in their group', next_ledger_code('3200') = '3203');
+SELECT pg_temp.check('T27 new heads take the next free code in their group', next_ledger_code('3200') = '3204');
 
 \o
 SELECT CASE WHEN ok THEN 'PASS' ELSE 'FAIL' END AS result, name, coalesce(detail, '') AS detail

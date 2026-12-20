@@ -1217,6 +1217,162 @@ paths:
       summary: Hand a cheque in the office back to the member. Needs txn.post.
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       responses: { '200': { description: The cheque } }
+  /bank/settings:
+    get:
+      tags: [Bank]
+      summary: 'Bank connection (Off, Simulation, Live), ICICI or Axis, current account, VAN prefix, limits, and what is still missing. Needs settings.edit.'
+      responses: { '200': { description: Settings; the client secret is never returned } }
+    put:
+      tags: [Bank]
+      summary: 'Change the bank connection. Live is refused (BANK_NOT_READY) until the bank onboarding is done. Needs settings.edit.'
+      responses: { '200': { description: Settings } }
+  /bank/summary:
+    get:
+      tags: [Bank]
+      summary: 'Counts for the menu badge - payments to approve, at the bank, money to place, statement lines to look at - plus the per-payment limit'
+      responses: { '200': { description: Summary } }
+  /members/{id}/bank-accounts:
+    get:
+      tags: [Bank]
+      summary: 'A member''s own bank accounts and their virtual account number (VAN) for paying the sangha'
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Accounts and VAN } }
+    post:
+      tags: [Bank]
+      summary: 'Add a member''s bank account (UNVERIFIED). Needs txn.post.'
+      description: 'Refused for a duplicate (BANK_ACCOUNT_EXISTS).'
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The account } }
+  /bank-accounts/{id}/verify:
+    post:
+      tags: [Bank]
+      summary: 'Penny drop - ask the bank for the name on the account. VERIFIED when it matches, MISMATCH or INVALID otherwise. Needs txn.post.'
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The account } }
+  /bank-accounts/{id}/accept-name:
+    post:
+      tags: [Bank]
+      summary: 'Accept a name that differs at the bank (initials, spelling). Needs txn.approve.'
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The account } }
+  /bank-accounts/{id}/primary:
+    post:
+      tags: [Bank]
+      summary: 'Make this the member''s main account. Needs txn.post.'
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The account } }
+  /bank-accounts/{id}:
+    delete:
+      tags: [Bank]
+      summary: 'Remove the account. Refused while a payment to it is open (BANK_ACCOUNT_IN_USE). Needs txn.post.'
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Done } }
+  /bank/payments:
+    get:
+      tags: [Bank]
+      summary: 'Payments to members with counts'
+      parameters: [{ name: status, in: query, schema: { type: string, enum: [OPEN, PREPARED, SENT, PAID, FAILED, ALL] } }, { name: memberId, in: query, schema: { type: integer } }]
+      responses: { '200': { description: Payments } }
+    post:
+      tags: [Bank]
+      summary: 'Prepare a payment from a member''s savings to their verified bank account (maker). Needs txn.post.'
+      description: 'Refused when the bank is off (BANK_OFF), over the per-payment limit (OVER_LIMIT), the account is not verified (BANK_ACCOUNT_NOT_VERIFIED), or savings would fall below the minimum (MIN_BALANCE). Send idempotencyKey.'
+      responses: { '200': { description: The payment } }
+  /bank/payments/{id}:
+    get:
+      tags: [Bank]
+      summary: 'One payment'
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The payment } }
+  /bank/payments/{id}/approve:
+    post:
+      tags: [Bank]
+      summary: 'Approve and send to the bank (checker). Posts BANK_PAY_OUT (Dr savings, Cr bank). Needs txn.approve.'
+      description: 'Refused for the person who prepared it (SAME_PERSON) or over the daily limit (OVER_DAILY_LIMIT). If the bank refuses, the money is put back (BANK_PAY_BACK).'
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The payment } }
+  /bank/payments/{id}/reject:
+    post:
+      tags: [Bank]
+      summary: 'Do not approve; nothing was posted. Needs txn.approve.'
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The payment } }
+  /bank/payments/{id}/cancel:
+    post:
+      tags: [Bank]
+      summary: 'Cancel a prepared payment. Needs txn.post.'
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The payment } }
+  /bank/refresh:
+    post:
+      tags: [Bank]
+      summary: 'Ask the bank about payments at the bank, put back failed ones, post money that waited for the day to open. The background runner does this every few seconds.'
+      responses: { '200': { description: What changed } }
+  /bank/inward:
+    get:
+      tags: [Bank]
+      summary: 'Money in through the bank, with counts'
+      parameters: [{ name: status, in: query, schema: { type: string } }]
+      responses: { '200': { description: Credits } }
+  /bank/inward/{id}/place:
+    post:
+      tags: [Bank]
+      summary: 'Place money that came for an unknown number with a member''s savings (BANK_CREDIT_PLACED: Dr 2409, Cr savings). Needs txn.approve.'
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The credit } }
+  /bank/inward/{id}/return:
+    post:
+      tags: [Bank]
+      summary: 'Send unknown money back to the payer (BANK_CREDIT_RETURNED: Dr 2409, Cr bank). Needs txn.approve.'
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The credit } }
+  /bank/simulate/credit:
+    post:
+      tags: [Bank]
+      summary: 'Simulation only - a member pays their VAN from a phone.'
+      responses: { '200': { description: What the bank would be told } }
+  /bank/simulate/unknown-credit:
+    post:
+      tags: [Bank]
+      summary: 'Simulation only - money arrives for a number that is not ours.'
+      responses: { '200': { description: What the bank would be told } }
+  /bank/statement:
+    get:
+      tags: [Bank]
+      summary: 'Bank statement lines against the books: balance in the books, lines to look at, items not yet with the bank'
+      parameters: [{ name: show, in: query, schema: { type: string, enum: [OPEN, ALL] } }]
+      responses: { '200': { description: Statement } }
+  /bank/statement/fetch:
+    post:
+      tags: [Bank]
+      summary: 'Get new lines from the bank and match them to payments, credits and deposited cheques by reference. A matched cheque is cleared. Needs txn.approve.'
+      responses: { '200': { description: Counts } }
+  /bank/statement/{id}/post:
+    post:
+      tags: [Bank]
+      summary: 'Post a line only the bank knows about (charges, interest) to an expense or income ledger (BANK_STATEMENT). Needs txn.approve.'
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The line } }
+  /bank/statement/{id}/ignore:
+    post:
+      tags: [Bank]
+      summary: 'Mark a line as needing no entry, with a reason. Needs txn.approve.'
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: The line } }
+  /bank/hooks/{sangha}/validate:
+    post:
+      tags: [Bank]
+      summary: 'Called by the bank before it accepts money for a VAN. Header X-Bank-Secret.'
+      security: []
+      parameters: [{ name: sangha, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Accept or reject } }
+  /bank/hooks/{sangha}/credit:
+    post:
+      tags: [Bank]
+      summary: 'Called by the bank when money arrives for a VAN. Safe to repeat (same UTR). Header X-Bank-Secret.'
+      security: []
+      parameters: [{ name: sangha, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Recorded } }
   /sms/settings:
     get:
       tags: [SMS]

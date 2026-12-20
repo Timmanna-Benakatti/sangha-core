@@ -88,6 +88,7 @@ public static class Endpoints
         secured.MapSms();
         secured.MapCheques();
         api.MapObservability(secured);
+        api.MapBank(secured);
 
         // Signing out (or being signed out after being idle) is recorded; the token simply expires
         secured.MapPost("/auth/logout", async (LogoutRequest? req, ApiContext ctx) =>

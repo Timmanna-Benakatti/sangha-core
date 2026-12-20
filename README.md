@@ -166,7 +166,7 @@ Rules that protect the books are enforced in the database as well as the API:
 
 ## Not done yet
 
-Sponsor bank payments (NEFT, RTGS, IMPS, UPI); year-end closing;
+Live bank connection (the simulation is done, see Bank payments); year-end closing;
 share capital and dividend; a member portal; amount in words in Kannada. Kannada screen
 text should be reviewed by sangha staff before go-live.
 
@@ -225,6 +225,30 @@ Cheques follow the usual co-operative practice (Daily work, Cheques):
 A bounced cheque changes nothing in the books; the manager records the bank's reason and any return
 charge (taken from savings or cash, to GL 4409). Loan, gold and deposit-loan payment screens show a
 "Take the cheque in first" link.
+
+## Bank payments (ICICI or Axis)
+
+Settings, Bank connection: **Off**, **Simulation** or **Live**. Live is refused until the bank
+onboarding is done; Simulation behaves like ICICI or Axis without moving any money.
+
+1. **Member bank accounts** (member page, Bank tab): add the account, then "Check with bank" (penny
+   drop). A different name at the bank needs a manager to accept it. The tab also shows the member's
+   virtual account number (VAN, for example `SDGS00000002`) to add as a payee in their UPI app.
+2. **Payments to members** (Daily work, Bank payments): the clerk prepares a payment from savings to a
+   checked account; someone else approves it. On approval savings is debited and the bank credited
+   (BANK_PAY_OUT). If the bank cannot pay, the money goes back to savings by itself (BANK_PAY_BACK).
+   Per-payment and daily limits apply.
+3. **Money in:** a payment to a member's VAN is credited to their savings with an SMS (BANK_CREDIT).
+   Money for an unknown number waits in GL 2409 until a manager places it with a member or sends it back.
+4. **Bank statement:** "Get statement from bank" matches lines to payments, credits and deposited
+   cheques by reference; a matched cheque is cleared. Charges and interest are posted from the line.
+
+Practice accounts in simulation (by the last four digits of the member's account): `1111` invalid,
+`2222` name differs at the bank, `0000` payment fails, `3333` IMPS refused, `9999` returned later.
+A deposited cheque whose number ends in `13` is left off the simulated statement.
+
+The payments bank account is GL 3203. The background runner checks the bank every 10 seconds
+(`Bank__EverySeconds`; `Bank__Enabled=false` turns it off).
 
 ## Text messages (SMS)
 

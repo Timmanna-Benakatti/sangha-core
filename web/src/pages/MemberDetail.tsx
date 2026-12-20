@@ -17,10 +17,11 @@ import { ClosePanel } from './member/ClosePanel'
 import { EditSection, type Section } from './member/EditSection'
 import { PassbookTab } from './member/PassbookTab'
 import { ProfileTab } from './member/ProfileTab'
+import { BankTab } from './member/BankTab'
 import { SmsTab } from './member/SmsTab'
 import { useDocUrl } from './member/shared'
 
-const TABS = ['accounts', 'passbook', 'documents', 'profile', 'sms'] as const
+const TABS = ['accounts', 'passbook', 'documents', 'profile', 'bank', 'sms'] as const
 type Tab = typeof TABS[number]
 
 export default function MemberDetail() {
@@ -77,6 +78,7 @@ export default function MemberDetail() {
               { key: 'passbook', label: t('member.tabs.passbook'), children: <PassbookTab memberId={id} account={pbAccount} onAllAccounts={() => setPbAccount(null)} /> },
               { key: 'documents', label: t('member.tabs.documents'), children: <DocumentsTab m={m} /> },
               { key: 'profile', label: t('member.tabs.profile'), children: <ProfileTab m={m} onEdit={setEditing} /> },
+              { key: 'bank', label: t('member.tabs.bank'), children: <BankTab m={m} /> },
               { key: 'sms', label: t('member.tabs.sms'), children: <SmsTab memberId={Number(id)} /> },
             ]}
           />

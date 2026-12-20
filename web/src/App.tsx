@@ -21,6 +21,11 @@ const ReportsLayout = lazy(() => import('./pages/reports/ReportsLayout'))
 const SettingsLayout = lazy(() => import('./pages/settings/SettingsLayout'))
 const SettingsHome = lazy(() => import('./pages/settings/SettingsLayout').then(m => ({ default: m.SettingsHome })))
 const SmsSettingsPage = lazy(() => import('./pages/settings/SmsSettingsPage'))
+const BankPayments = lazy(() => import('./pages/bank/PaymentsPage'))
+const BankPaymentNew = lazy(() => import('./pages/bank/PaymentNew'))
+const BankInward = lazy(() => import('./pages/bank/InwardPage'))
+const BankStatement = lazy(() => import('./pages/bank/StatementPage'))
+const BankSettingsPage = lazy(() => import('./pages/settings/BankSettingsPage'))
 const ChequesPage = lazy(() => import('./pages/cheques/ChequesPage'))
 const ChequeNew = lazy(() => import('./pages/cheques/ChequeNew'))
 const ChequeAck = lazy(() => import('./pages/cheques/ChequeAck'))
@@ -166,6 +171,10 @@ export default function App() {
           <Route path="approvals" element={<Guard permission="txn.post"><Approvals /></Guard>} />
           <Route path="members/:id/statement" element={<Guard permission="member.view"><MemberStatementPage /></Guard>} />
           <Route path="cheques" element={<Guard permission="member.view"><ChequesPage /></Guard>} />
+          <Route path="bank" element={<Guard permission="member.view"><BankPayments /></Guard>} />
+          <Route path="bank/pay/new" element={<Guard permission="txn.post"><BankPaymentNew /></Guard>} />
+          <Route path="bank/in" element={<Guard permission="member.view"><BankInward /></Guard>} />
+          <Route path="bank/statement" element={<Guard permission="member.view"><BankStatement /></Guard>} />
           <Route path="cheques/new" element={<Guard permission="txn.post"><ChequeNew /></Guard>} />
           <Route path="cheques/:id/print" element={<Guard permission="member.view"><ChequeAck /></Guard>} />
           <Route path="reports" element={<Guard permission="report.view"><ReportsLayout /></Guard>}>
@@ -195,6 +204,7 @@ export default function App() {
             <Route path="opening" element={<Guard permission="settings.edit"><OpeningBalancesPage /></Guard>} />
             <Route path="backups" element={<Guard permission="settings.edit"><BackupsPage /></Guard>} />
             <Route path="system-log" element={<Guard permission="settings.edit"><SystemLogPage /></Guard>} />
+            <Route path="bank" element={<Guard permission="settings.edit"><BankSettingsPage /></Guard>} />
             <Route path="fd-schemes" element={<Guard permission="settings.edit"><FdSchemesPage /></Guard>} />
             <Route path="gold" element={<Guard permission="member.view"><GoldSettingsPage /></Guard>} />
             <Route path="users" element={<Guard permission="user.manage"><UsersPage /></Guard>} />

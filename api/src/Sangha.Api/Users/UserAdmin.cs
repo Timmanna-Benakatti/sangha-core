@@ -42,7 +42,7 @@ public static class UserAdmin
             SELECT id AS "Id", username AS "Username", full_name AS "FullName", phone AS "Phone", preferred_lang AS "PreferredLang",
                    status AS "Status", status_reason AS "StatusReason", must_change_password AS "MustChangePassword",
                    failed_logins::int AS "FailedLogins", last_login_at AS "LastLoginAt", created_at AS "CreatedAt"
-              FROM app_user ORDER BY (status = 'ACTIVE') DESC, full_name
+              FROM app_user WHERE username NOT LIKE 'system.%' ORDER BY (status = 'ACTIVE') DESC, full_name
             """)).ToList();
         var roles = (await conn.QueryAsync<(long UserId, long BranchId, string Code, string NameEn, string NameKn, string Role)>(
             """

@@ -74,6 +74,11 @@ export default function AppShell() {
     select: p => p.canManage ? p.drawers.filter(d => d.waiting).length : 0,
   })
   const fdAlerts = useFdAlerts()
+  const bank = useQuery({
+    queryKey: ['bank', 'summary', branch?.id], queryFn: () => api<{ mode: string; toApprove: number; unmatched: number }>('/bank/summary'),
+    enabled: !!branch && can('member.view'), staleTime: 60_000,
+  })
+  const bankCount = (can('txn.approve') ? bank.data?.toApprove ?? 0 : 0) + (bank.data?.unmatched ?? 0)
   const chequesOpen = useQuery({
     queryKey: ['cheques', 'count', branch?.id],
     queryFn: async () => { const l = await api<{ inHand: number; atBank: number }>('/cheques?status=OPEN'); return l.inHand + l.atBank },
@@ -99,6 +104,10 @@ export default function AppShell() {
       can('txn.post') && {
         key: '/cash', icon: <WalletOutlined />,
         label: <Space>{t('nav.cash')}{(cashAlerts.data ?? 0) > 0 && <Badge count={cashAlerts.data} size="small" color="#F4C04E" style={{ color: '#18211F' }} />}</Space>,
+      },
+      can('member.view') && bank.data && bank.data.mode !== 'OFF' && {
+        key: '/bank', icon: <BankOutlined />,
+        label: <Space>{t('nav.bank')}{bankCount > 0 && <Badge count={bankCount} size="small" color="#F4C04E" style={{ color: '#18211F' }} />}</Space>,
       },
       can('member.view') && {
         key: '/cheques', icon: <CreditCardOutlined />,

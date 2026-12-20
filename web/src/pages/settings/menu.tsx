@@ -33,6 +33,7 @@ export function useSettingsMenu(): FrameGroup[] {
     { key: 'setup', items: [
       item('/settings/opening', <FileDoneOutlined />, 'opening', t('opening.tab'), can('settings.edit')),
       item('/settings/backups', <CloudDownloadOutlined />, 'backups', t('bk.tab'), branch?.role === 'ADMIN'),
+      item('/settings/bank', <BankOutlined />, 'bankConn', t('bank.set.title'), can('settings.edit')),
       item('/settings/system-log', <AlertOutlined />, 'systemLog', t('syslog.title'), can('settings.edit')),
     ] },
   ]
